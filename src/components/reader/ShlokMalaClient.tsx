@@ -212,7 +212,7 @@ export function ShlokMalaClient({ data, malaNum }: ShlokMalaClientProps) {
                 : 'bg-surface border border-border-subtle text-textSecondary hover:border-accent'
             }`}
           >
-            {t('reader.shlokMala')} 3 • {transliterate('गीता', script)}
+            {transliterate('गीता के अमूल्य श्लोक', script)}
           </Link>
         </div>
 

@@ -19,9 +19,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const malaNum = parseInt(params.id, 10);
   if (malaNum === 3) {
     return {
-      title: 'श्रीमद्भगवद्गीता — श्लोक माला 3 | Gurukulam',
+      title: 'गीता के अमूल्य श्लोक - श्रीमद्भगवद्गीता | Gurukulam',
       description:
-        'श्रीमद्भगवद्गीता के १८ अध्यायों के १८२ अद्वितीय श्लोक, हिन्दी भावार्थ एवं आङ्ग्ल अनुवाद सहित।',
+        'गीता के अमूल्य श्लोक — श्रीमद्भगवद्गीता के १८ अध्यायों के १८२ अद्वितीय श्लोक, हिन्दी भावार्थ एवं आङ्ग्ल अनुवाद सहित।',
     };
   }
   return {
