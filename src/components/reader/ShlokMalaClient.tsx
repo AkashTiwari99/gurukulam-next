@@ -433,17 +433,17 @@ export function ShlokMalaClient({ data, malaNum }: ShlokMalaClientProps) {
           </div>
 
           {/* Seek progress bar & time */}
-          <div className="flex items-center space-x-3 text-[11px] text-textMuted font-mono">
-            <span className="w-8 text-right">{formatTime(currentTime)}</span>
+          <div className="flex items-center space-x-3 text-[11px] text-textMuted font-mono tabular-nums">
+            <span className="min-w-[2.5rem] text-right shrink-0 whitespace-nowrap">{formatTime(currentTime)}</span>
             <input
               type="range"
               min={0}
               max={duration || 100}
               value={currentTime}
               onChange={handleSeek}
-              className="w-full h-1.5 bg-subtle rounded-lg appearance-none cursor-pointer accent-accent"
+              className="flex-1 min-w-0 h-1.5 bg-subtle rounded-lg appearance-none cursor-pointer accent-accent"
             />
-            <span className="w-8">{formatTime(duration)}</span>
+            <span className="min-w-[2.5rem] shrink-0 whitespace-nowrap">{formatTime(duration)}</span>
           </div>
         </div>
       )}

@@ -150,15 +150,15 @@ export function VedicKeyboard() {
       {/* Typing & Preview Area */}
       <div className="bg-surface border border-border-subtle rounded-3xl p-5 sm:p-6 shadow-subtle space-y-4">
         <div className="flex flex-wrap items-center justify-between pb-3 border-b border-border-subtle gap-2">
-          <div className="flex items-center space-x-2">
-            <span className="text-xs font-semibold text-textMuted uppercase tracking-wider">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-textMuted uppercase tracking-wider whitespace-nowrap">
               Vedic Typing Canvas
             </span>
             <div className="flex items-center rounded-full border border-border-subtle bg-subtle/60 p-0.5 text-[11px]">
               <button
                 type="button"
                 onClick={() => setSelectedFont('siddhanta')}
-                className={`px-2.5 py-0.5 rounded-full font-medium transition-colors ${
+                className={`px-2.5 py-0.5 rounded-full font-medium transition-colors whitespace-nowrap ${
                   selectedFont === 'siddhanta'
                     ? 'bg-accent text-on-accent shadow-xs'
                     : 'text-textSecondary hover:text-textPrimary'
@@ -170,7 +170,7 @@ export function VedicKeyboard() {
               <button
                 type="button"
                 onClick={() => setSelectedFont('adishila')}
-                className={`px-2.5 py-0.5 rounded-full font-medium transition-colors ${
+                className={`px-2.5 py-0.5 rounded-full font-medium transition-colors whitespace-nowrap ${
                   selectedFont === 'adishila'
                     ? 'bg-accent text-on-accent shadow-xs'
                     : 'text-textSecondary hover:text-textPrimary'
