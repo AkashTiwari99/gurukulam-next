@@ -3,10 +3,11 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ThemeToggle } from '../theme/ThemeToggle';
-import { FontSizeControl } from '../theme/FontSizeControl';
+import { ThemeToggle, SegmentedThemeToggle } from '../theme/ThemeToggle';
+import { FontSizeControl, InlineFontSizeControl } from '../theme/FontSizeControl';
 import { ScriptSwitcher } from '../theme/ScriptSwitcher';
-import { Menu, X, ChevronDown } from 'lucide-react';
+import { InstallAppButton } from '../pwa/PwaManager';
+import { Menu, X, ChevronDown, Sparkles, Settings } from 'lucide-react';
 import { useTranslation } from '@/context/ScriptContext';
 import { getScriptFontClass, transliterate } from '@/lib/transliterate';
 
@@ -204,8 +205,11 @@ export function Navbar() {
             </div>
           </nav>
 
-          {/* Right actions: Font Size (sm+), Script/Lang Switcher, Theme Toggle, Mobile Menu */}
+          {/* Right actions: Install App, Font Size (sm+), Script/Lang Switcher, Theme Toggle, Mobile Menu */}
           <div className="flex items-center space-x-1 sm:space-x-1.5 flex-shrink-0">
+            {/* Install PWA Button on Desktop / Tablet */}
+            <InstallAppButton variant="navbar" />
+
             {/* Global Font Size Scaler: sm+ only (inside drawer on mobile) */}
             <div className="hidden sm:flex items-center">
               <FontSizeControl />
@@ -231,136 +235,167 @@ export function Navbar() {
         </div>
       </header>
 
-      {/* Right-Side Slide-Over Drawer (<50% width on all screens, max-w-[240px])
-          Rendered outside <header> so backdrop-blur-md does NOT clip its position:fixed height! */}
+      {/* Mobile / Tablet Slide-Over Drawer
+          Properly sized (w-72 sm:w-80), controls placed UP, zero clipping */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 xl:hidden">
           {/* Backdrop Overlay */}
           <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-200"
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-200"
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
 
-          {/* Slide-over Right Panel (strictly <= 46% of viewport width, full height) */}
-          <div className="fixed inset-y-0 right-0 z-50 w-[46vw] sm:w-[36vw] md:w-[28vw] max-w-[240px] h-full bg-surface border-l border-border-subtle shadow-elevated p-3 flex flex-col justify-between overflow-y-auto animate-slideInRight">
-            <div className="space-y-3">
+          {/* Slide-over Right Panel */}
+          <div className="fixed inset-y-0 right-0 z-50 w-72 sm:w-80 max-w-[88vw] h-full bg-surface border-l border-border-strong shadow-elevated p-4 flex flex-col justify-between overflow-y-auto animate-slideInRight">
+            <div className="space-y-4">
               {/* Drawer Top Header with Logo & Close Button */}
-              <div className="flex items-center justify-between pb-2 border-b border-border-subtle">
-                <div className="flex items-center space-x-1.5 min-w-0">
-                  <div className="w-6 h-6 rounded-full bg-accent text-on-accent flex items-center justify-center font-bold text-[8px] whitespace-nowrap shadow-subtle flex-shrink-0">
+              <div className="flex items-center justify-between pb-3 border-b border-border-subtle">
+                <div className="flex items-center space-x-2 min-w-0">
+                  <div className="w-7 h-7 rounded-full bg-accent text-on-accent flex items-center justify-center font-bold text-[9px] whitespace-nowrap shadow-subtle flex-shrink-0">
                     GURU
                   </div>
-                  <span className="font-bold text-xs sm:text-sm text-textPrimary truncate">Gurukulam</span>
+                  <div className="flex flex-col truncate">
+                    <span className="font-bold text-sm text-textPrimary truncate">Gurukulam</span>
+                    <span className={`text-[9px] text-textMuted truncate ${fontClass}`}>
+                      {t('nav.tagline')}
+                    </span>
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="p-1 rounded-xl text-textMuted hover:text-textPrimary hover:bg-subtle transition-colors min-h-[28px] min-w-[28px] flex items-center justify-center flex-shrink-0"
+                  className="p-1.5 rounded-xl text-textMuted hover:text-textPrimary hover:bg-subtle transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center flex-shrink-0"
                   aria-label="Close menu"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-5 h-5" />
                 </button>
               </div>
 
-              {/* Navigation Links */}
-              <nav className="space-y-0.5" aria-label="Mobile navigation">
-                <Link
-                  href="/"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`block px-2 py-1.5 rounded-lg text-xs font-medium transition-colors truncate ${fontClass} ${
-                    pathname === '/' ? 'bg-accent-soft text-accent font-semibold' : 'text-textPrimary hover:bg-subtle'
-                  }`}
-                >
-                  {t('nav.home')}
-                </Link>
-
-                <Link
-                  href="/library"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`block px-2 py-1.5 rounded-lg text-xs font-medium transition-colors truncate ${fontClass} ${
-                    isLibraryActive
-                      ? 'bg-accent-soft text-accent font-semibold'
-                      : 'text-textPrimary hover:bg-subtle'
-                  }`}
-                >
-                  {t('nav.library')}
-                </Link>
-
-                {directNavLinks.map((link) => {
-                  const isActive = pathname === link.href;
-                  return (
-                    <Link
-                      key={link.href}
-                      href={link.href}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className={`block px-2 py-1.5 rounded-lg text-xs font-medium transition-colors truncate ${fontClass} ${
-                        isActive
-                          ? 'bg-accent-soft text-accent font-semibold'
-                          : 'text-textPrimary hover:bg-subtle'
-                      }`}
-                    >
-                      {link.label}
-                    </Link>
-                  );
-                })}
-
-                {/* Mobile About Accordion */}
-                <div className="border-t border-border-subtle pt-1 mt-1">
-                  <button
-                    type="button"
-                    onClick={() => setMobileAboutOpen(!mobileAboutOpen)}
-                    className={`w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-xs font-medium text-textPrimary hover:bg-subtle ${fontClass}`}
-                  >
-                    <span>{t('nav.about')}</span>
-                    <ChevronDown
-                      className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                        mobileAboutOpen ? 'rotate-180 text-accent' : ''
-                      }`}
-                    />
-                  </button>
-                  {mobileAboutOpen && (
-                    <div className="pl-1.5 space-y-0.5 mt-0.5">
-                      {aboutLinks.map((subLink) => {
-                        const isSubActive = pathname === subLink.href;
-                        return (
-                          <Link
-                            key={subLink.href}
-                            href={subLink.href}
-                            onClick={() => setMobileMenuOpen(false)}
-                            className={`block px-2 py-1 rounded-md text-[10px] font-medium transition-colors truncate ${fontClass} ${
-                              isSubActive
-                                ? 'bg-accent-soft text-accent font-semibold'
-                                : 'text-textSecondary hover:text-textPrimary hover:bg-subtle'
-                            }`}
-                          >
-                            {subLink.label}
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
+              {/* Upper Quick Settings & Tools Section (Language, Font, Theme, Install) */}
+              <div className="p-3 rounded-2xl bg-subtle/60 border border-border-subtle space-y-3">
+                {/* 1. Language & Script Selector */}
+                <div className="space-y-1">
+                  <span className={`text-[10px] font-bold uppercase tracking-wider text-textMuted ${fontClass}`}>
+                    {t('nav.languageAndScript')}
+                  </span>
+                  <ScriptSwitcher fullWidth />
                 </div>
-              </nav>
+
+                {/* 2. Font Size Inline Stepper & Presets */}
+                <div className="space-y-1">
+                  <span className={`text-[10px] font-bold uppercase tracking-wider text-textMuted ${fontClass}`}>
+                    {script === 'english' ? 'Font Size (फ़ॉन्ट आकार)' : transliterate('फ़ॉन्ट आकार', script)}
+                  </span>
+                  <InlineFontSizeControl />
+                </div>
+
+                {/* 3. Theme 4-Way Segmented Control */}
+                <div className="space-y-1">
+                  <span className={`text-[10px] font-bold uppercase tracking-wider text-textMuted ${fontClass}`}>
+                    {script === 'english' ? 'Theme Mode (थीम)' : transliterate('थीम / रूप', script)}
+                  </span>
+                  <SegmentedThemeToggle />
+                </div>
+
+                {/* 4. PWA Install App Button */}
+                <div className="pt-0.5">
+                  <InstallAppButton variant="drawer" />
+                </div>
+              </div>
+
+              {/* Navigation Links */}
+              <div className="space-y-1 pt-1">
+                <div className={`px-2 text-[10px] font-bold uppercase tracking-wider text-textMuted ${fontClass}`}>
+                  {script === 'english' ? 'Navigation' : transliterate('नेविगेशन / मेनू', script)}
+                </div>
+
+                <nav className="space-y-0.5" aria-label="Mobile navigation">
+                  <Link
+                    href="/"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`block px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-colors truncate ${fontClass} ${
+                      pathname === '/' ? 'bg-accent-soft text-accent font-semibold' : 'text-textPrimary hover:bg-subtle'
+                    }`}
+                  >
+                    {t('nav.home')}
+                  </Link>
+
+                  <Link
+                    href="/library"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`block px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-colors truncate ${fontClass} ${
+                      isLibraryActive
+                        ? 'bg-accent-soft text-accent font-semibold'
+                        : 'text-textPrimary hover:bg-subtle'
+                    }`}
+                  >
+                    {t('nav.library')}
+                  </Link>
+
+                  {directNavLinks.map((link) => {
+                    const isActive = pathname === link.href;
+                    return (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className={`block px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-colors truncate ${fontClass} ${
+                          isActive
+                            ? 'bg-accent-soft text-accent font-semibold'
+                            : 'text-textPrimary hover:bg-subtle'
+                        }`}
+                      >
+                        {link.label}
+                      </Link>
+                    );
+                  })}
+
+                  {/* Mobile About Accordion */}
+                  <div className="border-t border-border-subtle pt-1 mt-1">
+                    <button
+                      type="button"
+                      onClick={() => setMobileAboutOpen(!mobileAboutOpen)}
+                      className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-textPrimary hover:bg-subtle ${fontClass}`}
+                    >
+                      <span>{t('nav.about')}</span>
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform duration-150 ${
+                          mobileAboutOpen ? 'rotate-180 text-accent' : ''
+                        }`}
+                      />
+                    </button>
+                    {mobileAboutOpen && (
+                      <div className="pl-2 space-y-0.5 mt-0.5 border-l-2 border-accent-soft ml-2">
+                        {aboutLinks.map((subLink) => {
+                          const isSubActive = pathname === subLink.href;
+                          return (
+                            <Link
+                              key={subLink.href}
+                              href={subLink.href}
+                              onClick={() => setMobileMenuOpen(false)}
+                              className={`block px-3 py-1.5 rounded-lg text-xs font-medium transition-colors truncate ${fontClass} ${
+                                isSubActive
+                                  ? 'bg-accent-soft text-accent font-semibold'
+                                  : 'text-textSecondary hover:text-textPrimary hover:bg-subtle'
+                              }`}
+                            >
+                              {subLink.label}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </nav>
+              </div>
             </div>
 
-            {/* Bottom Drawer Bar: Language, Font Scale, Theme */}
-            <div className="pt-2 mt-2 border-t border-border-subtle space-y-2">
-              <div className="flex flex-col gap-1">
-                <span className={`text-[10px] text-textMuted font-medium ${fontClass}`}>
-                  {t('nav.languageAndScript')}:
-                </span>
-                <ScriptSwitcher />
-              </div>
-              <div className="flex items-center justify-between pt-1">
-                <span className={`text-[10px] text-textMuted font-medium ${fontClass}`}>
-                  {script === 'english' ? 'Font & Theme:' : transliterate('फ़ॉन्ट / रूप:', script)}
-                </span>
-                <div className="flex items-center space-x-1">
-                  <FontSizeControl />
-                  <ThemeToggle />
-                </div>
-              </div>
+            {/* Bottom Drawer Footer: Motto */}
+            <div className="pt-4 mt-4 border-t border-border-subtle text-center">
+              <p className={`text-[10px] text-textMuted leading-tight font-serif ${fontClass}`}>
+                सत्यमेव जयते नानृतम् • धर्मो रक्षति रक्षितः
+              </p>
             </div>
           </div>
         </div>

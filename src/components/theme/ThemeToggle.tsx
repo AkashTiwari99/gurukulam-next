@@ -51,3 +51,61 @@ export function ThemeToggle() {
     </button>
   );
 }
+
+export function SegmentedThemeToggle({ className = '' }: { className?: string }) {
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = React.useState(false);
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const THEMES = [
+    { id: 'light', label: 'दिन', icon: Sun, title: 'Light mode' },
+    { id: 'bhojpatra', label: 'भोजपत्र', icon: ScrollText, title: 'Bhojpatra parchment theme' },
+    { id: 'dark', label: 'रात्रि', icon: Moon, title: 'Dark mode' },
+    { id: 'system', label: 'सिस्टम', icon: Laptop, title: 'System auto mode' },
+  ];
+
+  if (!mounted) {
+    return (
+      <div className={`grid grid-cols-4 gap-1 p-1 rounded-xl bg-subtle/70 border border-border-subtle ${className}`}>
+        <div className="h-8 rounded-lg bg-surface opacity-50" />
+        <div className="h-8 rounded-lg bg-surface opacity-50" />
+        <div className="h-8 rounded-lg bg-surface opacity-50" />
+        <div className="h-8 rounded-lg bg-surface opacity-50" />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      role="radiogroup"
+      aria-label="Theme mode"
+      className={`grid grid-cols-4 gap-1 p-1 rounded-xl bg-subtle/70 border border-border-subtle ${className}`}
+    >
+      {THEMES.map((item) => {
+        const Icon = item.icon;
+        const isActive = theme === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            role="radio"
+            aria-checked={isActive}
+            onClick={() => setTheme(item.id)}
+            className={`flex flex-col sm:flex-row items-center justify-center space-y-0.5 sm:space-y-0 sm:space-x-1 py-1.5 px-1 rounded-lg text-[10px] font-semibold transition-all duration-150 min-h-[34px] ${
+              isActive
+                ? 'bg-accent text-on-accent shadow-xs'
+                : 'text-textSecondary hover:text-textPrimary hover:bg-surface'
+            }`}
+            title={item.title}
+          >
+            <Icon className="w-3.5 h-3.5 flex-shrink-0" />
+            <span className="truncate">{item.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}

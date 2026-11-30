@@ -3,6 +3,7 @@ import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import { ScriptProvider } from '@/context/ScriptContext';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
+import { PwaRegister } from '@/components/pwa/PwaManager';
 import '@/styles/globals.css';
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
@@ -12,8 +13,10 @@ export const metadata: Metadata = {
   title: 'Gurukulam | Reviving Ancient Vedic Wisdom & Scriptures',
   description:
     'Digital Vedic Gurukul platform featuring complete Valmiki Ramayana, Shlok Mala, authentic Sanskrit commentaries, and Vedic typing tools.',
+  manifest: `${basePath}/manifest.webmanifest`,
   icons: {
     icon: `${basePath}/favicon.ico`,
+    apple: `${basePath}/icons/icon-192.png`,
   },
   openGraph: {
     title: 'Gurukulam | Reviving Ancient Vedic Wisdom & Sanskrit Heritage',
@@ -49,6 +52,11 @@ export default function RootLayout({
     <html lang="sa" suppressHydrationWarning>
       <head>
         <meta name="referrer" content="strict-origin-when-cross-origin" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="apple-mobile-web-app-title" content="Gurukulam" />
+        <meta name="theme-color" content="#C25E00" />
+        <link rel="apple-touch-icon" href={`${basePath}/icons/icon-192.png`} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
@@ -96,6 +104,7 @@ export default function RootLayout({
       <body className="bg-canvas text-textPrimary min-h-screen flex flex-col font-siddhanta font-vedic selection:bg-accent-soft selection:text-accent">
         <ThemeProvider attribute="data-theme" defaultTheme="system" themes={['light', 'dark', 'bhojpatra', 'system']} enableSystem>
           <ScriptProvider>
+            <PwaRegister />
             <Navbar />
             <main id="main-content" className="flex-1 w-full">
               {children}

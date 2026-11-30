@@ -86,7 +86,7 @@ export function FontSizeControl() {
       </button>
 
       {menuOpen && (
-        <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-surface border border-border-strong shadow-elevated p-4 space-y-3 z-50 animate-fadeIn text-textPrimary">
+        <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-24px)] rounded-2xl bg-surface border border-border-strong shadow-elevated p-4 space-y-3 z-50 animate-fadeIn text-textPrimary">
           <div className="flex items-center justify-between pb-2 border-b border-border-subtle">
             <span className="text-xs font-bold uppercase tracking-wider text-textMuted">
               Text Size (फ़ॉन्ट आकार)
@@ -152,6 +152,87 @@ export function FontSizeControl() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+export function InlineFontSizeControl({ className = '' }: { className?: string }) {
+  const [scale, setScale] = React.useState<number>(100);
+
+  React.useEffect(() => {
+    try {
+      const saved = localStorage.getItem('gurukulam_font_scale');
+      if (saved) {
+        const val = parseInt(saved, 10);
+        if (!isNaN(val) && val >= 80 && val <= 160) {
+          setScale(val);
+        }
+      }
+    } catch (_) {}
+  }, []);
+
+  const applyScale = (newScale: number) => {
+    setScale(newScale);
+    try {
+      localStorage.setItem('gurukulam_font_scale', newScale.toString());
+      document.documentElement.style.fontSize = `${newScale}%`;
+      document.documentElement.setAttribute('data-font-scale', newScale.toString());
+    } catch (_) {}
+  };
+
+  const adjustStep = (delta: number) => {
+    const next = Math.min(150, Math.max(80, scale + delta));
+    applyScale(next);
+  };
+
+  return (
+    <div className={`space-y-2 w-full ${className}`}>
+      {/* Stepper with percentage */}
+      <div className="flex items-center justify-between bg-subtle/70 rounded-xl p-1.5 border border-border-subtle">
+        <button
+          type="button"
+          onClick={() => adjustStep(-5)}
+          disabled={scale <= 80}
+          className="w-7 h-7 rounded-lg bg-surface hover:bg-accent-soft hover:text-accent disabled:opacity-40 border border-border-subtle flex items-center justify-center transition-colors min-w-[28px] min-h-[28px]"
+          title="Decrease font size"
+          aria-label="Decrease text size"
+        >
+          <Minus className="w-3.5 h-3.5" />
+        </button>
+
+        <span className="font-mono text-xs font-bold text-textPrimary">
+          {scale}%
+        </span>
+
+        <button
+          type="button"
+          onClick={() => adjustStep(5)}
+          disabled={scale >= 150}
+          className="w-7 h-7 rounded-lg bg-surface hover:bg-accent-soft hover:text-accent disabled:opacity-40 border border-border-subtle flex items-center justify-center transition-colors min-w-[28px] min-h-[28px]"
+          title="Increase font size"
+          aria-label="Increase text size"
+        >
+          <Plus className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      {/* Preset Buttons */}
+      <div className="grid grid-cols-4 gap-1">
+        {FONT_SCALES.map((preset) => (
+          <button
+            key={preset.value}
+            type="button"
+            onClick={() => applyScale(preset.value)}
+            className={`py-1 rounded-lg text-[10px] font-semibold border transition-all ${
+              scale === preset.value
+                ? 'bg-accent text-on-accent border-accent shadow-xs'
+                : 'bg-surface hover:bg-subtle text-textSecondary border-border-subtle'
+            }`}
+          >
+            {preset.value}%
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
