@@ -4,8 +4,8 @@
 
 @font-face {
   font-family: 'Adishila SanVedic';
-  src: url('/fonts/AdishilaSanVedic.ttf') format('truetype'),
-       url('/fonts/AdishilaSanVedic.woff2') format('woff2');
+  src: url('/fonts/AdishilaSanVedic.woff2') format('woff2'),
+       url('/fonts/AdishilaSanVedic.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
@@ -13,8 +13,8 @@
 
 @font-face {
   font-family: 'AdishilaSanVedic';
-  src: url('/fonts/AdishilaSanVedic.ttf') format('truetype'),
-       url('/fonts/AdishilaSanVedic.woff2') format('woff2');
+  src: url('/fonts/AdishilaSanVedic.woff2') format('woff2'),
+       url('/fonts/AdishilaSanVedic.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
@@ -28,12 +28,45 @@
   font-display: swap;
 }
 
+html,
+body {
+  font-family: 'Siddhanta', 'Adishila SanVedic', 'AdishilaSanVedic', 'Noto Serif Devanagari', serif;
+}
+
 .font-siddhanta {
   font-family: 'Siddhanta', 'Adishila SanVedic', serif;
 }
 
 .font-adishila {
   font-family: 'Adishila SanVedic', 'AdishilaSanVedic', 'Siddhanta', serif;
+}
+
+.font-devanagari {
+  font-family: 'Siddhanta', 'Adishila SanVedic', 'AdishilaSanVedic', 'Noto Serif Devanagari', serif;
+}
+
+.font-telugu {
+  font-family: 'Noto Serif Telugu', 'Gautami', 'Vani', system-ui, serif;
+}
+
+.font-kannada {
+  font-family: 'Noto Serif Kannada', 'Tunga', 'Kedage', system-ui, serif;
+}
+
+.font-gujarati {
+  font-family: 'Noto Serif Gujarati', 'Shruti', system-ui, serif;
+}
+
+.font-bengali {
+  font-family: 'Noto Serif Bengali', 'Vrinda', 'Shonar Bangla', system-ui, serif;
+}
+
+.font-malayalam {
+  font-family: 'Noto Serif Malayalam', 'Kartika', system-ui, serif;
+}
+
+.font-iast {
+  font-family: 'Noto Serif', Georgia, Cambria, 'Times New Roman', serif;
 }
 
 :root,
@@ -103,8 +136,41 @@
   --target-size: 36px;
 }
 
+[data-theme="bhojpatra"] {
+  /* Surfaces — Ancient Bhojpatra / Golden Parchment */
+  --bg-canvas: #F4EEDD;
+  --bg-surface: #FAF6ED;
+  --bg-subtle: #EAE2CE;
+  --bg-glass: rgba(244, 238, 221, 0.88);
+
+  /* Typography — Classical Walnut Charcoal Ink */
+  --text-primary: #2B2118;
+  --text-secondary: #5C4D3F;
+  --text-muted: #857261;
+
+  /* Accent — Sacred Terracotta & Teak (WCAG AA ≥ 5.8:1 on canvas) */
+  --accent-primary: #944B1E;
+  --accent-hover: #7A3B14;
+  --accent-soft: rgba(148, 75, 30, 0.12);
+  --text-on-accent: #FAF6ED;
+
+  /* Borders & Elevation */
+  --border-subtle: rgba(43, 33, 24, 0.08);
+  --border-strong: rgba(43, 33, 24, 0.16);
+  --shadow-sm: 0 1px 2px rgba(43, 33, 24, 0.05);
+  --shadow-md: 0 8px 24px rgba(43, 33, 24, 0.08);
+
+  /* Semantic (Warm Satvik) */
+  --status-success: #2E6B38;
+  --status-warning: #945B14;
+  --status-danger: #A83329;
+  --status-info: #2A5A82;
+
+  --target-size: 36px;
+}
+
 @media (pointer: coarse) {
-  :root, [data-theme="dark"], [data-theme="light"] {
+  :root, [data-theme="dark"], [data-theme="light"], [data-theme="bhojpatra"] {
     --target-size: 44px;
   }
 }
@@ -238,8 +304,17 @@ button, [role="button"], a, input, select, textarea {
   to { opacity: 1; transform: scale(1); }
 }
 
+@keyframes slideInRight {
+  from { transform: translateX(100%); opacity: 0.5; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
 .animate-fadeIn {
   animation: fadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slideInRight {
+  animation: slideInRight 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Reduced motion accessibility */

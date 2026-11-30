@@ -2,6 +2,8 @@
 
 import * as React from 'react';
 import { formatShlokaLines, getShlokaMeterClass } from '@/lib/formatShloka';
+import { useScript } from '@/context/ScriptContext';
+import { transliterate, getScriptFontClass } from '@/lib/transliterate';
 
 interface ShlokaLineRendererProps {
   text: string;
@@ -16,7 +18,15 @@ export function ShlokaLineRenderer({
   lineClassName = '',
   overrideMeterClass,
 }: ShlokaLineRendererProps) {
-  const lines = React.useMemo(() => formatShlokaLines(text), [text]);
+  const { script } = useScript();
+  const fontClass = getScriptFontClass(script);
+
+  const lines = React.useMemo(() => {
+    const rawLines = formatShlokaLines(text);
+    if (script === 'devanagari') return rawLines;
+    return rawLines.map((line) => transliterate(line, script));
+  }, [text, script]);
+
   const meterClass = React.useMemo(
     () => overrideMeterClass || getShlokaMeterClass(lines),
     [overrideMeterClass, lines]
@@ -31,7 +41,7 @@ export function ShlokaLineRenderer({
 
   if (isProse) {
     return (
-      <div className={`font-devanagari text-textPrimary leading-relaxed space-y-3 text-left sm:text-justify text-sm sm:text-base ${className}`}>
+      <div className={`${fontClass} text-textPrimary leading-relaxed space-y-3 text-left sm:text-justify text-sm sm:text-base ${className}`}>
         {lines.map((p, idx) => (
           <p key={idx} className="break-words">
             {p}
@@ -44,7 +54,7 @@ export function ShlokaLineRenderer({
   return (
     <div className={`shloka-container ${className}`}>
       <div
-        className={`font-devanagari font-semibold text-textPrimary text-center py-2 space-y-1.5 sm:space-y-2 ${meterClass}`}
+        className={`${fontClass} font-semibold text-textPrimary text-center py-2 space-y-1.5 sm:space-y-2 ${meterClass}`}
       >
         {lines.map((line, idx) => (
           <span

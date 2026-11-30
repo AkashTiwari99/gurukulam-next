@@ -59,9 +59,16 @@ export async function generateStaticParams() {
 }
 
 function getSargaData(kanda: string, sargaParam: string): SargaData | null {
-  const match = sargaParam.match(/sarga-(\d+)/);
+  if (!Object.prototype.hasOwnProperty.call(KANDAS_TOTAL_MAP, kanda)) {
+    return null;
+  }
+
+  const match = sargaParam.match(/^sarga-(\d+)$/);
   if (!match) return null;
   const sargaNum = parseInt(match[1], 10);
+  if (sargaNum < 1 || sargaNum > KANDAS_TOTAL_MAP[kanda]) {
+    return null;
+  }
 
   const filePath = path.join(
     process.cwd(),

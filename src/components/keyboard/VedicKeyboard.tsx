@@ -11,7 +11,7 @@ const CONSONANTS = [
   { roman: 'pa', dev: 'प' }, { roman: 'pha', dev: 'फ' }, { roman: 'ba', dev: 'ब' }, { roman: 'bha', dev: 'भ' }, { roman: 'ma', dev: 'म' },
   { roman: 'ya', dev: 'य' }, { roman: 'ra', dev: 'र' }, { roman: 'la', dev: 'ल' }, { roman: 'ḷa', dev: 'ळ' }, { roman: 'va', dev: 'व' },
   { roman: 'śa', dev: 'श' }, { roman: 'ṣa', dev: 'ष' }, { roman: 'sa', dev: 'स' }, { roman: 'ha', dev: 'ह' },
-  { roman: 'kṣa', dev: 'क्ष' }, { roman: 'jña', dev: 'ज्ञ' }, { roman: 'tra', dev: 'त्र' }, { roman: 'dya', dev: 'द्या' }, { roman: 'śra', dev: 'श्र' }
+  { roman: 'kṣa', dev: 'क्ष' }, { roman: 'jña', dev: 'ज्ञ' }, { roman: 'tra', dev: 'त्र' }, { roman: 'dya', dev: 'द्य' }, { roman: 'śra', dev: 'श्र' }
 ];
 
 const VOWELS = [

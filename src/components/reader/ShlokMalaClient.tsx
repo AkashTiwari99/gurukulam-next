@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import {
   Volume2,
   Pause,
@@ -10,9 +11,14 @@ import {
   X,
   FastForward,
   RotateCcw,
+  Repeat,
+  SkipBack,
+  SkipForward,
 } from 'lucide-react';
 import { ShlokaLineRenderer } from './ShlokaLineRenderer';
 import { formatShlokaLines, normalizeShloka } from '@/lib/formatShloka';
+import { useTranslation } from '@/context/ScriptContext';
+import { transliterate, getScriptFontClass } from '@/lib/transliterate';
 
 interface ShlokItem {
   id: string;
@@ -30,6 +36,11 @@ interface MalaData {
   shlokas: ShlokItem[];
 }
 
+interface ShlokMalaClientProps {
+  data: MalaData;
+  malaNum?: number;
+}
+
 function formatTime(seconds: number): string {
   if (!seconds || isNaN(seconds)) return '0:00';
   const mins = Math.floor(seconds / 60);
@@ -37,21 +48,32 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
 }
 
-export function ShlokMalaClient({ data }: { data: MalaData }) {
+export function ShlokMalaClient({ data, malaNum }: ShlokMalaClientProps) {
+  const { script, t } = useTranslation();
+  const fontClass = getScriptFontClass(script);
+
   const [activeShlok, setActiveShlok] = React.useState<ShlokItem | null>(null);
   const [isPlaying, setIsPlaying] = React.useState(false);
   const [currentTime, setCurrentTime] = React.useState(0);
   const [duration, setDuration] = React.useState(0);
   const [playbackRate, setPlaybackRate] = React.useState(1.0);
+  const [isLooping, setIsLooping] = React.useState(false);
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
 
   const audioRef = React.useRef<HTMLAudioElement | null>(null);
 
+  const currentIndex = activeShlok
+    ? data.shlokas.findIndex((s) => s.id === activeShlok.id)
+    : -1;
+  const hasPrev = currentIndex > 0;
+  const hasNext = currentIndex !== -1 && currentIndex < data.shlokas.length - 1;
+
   // Prevent memory leaks / orphaned audio when navigating away
   React.useEffect(() => {
+    const audioEl = audioRef.current;
     return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
+      if (audioEl) {
+        audioEl.pause();
       }
     };
   }, []);
@@ -81,6 +103,20 @@ export function ShlokMalaClient({ data }: { data: MalaData }) {
           .then(() => setIsPlaying(true))
           .catch((err) => console.error('Audio play error:', err));
       }
+    }
+  };
+
+  const playPrevTrack = () => {
+    if (hasPrev) {
+      const prevShlok = data.shlokas[currentIndex - 1];
+      if (prevShlok.audio) toggleAudio(prevShlok);
+    }
+  };
+
+  const playNextTrack = () => {
+    if (hasNext) {
+      const nextShlok = data.shlokas[currentIndex + 1];
+      if (nextShlok.audio) toggleAudio(nextShlok);
     }
   };
 
@@ -115,9 +151,9 @@ export function ShlokMalaClient({ data }: { data: MalaData }) {
 
     // Auto-advance to next shloka in mala
     if (activeShlok) {
-      const currentIndex = data.shlokas.findIndex((s) => s.id === activeShlok.id);
-      if (currentIndex !== -1 && currentIndex < data.shlokas.length - 1) {
-        const nextShlok = data.shlokas[currentIndex + 1];
+      const curIdx = data.shlokas.findIndex((s) => s.id === activeShlok.id);
+      if (curIdx !== -1 && curIdx < data.shlokas.length - 1) {
+        const nextShlok = data.shlokas[curIdx + 1];
         if (nextShlok.audio) {
           toggleAudio(nextShlok);
         }
@@ -142,9 +178,43 @@ export function ShlokMalaClient({ data }: { data: MalaData }) {
 
   return (
     <div className="space-y-6 pb-28">
-      {/* Hidden Audio Element */}
+      {/* Header with Mala Switcher & Localized Title */}
+      <div className="text-center space-y-4 mb-8">
+        <div className="flex items-center justify-center space-x-2">
+          <Link
+            href="/books/shlok-mala/1"
+            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all min-h-[38px] flex items-center ${fontClass} ${
+              (malaNum || data.malaNumber) === 1
+                ? 'bg-accent text-on-accent shadow-subtle'
+                : 'bg-surface border border-border-subtle text-textSecondary hover:border-accent'
+            }`}
+          >
+            {t('reader.shlokMala')} 1
+          </Link>
+          <Link
+            href="/books/shlok-mala/2"
+            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all min-h-[38px] flex items-center ${fontClass} ${
+              (malaNum || data.malaNumber) === 2
+                ? 'bg-accent text-on-accent shadow-subtle'
+                : 'bg-surface border border-border-subtle text-textSecondary hover:border-accent'
+            }`}
+          >
+            {t('reader.shlokMala')} 2
+          </Link>
+        </div>
+
+        <h1 className={`${fontClass} text-3xl sm:text-4xl font-bold text-textPrimary`}>
+          {transliterate(data.title, script)}
+        </h1>
+        <p className={`text-sm text-textSecondary max-w-xl mx-auto ${fontClass}`}>
+          {t('reader.ramayana')} • {t('reader.audioRecitation')} ({t('reader.totalVerses')}: {data.totalShlokas})
+        </p>
+      </div>
+
+      {/* Hidden Audio Element with Native Gapless Looping */}
       <audio
         ref={audioRef}
+        loop={isLooping}
         onTimeUpdate={handleTimeUpdate}
         onLoadedMetadata={handleTimeUpdate}
         onEnded={handleEnded}
@@ -167,8 +237,8 @@ export function ShlokMalaClient({ data }: { data: MalaData }) {
           >
             {/* Header Badge & Audio Control */}
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-border-subtle">
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-accent-soft text-accent border border-accent/20">
-                {shlok.badge}
+              <span className={`px-3 py-1 rounded-full text-xs font-bold bg-accent-soft text-accent border border-accent/20 ${fontClass}`}>
+                {transliterate(shlok.badge, script)}
               </span>
 
               <div className="flex items-center space-x-2">
@@ -176,22 +246,22 @@ export function ShlokMalaClient({ data }: { data: MalaData }) {
                   <button
                     type="button"
                     onClick={() => toggleAudio(shlok)}
-                    className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all shadow-subtle ${
+                    className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all shadow-subtle ${fontClass} ${
                       isThisPlaying
                         ? 'bg-accent text-on-accent scale-105'
                         : 'border border-border-subtle bg-subtle hover:bg-accent-soft text-textSecondary hover:text-accent'
                     }`}
-                    title="उच्चारण सुनें"
+                    title={isThisPlaying ? t('reader.playing') : t('reader.audioRecitation')}
                   >
                     {isThisPlaying ? (
                       <>
                         <Pause className="w-3.5 h-3.5" />
-                        <span>विराम (Pause)</span>
+                        <span>{t('reader.playing')}</span>
                       </>
                     ) : (
                       <>
                         <Volume2 className="w-3.5 h-3.5 text-accent" />
-                        <span>उच्चारण सुनें (Play)</span>
+                        <span>{t('reader.audioRecitation')}</span>
                       </>
                     )}
                   </button>
@@ -201,7 +271,7 @@ export function ShlokMalaClient({ data }: { data: MalaData }) {
                   type="button"
                   onClick={() => handleCopy(shlok.id, shlok.sanskrit)}
                   className="p-1.5 rounded-lg text-textMuted hover:text-accent hover:bg-subtle transition-colors"
-                  title="Copy Shloka"
+                  title={t('reader.copyVerse')}
                 >
                   {copiedId === shlok.id ? (
                     <Check className="w-4 h-4 text-status-success" />
@@ -220,18 +290,18 @@ export function ShlokMalaClient({ data }: { data: MalaData }) {
             {/* Translations */}
             <div className="mt-6 pt-4 border-t border-border-subtle space-y-4">
               {shlok.hindi && (
-                <div className="p-4 rounded-xl bg-subtle/50 border border-border-subtle font-devanagari text-sm sm:text-base leading-relaxed text-textSecondary">
-                  <span className="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-accent-soft text-accent mb-2">
-                    हिन्दी
+                <div className={`p-4 rounded-xl bg-subtle/50 border border-border-subtle text-sm sm:text-base leading-relaxed text-textSecondary ${fontClass}`}>
+                  <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-accent-soft text-accent mb-2 ${fontClass}`}>
+                    {t('reader.hindiMeaning')}
                   </span>
-                  <p>{shlok.hindi}</p>
+                  <p>{script === 'english' ? shlok.hindi : transliterate(shlok.hindi, script)}</p>
                 </div>
               )}
 
               {shlok.english && (
                 <div className="p-4 rounded-xl bg-subtle/30 border border-border-subtle text-xs sm:text-sm leading-relaxed text-textMuted italic">
-                  <span className="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-surface border border-border-subtle text-textSecondary mb-2 not-italic">
-                    English
+                  <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-surface border border-border-subtle text-textSecondary mb-2 not-italic ${fontClass}`}>
+                    {t('reader.englishMeaning')}
                   </span>
                   <p>{shlok.english}</p>
                 </div>
@@ -248,7 +318,20 @@ export function ShlokMalaClient({ data }: { data: MalaData }) {
           className="fixed left-4 right-4 max-w-2xl mx-auto z-40 bg-surface/95 backdrop-blur-md border border-border-strong rounded-3xl p-3 sm:p-4 shadow-elevated animate-fadeIn"
         >
           <div className="flex items-center justify-between gap-3 mb-2">
-            <div className="flex items-center space-x-3 overflow-hidden">
+            <div className="flex items-center space-x-1.5 sm:space-x-2 overflow-hidden min-w-0">
+              {/* Skip to Previous Shloka */}
+              <button
+                type="button"
+                onClick={playPrevTrack}
+                disabled={!hasPrev}
+                className="w-8 h-8 rounded-full border border-border-subtle bg-surface hover:bg-subtle text-textSecondary disabled:opacity-30 disabled:hover:text-textSecondary flex items-center justify-center transition-colors flex-shrink-0"
+                title="पिछला श्लोक (Previous)"
+                aria-label="Previous Shloka"
+              >
+                <SkipBack className="w-3.5 h-3.5" />
+              </button>
+
+              {/* Play / Pause Toggle */}
               <button
                 type="button"
                 onClick={() => toggleAudio(activeShlok)}
@@ -262,17 +345,45 @@ export function ShlokMalaClient({ data }: { data: MalaData }) {
                 )}
               </button>
 
-              <div className="min-w-0">
+              {/* Skip to Next Shloka */}
+              <button
+                type="button"
+                onClick={playNextTrack}
+                disabled={!hasNext}
+                className="w-8 h-8 rounded-full border border-border-subtle bg-surface hover:bg-subtle text-textSecondary disabled:opacity-30 disabled:hover:text-textSecondary flex items-center justify-center transition-colors flex-shrink-0"
+                title="अगला श्लोक (Next)"
+                aria-label="Next Shloka"
+              >
+                <SkipForward className="w-3.5 h-3.5" />
+              </button>
+
+              <div className="min-w-0 pl-1">
                 <p className="text-xs font-bold text-accent truncate">
                   {activeShlok.badge}
                 </p>
-                <p className="text-xs text-textSecondary truncate font-devanagari">
-                  {formatShlokaLines(activeShlok.sanskrit)[0] || activeShlok.sanskrit}
+                <p className={`text-xs text-textSecondary truncate ${fontClass}`}>
+                  {transliterate(formatShlokaLines(activeShlok.sanskrit)[0] || activeShlok.sanskrit, script)}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center space-x-2 flex-shrink-0">
+            <div className="flex items-center space-x-1.5 sm:space-x-2 flex-shrink-0">
+              {/* Repeat / Loop Mode Toggle for Memorization */}
+              <button
+                type="button"
+                onClick={() => setIsLooping(!isLooping)}
+                className={`p-1.5 sm:px-2 sm:py-1 rounded-lg border text-[11px] font-semibold transition-colors flex items-center space-x-1 ${
+                  isLooping
+                    ? 'bg-accent-soft text-accent border-accent/40 font-bold'
+                    : 'border-border-subtle text-textSecondary hover:text-accent hover:bg-subtle'
+                }`}
+                title={isLooping ? 'आवर्तन/लूप सक्रिय: श्लोक बार-बार बजेगा (Repeat ON)' : 'आवर्तन/लूप चालू करें (Repeat OFF)'}
+                aria-label="Toggle repeat loop mode"
+              >
+                <Repeat className="w-3.5 h-3.5" />
+                <span className={`hidden sm:inline ${fontClass}`}>{t('reader.loop')}</span>
+              </button>
+
               {/* Playback speed */}
               <button
                 type="button"

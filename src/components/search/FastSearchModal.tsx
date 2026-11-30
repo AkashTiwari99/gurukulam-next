@@ -3,6 +3,8 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, X, BookOpen, Compass, ArrowRight } from 'lucide-react';
+import { useTranslation } from '@/context/ScriptContext';
+import { getScriptFontClass } from '@/lib/transliterate';
 
 interface FastSearchModalProps {
   isOpen: boolean;
@@ -20,6 +22,8 @@ const KANDAS_INDEX = [
 ];
 
 export function FastSearchModal({ isOpen, onClose }: FastSearchModalProps) {
+  const { script, t } = useTranslation();
+  const fontClass = getScriptFontClass(script);
   const [query, setQuery] = React.useState('');
   const router = useRouter();
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -85,8 +89,8 @@ export function FastSearchModal({ isOpen, onClose }: FastSearchModalProps) {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search Kanda, Sarga or enter Shloka (e.g. 1.1.1)..."
-            className="w-full bg-transparent text-textPrimary placeholder-textMuted focus:outline-none text-base"
+            placeholder={t('nav.searchPlaceholder')}
+            className={`w-full bg-transparent text-textPrimary placeholder-textMuted focus:outline-none text-base ${fontClass}`}
           />
           <button
             onClick={onClose}

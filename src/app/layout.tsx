@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
+import { ScriptProvider } from '@/context/ScriptContext';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import '@/styles/globals.css';
@@ -35,10 +36,11 @@ export default function RootLayout({
   return (
     <html lang="sa" suppressHydrationWarning>
       <head>
+        <meta name="referrer" content="strict-origin-when-cross-origin" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Noto+Serif+Devanagari:wght@400;600;700&family=Poppins:wght@300;400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Noto+Serif+Bengali:wght@400;600;700&family=Noto+Serif+Devanagari:wght@400;600;700&family=Noto+Serif+Gujarati:wght@400;600;700&family=Noto+Serif+Kannada:wght@400;600;700&family=Noto+Serif+Malayalam:wght@400;600;700&family=Noto+Serif+Telugu:wght@400;600;700&family=Poppins:wght@300;400;500;600;700&display=swap"
           rel="stylesheet"
         />
         {/* Anti-FOUC Pre-hydration Theme & Font Size Script */}
@@ -48,13 +50,13 @@ export default function RootLayout({
               (function() {
                 try {
                   var stored = localStorage.getItem('theme');
-                  var m = (stored === 'light' || stored === 'dark' || stored === 'system') ? stored : 'system';
+                  var m = (stored === 'light' || stored === 'dark' || stored === 'bhojpatra' || stored === 'system') ? stored : 'system';
                   var isDark = m === 'dark' || (m === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-                  var t = isDark ? 'dark' : 'light';
+                  var t = m === 'bhojpatra' ? 'bhojpatra' : (isDark ? 'dark' : 'light');
                   var el = document.documentElement;
                   el.setAttribute('data-theme', t);
                   el.setAttribute('data-theme-mode', m);
-                  el.style.colorScheme = t;
+                  el.style.colorScheme = t === 'dark' ? 'dark' : 'light';
 
                   var savedScale = localStorage.getItem('gurukulam_font_scale');
                   if (savedScale) {
@@ -64,19 +66,30 @@ export default function RootLayout({
                       el.setAttribute('data-font-scale', parsed.toString());
                     }
                   }
+
+                  var savedScript = localStorage.getItem('gurukulam_script');
+                  if (savedScript) {
+                    el.setAttribute('data-script', savedScript);
+                    var langMap = { english: 'en', iast: 'en', telugu: 'te', kannada: 'kn', gujarati: 'gu', bengali: 'bn', malayalam: 'ml', devanagari: 'sa' };
+                    if (langMap[savedScript]) {
+                      el.setAttribute('lang', langMap[savedScript]);
+                    }
+                  }
                 } catch(e) {}
               })();
             `,
           }}
         />
       </head>
-      <body className="bg-canvas text-textPrimary min-h-screen flex flex-col font-sans selection:bg-accent-soft selection:text-accent">
-        <ThemeProvider attribute="data-theme" defaultTheme="system" enableSystem>
-          <Navbar />
-          <main id="main-content" className="flex-1 w-full">
-            {children}
-          </main>
-          <Footer />
+      <body className="bg-canvas text-textPrimary min-h-screen flex flex-col font-siddhanta font-vedic selection:bg-accent-soft selection:text-accent">
+        <ThemeProvider attribute="data-theme" defaultTheme="system" themes={['light', 'dark', 'bhojpatra', 'system']} enableSystem>
+          <ScriptProvider>
+            <Navbar />
+            <main id="main-content" className="flex-1 w-full">
+              {children}
+            </main>
+            <Footer />
+          </ScriptProvider>
         </ThemeProvider>
       </body>
     </html>

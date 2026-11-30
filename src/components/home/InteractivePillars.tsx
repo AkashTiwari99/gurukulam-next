@@ -1,7 +1,9 @@
 'use client';
 
 import * as React from 'react';
-import { Ear, Brain, Compass, Sparkles, ArrowRight } from 'lucide-react';
+import { Ear, Brain, Compass, Sparkles } from 'lucide-react';
+import { useTranslation } from '@/context/ScriptContext';
+import { transliterate, getScriptFontClass } from '@/lib/transliterate';
 
 interface Pillar {
   id: string;
@@ -12,7 +14,9 @@ interface Pillar {
   icon: React.ElementType;
   definition: string;
   explanation: string;
+  explanationHindi: string;
   modernParallel: string;
+  modernParallelHindi: string;
   quote: string;
 }
 
@@ -27,8 +31,12 @@ const PILLARS: Pillar[] = [
     definition: 'वेदान्तवाक्यानां तात्पर्यनिर्णयानुकूलमानसिकव्यापारः श्रवणम् ।',
     explanation:
       'The foundational art of receptive listening. In traditional Gurukula pedagogy, the student suspends personal prejudices to receive scriptural wisdom and acoustic vibrations directly from the living voice of the Acharya.',
+    explanationHindi:
+      'ग्रहणशील श्रवण की आधारभूत कला। पारम्परिक गुरुकुल पद्धति में शिष्य अपने पूर्वाग्रहों को त्यागकर आचार्य के मुख से प्रत्यक्ष रूप में शास्त्र ज्ञान एवं वैदिक ध्वनि-तरंगों को ग्रहण करता है।',
     modernParallel:
       'Cognitive Psychology: Deep Focused Attention, Active Auditory Processing, and overcoming cognitive bias.',
+    modernParallelHindi:
+      'संज्ञानात्मक मनोविज्ञान: गहन एकाग्रता, सक्रिय श्रवण प्रक्रिया एवं संज्ञानात्मक पूर्वाग्रहों से मुक्ति।',
     quote: 'श्रोतव्यः खल्वरे द्रष्टव्यः मन्तव्यो निदिध्यासितव्यः — बृहदारण्यकोपनिषद्',
   },
   {
@@ -41,8 +49,12 @@ const PILLARS: Pillar[] = [
     definition: 'युक्त्या सम्भावितदोषनिराकरणपूर्वकं वस्तुस्थिरीकरणं मननम् ।',
     explanation:
       'Rigorous intellectual interrogation. Knowledge is never blindly accepted. Disciples employ Nyaya logic, formulate counter-arguments (Purvapaksha), and resolve apparent contradictions through unsparing intellectual debate.',
+    explanationHindi:
+      'गहन बौद्धिक विचार एवं मीमांसा। यहाँ ज्ञान को बिना परखे स्वीकार नहीं किया जाता। शिष्य न्याय तर्क के माध्यम से पूर्वपक्ष स्थापित कर शंकाओं का समाधान करते हैं।',
     modernParallel:
       'Modern Science: Dialectical Reasoning, Socratic Method, and Hypothesis Falsification.',
+    modernParallelHindi:
+      'आधुनिक विज्ञान: द्वंद्वात्मक तर्क, सुकराती पद्धति एवं परिकल्पना परीक्षण।',
     quote: 'तर्कप्रतिष्ठानादपि अन्यथानुमेयमिति चेत् — ब्रह्मसूत्र',
   },
   {
@@ -55,8 +67,12 @@ const PILLARS: Pillar[] = [
     definition: 'विजातीयप्रत्ययतिरस्कारपूर्वक-सजातीयप्रत्ययप्रवाहीकरणं निदिध्यासनम् ।',
     explanation:
       'Continuous meditative contemplation. The intellectual conclusion reached during Manana is steadily stabilized in the heart through silent contemplation until the mind flows unbrokenly in that truth like a stream of poured oil (Tailadharavat).',
+    explanationHindi:
+      'निरन्तर ध्यानमय आत्मीकरण। मनन द्वारा प्राप्त बौद्धिक निष्कर्ष को हृदय में इस प्रकार स्थिर किया जाता है कि चित्त तैलधारावत् अखण्ड रूप से उसी सत्य में प्रवाहित हो।',
     modernParallel:
       'Neurobiology: Synaptic Consolidation, Neural Repatterning, and Deep Flow States.',
+    modernParallelHindi:
+      'तंत्रिका जीवविज्ञान: सिनैप्टिक समेकन, न्यूरल रीपैटर्निंग एवं डीप फ्लो स्टेट।',
     quote: 'यतो वाचो निवर्तन्ते अप्राप्य मनसा सह — तैत्तिरीयोपनिषद्',
   },
   {
@@ -69,13 +85,19 @@ const PILLARS: Pillar[] = [
     definition: 'अपरोक्षानुभूतिरूपं अखण्डसत्यज्ञानमेव साक्षात्कारः ।',
     explanation:
       'The ultimate culmination of Vedic education. Wisdom ceases to be an external theory, concept, or memory. It becomes living, immediate self-realization (Aparokshanubhuti) radiating through every action, decision, and breath.',
+    explanationHindi:
+      'वैदिक शिक्षा की पराकाष्ठा। ज्ञान अब केवल बाह्य सिद्धान्त या स्मृति नहीं रह जाता, बल्कि प्रत्यक्ष अपरोक्षानुभूति बन जाता है जो प्रत्येक कर्म में प्रतिबिम्बित होता है।',
     modernParallel:
       'Humanistic Science: Self-Actualization, Transpersonal Consciousness, and Embodied Wisdom.',
+    modernParallelHindi:
+      'मानवतावादी विज्ञान: आत्म-साक्षात्कार, ट्रांसपर्सनल चेतना एवं साक्षात् प्रज्ञा।',
     quote: 'भिद्यते हृदयग्रन्थिश्छिद्यन्ते सर्वसंशयाः — मुण्डकोपनिषद्',
   },
 ];
 
 export function InteractivePillars() {
+  const { script, t } = useTranslation();
+  const fontClass = getScriptFontClass(script);
   const [activeId, setActiveId] = React.useState('shravana');
   const activePillar = PILLARS.find((p) => p.id === activeId) || PILLARS[0];
   const Icon = activePillar.icon;
@@ -84,14 +106,14 @@ export function InteractivePillars() {
     <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
       {/* Section Header */}
       <div className="text-center space-y-2 mb-10">
-        <span className="px-3 py-1 rounded-full text-xs font-semibold bg-accent-soft text-accent">
-          प्राचीन शिक्षण पद्धति • Vedic Pedagogy
+        <span className={`px-3 py-1 rounded-full text-xs font-semibold bg-accent-soft text-accent ${fontClass}`}>
+          {t('home.pillarsBadge')}
         </span>
-        <h2 className="font-devanagari text-2xl sm:text-3xl md:text-4xl font-bold text-textPrimary">
-          शिक्षा के चार स्तम्भ (The 4 Pillars of Vedic Learning)
+        <h2 className={`${fontClass} text-2xl sm:text-3xl md:text-4xl font-bold text-textPrimary`}>
+          {t('home.pillarsTitle')}
         </h2>
-        <p className="text-xs sm:text-sm text-textMuted max-w-xl mx-auto">
-          Unlike rote memorization, Vedic education guides the seeker through an unbroken four-stage alchemy from hearing to living realization.
+        <p className={`${fontClass} text-xs sm:text-sm text-textMuted max-w-xl mx-auto`}>
+          {t('home.pillarsDesc')}
         </p>
       </div>
 
@@ -112,8 +134,8 @@ export function InteractivePillars() {
               }`}
             >
               <div className="flex items-center justify-between w-full mb-2">
-                <span className="text-[10px] font-mono font-bold text-accent uppercase">
-                  {pillar.stepNumber}
+                <span className={`text-[10px] font-mono font-bold text-accent uppercase ${fontClass}`}>
+                  {script === 'english' ? pillar.id.toUpperCase() : transliterate(pillar.stepNumber, script)}
                 </span>
                 <PIcon
                   className={`w-4 h-4 ${
@@ -123,8 +145,8 @@ export function InteractivePillars() {
               </div>
 
               <div>
-                <h3 className="font-devanagari font-bold text-sm sm:text-base text-textPrimary truncate">
-                  {pillar.nameSanskrit.split(' ')[0]}
+                <h3 className={`font-bold text-sm sm:text-base text-textPrimary truncate ${fontClass}`}>
+                  {transliterate(pillar.nameSanskrit.split(' ')[0], script)}
                 </h3>
                 <p className="text-[11px] text-textMuted truncate mt-0.5">
                   {pillar.nameEnglish.split(' ')[0]}
@@ -144,47 +166,51 @@ export function InteractivePillars() {
                 <Icon className="w-6 h-6" />
               </div>
               <div>
-                <span className="text-[10px] font-mono uppercase tracking-wider text-accent font-bold">
-                  {activePillar.stepNumber} • {activePillar.subTitle}
+                <span className={`text-[10px] font-mono uppercase tracking-wider text-accent font-bold ${fontClass}`}>
+                  {script === 'english' ? activePillar.id.toUpperCase() : transliterate(activePillar.stepNumber, script)} • {activePillar.subTitle}
                 </span>
-                <h3 className="font-devanagari text-xl sm:text-2xl font-bold text-textPrimary">
-                  {activePillar.nameSanskrit}
+                <h3 className={`${fontClass} text-xl sm:text-2xl font-bold text-textPrimary`}>
+                  {transliterate(activePillar.nameSanskrit, script)}
                 </h3>
               </div>
             </div>
 
             {/* Classical Definition */}
             <div className="p-4 rounded-2xl bg-subtle/70 border border-border-subtle space-y-1">
-              <span className="text-[10px] font-bold text-accent uppercase tracking-wider block">
-                पारिभाषिक लक्षणम् (Classical Definition):
+              <span className={`text-[10px] font-bold text-accent uppercase tracking-wider block ${fontClass}`}>
+                {script === 'english' ? 'Classical Definition (Śāstrīya Lakṣaṇa):' : transliterate('पारिभाषिक लक्षणम्:', script)}
               </span>
-              <p className="font-devanagari text-xs sm:text-sm text-textPrimary font-semibold leading-relaxed">
-                {activePillar.definition}
+              <p className={`${fontClass} text-xs sm:text-sm text-textPrimary font-semibold leading-relaxed`}>
+                {transliterate(activePillar.definition, script)}
               </p>
             </div>
 
-            <p className="text-xs sm:text-sm text-textSecondary leading-relaxed">
-              {activePillar.explanation}
+            <p className={`${fontClass} text-xs sm:text-sm text-textSecondary leading-relaxed`}>
+              {script === 'english'
+                ? activePillar.explanation
+                : transliterate(activePillar.explanationHindi, script)}
             </p>
           </div>
 
           {/* Side Insight Box */}
           <div className="lg:w-80 flex-shrink-0 space-y-4">
             <div className="p-5 rounded-2xl bg-subtle/50 border border-border-subtle space-y-2">
-              <span className="text-[10px] font-bold text-accent uppercase tracking-wider block">
-                आधुनिक विज्ञान में प्रासंगिकता:
+              <span className={`text-[10px] font-bold text-accent uppercase tracking-wider block ${fontClass}`}>
+                {script === 'english' ? 'Relevance in Modern Science:' : transliterate('आधुनिक विज्ञान में प्रासंगिकता:', script)}
               </span>
-              <p className="text-xs text-textSecondary leading-relaxed">
-                {activePillar.modernParallel}
+              <p className={`${fontClass} text-xs text-textSecondary leading-relaxed`}>
+                {script === 'english'
+                  ? activePillar.modernParallel
+                  : transliterate(activePillar.modernParallelHindi, script)}
               </p>
             </div>
 
             <div className="p-4 rounded-2xl bg-accent-soft/30 border border-accent/20">
-              <span className="text-[10px] font-bold text-accent uppercase tracking-wider block mb-1">
-                उपनिषद् वाक्य:
+              <span className={`text-[10px] font-bold text-accent uppercase tracking-wider block mb-1 ${fontClass}`}>
+                {script === 'english' ? 'Upanishadic Verse:' : transliterate('उपनिषद् वाक्य:', script)}
               </span>
-              <p className="font-devanagari text-xs text-textPrimary italic">
-                "{activePillar.quote}"
+              <p className={`${fontClass} text-xs text-textPrimary italic`}>
+                "{transliterate(activePillar.quote, script)}"
               </p>
             </div>
           </div>

@@ -1,7 +1,9 @@
 'use client';
 
 import * as React from 'react';
-import { Quote, Send, CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Quote, Send, CheckCircle2 } from 'lucide-react';
+import { useTranslation } from '@/context/ScriptContext';
+import { getScriptFontClass } from '@/lib/transliterate';
 
 interface Testimonial {
   quote: string;
@@ -35,6 +37,9 @@ const TESTIMONIALS: Testimonial[] = [
 ];
 
 export function HomeInteractiveSections() {
+  const { script, t } = useTranslation();
+  const fontClass = getScriptFontClass(script);
+
   const [currentSlide, setCurrentSlide] = React.useState(0);
   const [email, setEmail] = React.useState('');
   const [subscribed, setSubscribed] = React.useState(false);
@@ -62,21 +67,21 @@ export function HomeInteractiveSections() {
       {/* Student Testimonials Section */}
       <section className="max-w-4xl mx-auto px-4 sm:px-6">
         <div className="text-center space-y-2 mb-10">
-          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-accent-soft text-accent">
-            अनुभव • Voices of Wisdom
+          <span className={`px-3 py-1 rounded-full text-xs font-semibold bg-accent-soft text-accent ${fontClass}`}>
+            {t('home.testimonialsBadge')}
           </span>
-          <h2 className="font-devanagari text-2xl sm:text-3xl font-bold text-textPrimary">
-            विद्यार्थी अनुभव (Student Experiences)
+          <h2 className={`${fontClass} text-2xl sm:text-3xl font-bold text-textPrimary`}>
+            {t('home.testimonialsTitle')}
           </h2>
-          <p className="text-xs sm:text-sm text-textMuted">
-            Hear from seekers who have immersed themselves in the living Vedic tradition.
+          <p className={`${fontClass} text-xs sm:text-sm text-textMuted`}>
+            {t('home.testimonialsDesc')}
           </p>
         </div>
 
         <div className="relative p-8 sm:p-12 rounded-3xl bg-surface border border-border-subtle shadow-subtle min-h-[260px] flex flex-col justify-between transition-all">
           <Quote className="w-10 h-10 text-accent/25 mb-4" />
 
-          <p className="font-devanagari text-base sm:text-lg text-textPrimary leading-relaxed italic">
+          <p className={`${fontClass} text-base sm:text-lg text-textPrimary leading-relaxed italic`}>
             "{activeTestimonial.quote}"
           </p>
 
@@ -130,11 +135,11 @@ export function HomeInteractiveSections() {
             <span className="text-xs font-semibold text-accent uppercase tracking-wider">
               Newsletter
             </span>
-            <h3 className="font-devanagari text-2xl font-bold text-textPrimary">
-              Stay Connected With Gurukulam
+            <h3 className={`${fontClass} text-2xl font-bold text-textPrimary`}>
+              {t('home.newsletterTitle')}
             </h3>
-            <p className="text-xs sm:text-sm text-textSecondary leading-relaxed">
-              Subscribe for periodic scriptural insights, upcoming Sanskrit workshops, and sacred festival discourses.
+            <p className={`${fontClass} text-xs sm:text-sm text-textSecondary leading-relaxed`}>
+              {t('home.newsletterDesc')}
             </p>
           </div>
 
@@ -142,8 +147,8 @@ export function HomeInteractiveSections() {
             {subscribed ? (
               <div className="p-4 rounded-2xl bg-accent-soft border border-accent/20 flex items-center space-x-3 animate-fadeIn">
                 <CheckCircle2 className="w-5 h-5 text-status-success flex-shrink-0" />
-                <span className="text-xs font-medium text-textPrimary">
-                  धन्यवाद! You have successfully subscribed to the Gurukulam newsletter.
+                <span className={`text-xs font-medium text-textPrimary ${fontClass}`}>
+                  {t('home.subscribed')}
                 </span>
               </div>
             ) : (
@@ -153,15 +158,15 @@ export function HomeInteractiveSections() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your email address..."
-                  className="flex-1 px-4 py-3 rounded-full border border-border-subtle bg-surface text-textPrimary text-xs sm:text-sm focus:outline-none focus:border-accent"
+                  placeholder={t('home.newsletterPlaceholder')}
+                  className={`flex-1 px-4 py-3 rounded-full border border-border-subtle bg-surface text-textPrimary text-xs sm:text-sm focus:outline-none focus:border-accent ${fontClass}`}
                 />
                 <button
                   type="submit"
-                  className="px-6 py-3 rounded-full bg-accent hover:bg-accent-hover text-on-accent text-xs font-semibold transition-colors flex items-center justify-center space-x-1.5 shadow-subtle flex-shrink-0"
+                  className={`px-6 py-3 rounded-full bg-accent hover:bg-accent-hover text-on-accent text-xs font-semibold transition-colors flex items-center justify-center space-x-1.5 shadow-subtle flex-shrink-0 ${fontClass}`}
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>Subscribe</span>
+                  <span>{t('home.subscribe')}</span>
                 </button>
               </form>
             )}

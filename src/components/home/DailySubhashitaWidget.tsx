@@ -3,6 +3,8 @@
 import * as React from 'react';
 import { Sparkles, RefreshCw, Copy, Check, BookOpen, ChevronDown, ChevronUp } from 'lucide-react';
 import { ShlokaLineRenderer } from '@/components/reader/ShlokaLineRenderer';
+import { useTranslation } from '@/context/ScriptContext';
+import { getScriptFontClass, transliterate } from '@/lib/transliterate';
 
 interface Subhashita {
   id: string;
@@ -63,6 +65,8 @@ const SUBHASHITAS: Subhashita[] = [
 ];
 
 export function DailySubhashitaWidget() {
+  const { script, t } = useTranslation();
+  const fontClass = getScriptFontClass(script);
   const [index, setIndex] = React.useState(0);
   const [copied, setCopied] = React.useState(false);
   const [showAnvaya, setShowAnvaya] = React.useState(false);
@@ -97,18 +101,18 @@ export function DailySubhashitaWidget() {
               <Sparkles className="w-4 h-4" />
             </span>
             <div>
-              <span className="text-[11px] font-bold text-accent uppercase tracking-wider font-mono">
-                दैनिक सुभाषितम् • Daily Vedic Insight
+              <span className={`text-[11px] font-bold text-accent uppercase tracking-wider font-mono ${fontClass}`}>
+                {script === 'english' ? 'Daily Vedic Insight' : transliterate('दैनिक सुभाषितम्', script)}
               </span>
-              <p className="text-xs text-textMuted font-medium mt-0.5">
-                {current.theme}
+              <p className={`text-xs text-textMuted font-medium mt-0.5 ${fontClass}`}>
+                {script === 'english' ? current.theme : transliterate(current.theme, script)}
               </p>
             </div>
           </div>
 
           <div className="flex items-center space-x-2">
-            <span className="text-[11px] font-medium text-textSecondary px-2.5 py-1 rounded-full bg-subtle border border-border-subtle">
-              {current.source}
+            <span className={`text-[11px] font-medium text-textSecondary px-2.5 py-1 rounded-full bg-subtle border border-border-subtle ${fontClass}`}>
+              {script === 'english' ? current.source : transliterate(current.source, script)}
             </span>
 
             {/* Cycle Button */}
@@ -151,18 +155,18 @@ export function DailySubhashitaWidget() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-border-subtle">
           {/* Hindi Bhavartha */}
           <div className="p-4 rounded-2xl bg-subtle/50 border border-border-subtle space-y-1.5">
-            <span className="inline-block text-[11px] font-bold text-accent bg-accent-soft px-2 py-0.5 rounded">
-              हिन्दी भावार्थ
+            <span className={`inline-block text-[11px] font-bold text-accent bg-accent-soft px-2 py-0.5 rounded ${fontClass}`}>
+              {t('reader.hindiMeaning')}
             </span>
-            <p className="font-devanagari text-xs sm:text-sm text-textSecondary leading-relaxed">
-              {current.hindi}
+            <p className={`${fontClass} text-xs sm:text-sm text-textSecondary leading-relaxed`}>
+              {script === 'english' ? current.hindi : transliterate(current.hindi, script)}
             </p>
           </div>
 
           {/* English Translation */}
           <div className="p-4 rounded-2xl bg-subtle/30 border border-border-subtle space-y-1.5">
-            <span className="inline-block text-[11px] font-bold text-textPrimary bg-surface border border-border-subtle px-2 py-0.5 rounded">
-              English Meaning
+            <span className={`inline-block text-[11px] font-bold text-textPrimary bg-surface border border-border-subtle px-2 py-0.5 rounded ${fontClass}`}>
+              {t('reader.englishMeaning')}
             </span>
             <p className="text-xs sm:text-sm text-textMuted leading-relaxed italic">
               "{current.english}"
@@ -175,17 +179,23 @@ export function DailySubhashitaWidget() {
           <button
             type="button"
             onClick={() => setShowAnvaya(!showAnvaya)}
-            className="flex items-center space-x-1.5 text-xs font-semibold text-accent hover:text-accent-hover transition-colors"
+            className={`flex items-center space-x-1.5 text-xs font-semibold text-accent hover:text-accent-hover transition-colors ${fontClass}`}
           >
             <BookOpen className="w-3.5 h-3.5" />
-            <span>{showAnvaya ? 'अन्वय एवं शब्दार्थ छुपाएँ' : 'अन्वय एवं व्याकरण विश्लेषण देखें (Word-by-word Analysis)'}</span>
+            <span>
+              {showAnvaya
+                ? (script === 'english' ? 'Hide Analysis & Anvaya' : transliterate('अन्वय एवं शब्दार्थ छुपाएँ', script))
+                : (script === 'english' ? 'View Word-by-word Analysis & Anvaya' : transliterate('अन्वय एवं व्याकरण विश्लेषण देखें', script))}
+            </span>
             {showAnvaya ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
 
           {showAnvaya && (
-            <div className="mt-3 p-4 rounded-2xl bg-subtle/70 border border-border-subtle text-xs text-textSecondary font-devanagari leading-relaxed animate-fadeIn">
-              <span className="font-bold text-textPrimary block mb-1">पदच्छेद एवं अन्वय:</span>
-              <p>{current.anvaya}</p>
+            <div className={`mt-3 p-4 rounded-2xl bg-subtle/70 border border-border-subtle text-xs text-textSecondary leading-relaxed animate-fadeIn ${fontClass}`}>
+              <span className="font-bold text-textPrimary block mb-1">
+                {script === 'english' ? 'Padachheda & Anvaya (Word Analysis):' : transliterate('पदच्छेद एवं अन्वय:', script)}
+              </span>
+              <p>{transliterate(current.anvaya, script)}</p>
             </div>
           )}
         </div>

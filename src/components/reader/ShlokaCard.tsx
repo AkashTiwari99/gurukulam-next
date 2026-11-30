@@ -4,6 +4,8 @@ import * as React from 'react';
 import { Copy, Check, ChevronDown, ChevronUp, BookOpen, Bookmark, Share2 } from 'lucide-react';
 import { ShlokaLineRenderer } from './ShlokaLineRenderer';
 import { normalizeShloka } from '@/lib/formatShloka';
+import { useTranslation } from '@/context/ScriptContext';
+import { transliterate, getScriptFontClass } from '@/lib/transliterate';
 
 export interface Verse {
   id: string;
@@ -34,6 +36,9 @@ export function ShlokaCard({
   isBookmarked = false,
   onToggleBookmark,
 }: ShlokaCardProps) {
+  const { script, t } = useTranslation();
+  const fontClass = getScriptFontClass(script);
+
   const [showVyakhya, setShowVyakhya] = React.useState(forceExpandVyakhya);
   const [copied, setCopied] = React.useState(false);
 
@@ -91,8 +96,8 @@ export function ShlokaCard({
       <div className="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-border-subtle">
         <div className="flex items-center space-x-2">
           {verse.number ? (
-            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-accent-soft text-accent border border-accent/20">
-              श्लोक {verse.number}
+            <span className={`px-3 py-1 rounded-full text-xs font-semibold bg-accent-soft text-accent border border-accent/20 ${fontClass}`}>
+              {t('reader.shloka')} {verse.number}
             </span>
           ) : (
             <span className="px-3 py-1 rounded-full text-xs font-semibold bg-subtle text-textSecondary">
@@ -101,8 +106,8 @@ export function ShlokaCard({
           )}
 
           {verse.uvacha && (
-            <span className="px-3 py-1 rounded-full text-xs font-medium bg-subtle text-textSecondary font-devanagari">
-              {getUvachaDisplay(verse.uvacha)}
+            <span className={`px-3 py-1 rounded-full text-xs font-medium bg-subtle text-textSecondary ${fontClass}`}>
+              {transliterate(getUvachaDisplay(verse.uvacha) || '', script)}
             </span>
           )}
         </div>
@@ -118,8 +123,8 @@ export function ShlokaCard({
                   ? 'text-accent bg-accent-soft'
                   : 'text-textMuted hover:text-accent hover:bg-subtle'
               }`}
-              title={isBookmarked ? 'बुकमार्क हटाया' : 'बुकमार्क करें'}
-              aria-label="Bookmark shloka"
+              title={isBookmarked ? t('reader.bookmarked') : t('reader.bookmark')}
+              aria-label={t('reader.bookmark')}
             >
               <Bookmark className="w-4 h-4 fill-current" />
             </button>
@@ -130,8 +135,8 @@ export function ShlokaCard({
             type="button"
             onClick={handleShare}
             className="p-2 rounded-xl text-textMuted hover:text-accent hover:bg-subtle transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center"
-            title="श्लोक शेयर करें"
-            aria-label="Share shloka"
+            title={t('reader.share')}
+            aria-label={t('reader.share')}
           >
             <Share2 className="w-4 h-4" />
           </button>
@@ -141,8 +146,8 @@ export function ShlokaCard({
             type="button"
             onClick={handleCopy}
             className="p-2 rounded-xl text-textMuted hover:text-accent hover:bg-subtle transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center"
-            title="Copy Sanskrit Verse"
-            aria-label="Copy Sanskrit verse"
+            title={t('reader.copyVerse')}
+            aria-label={t('reader.copyVerse')}
           >
             {copied ? (
               <Check className="w-4 h-4 text-status-success" />
@@ -175,7 +180,7 @@ export function ShlokaCard({
           >
             <span className="flex items-center space-x-2">
               <BookOpen className="w-4 h-4 flex-shrink-0" />
-              <span>संस्कृत व्याख्या (Commentary)</span>
+              <span className={fontClass}>{t('reader.commentary')}</span>
             </span>
             {showVyakhya ? (
               <ChevronUp className="w-4 h-4 flex-shrink-0" />
@@ -185,8 +190,8 @@ export function ShlokaCard({
           </button>
 
           {showVyakhya && (
-            <div className="mt-3 p-4 sm:p-5 rounded-2xl bg-subtle/60 border border-border-subtle font-devanagari text-sm sm:text-base leading-relaxed text-textSecondary animate-fadeIn">
-              <p className="whitespace-pre-line">{verse.vyakhya.text}</p>
+            <div className={`mt-3 p-4 sm:p-5 rounded-2xl bg-subtle/60 border border-border-subtle ${fontClass} text-sm sm:text-base leading-relaxed text-textSecondary animate-fadeIn`}>
+              <p className="whitespace-pre-line">{transliterate(verse.vyakhya.text, script)}</p>
             </div>
           )}
         </div>
