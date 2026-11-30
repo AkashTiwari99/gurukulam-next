@@ -4,6 +4,7 @@ import { ShlokMalaClient } from '@/components/reader/ShlokMalaClient';
 import shlokMala1 from '@/content/shlok_mala/shlok_mala_1.json';
 import shlokMala2 from '@/content/shlok_mala/shlok_mala_2.json';
 import shlokMala3 from '@/content/shlok_mala/shlok_mala_3.json';
+import shlokMala4 from '@/content/shlok_mala/shlok_mala_4.json';
 
 interface PageProps {
   params: {
@@ -12,7 +13,7 @@ interface PageProps {
 }
 
 export async function generateStaticParams() {
-  return [{ id: '1' }, { id: '2' }, { id: '3' }];
+  return [{ id: '1' }, { id: '2' }, { id: '3' }, { id: '4' }];
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -22,6 +23,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title: 'गीता के अमूल्य श्लोक - श्रीमद्भगवद्गीता | Gurukulam',
       description:
         'गीता के अमूल्य श्लोक — श्रीमद्भगवद्गीता के १८ अध्यायों के १८२ अद्वितीय श्लोक, हिन्दी भावार्थ एवं आङ्ग्ल अनुवाद सहित।',
+    };
+  }
+  if (malaNum === 4) {
+    return {
+      title: 'मकरन्दसङ्ग्रहम् - श्रीरामचरित्रमकरन्दः | Gurukulam',
+      description:
+        'मकरन्दसङ्ग्रहम् — बालकाण्ड से युद्धकाण्ड तक ६ काण्डों के ८५ अद्वितीय संस्कृत श्लोकों का संग्रह।',
     };
   }
   return {
@@ -39,7 +47,9 @@ export default function ShlokMalaPage({ params }: PageProps) {
         ? shlokMala2
         : malaNum === 3
           ? shlokMala3
-          : null;
+          : malaNum === 4
+            ? shlokMala4
+            : null;
 
   if (!data) {
     notFound();

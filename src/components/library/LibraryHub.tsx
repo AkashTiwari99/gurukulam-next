@@ -95,6 +95,20 @@ export const LIBRARY_COLLECTION: LibraryItem[] = [
     totalStats: '१८ अध्याय • १८२ श्लोक',
     badge: 'गीता के अमूल्य श्लोक',
   },
+  {
+    id: 'shlok-mala-4',
+    title: 'मकरन्दसङ्ग्रहम्',
+    sanskritTitle: 'श्रीरामचरित्रमकरन्दः • Makaranda Sangraham',
+    category: 'scripture',
+    type: 'रामचरित्र काव्यम् • 6 Kandas Anthology',
+    description:
+      'Classical 85-verse Sanskrit poetic anthology celebrating Sri Rama across Balakanda through Yuddhakanda (६ काण्ड · ८५ अद्वितीय श्लोक).',
+    authorOrSource: 'Makaranda Sangraham',
+    linkHref: '/books/shlok-mala/4',
+    isInteractive: true,
+    totalStats: '६ काण्ड • ८५ श्लोक',
+    badge: 'मकरन्दसङ्ग्रहम्',
+  },
 
   // 2. Downloadable & Online PDF Research Granthas (from legacy website)
   {
@@ -270,7 +284,7 @@ export function LibraryHub() {
                   : 'bg-subtle text-textSecondary hover:text-textPrimary'
               }`}
             >
-              {t('library.scriptures')} (4)
+              {t('library.scriptures')} (5)
             </button>
             <button
               type="button"

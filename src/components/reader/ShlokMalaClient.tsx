@@ -214,6 +214,16 @@ export function ShlokMalaClient({ data, malaNum }: ShlokMalaClientProps) {
           >
             {transliterate('गीता के अमूल्य श्लोक', script)}
           </Link>
+          <Link
+            href="/books/shlok-mala/4"
+            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all min-h-[38px] flex items-center ${fontClass} ${
+              (malaNum || data.malaNumber) === 4
+                ? 'bg-accent text-on-accent shadow-subtle'
+                : 'bg-surface border border-border-subtle text-textSecondary hover:border-accent'
+            }`}
+          >
+            {transliterate('मकरन्दसङ्ग्रहम्', script)}
+          </Link>
         </div>
 
         <h1 className={`${fontClass} text-3xl sm:text-4xl font-bold text-textPrimary`}>
@@ -313,25 +323,27 @@ export function ShlokMalaClient({ data, malaNum }: ShlokMalaClientProps) {
             </div>
 
             {/* Translations */}
-            <div className="mt-6 pt-4 border-t border-border-subtle space-y-4">
-              {shlok.hindi && (
-                <div className={`p-4 rounded-xl bg-subtle/50 border border-border-subtle text-sm sm:text-base leading-relaxed text-textSecondary ${fontClass}`}>
-                  <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-accent-soft text-accent mb-2 ${fontClass}`}>
-                    {t('reader.hindiMeaning')}
-                  </span>
-                  <p>{script === 'english' ? shlok.hindi : transliterate(shlok.hindi, script)}</p>
-                </div>
-              )}
+            {(shlok.hindi || shlok.english) && (
+              <div className="mt-6 pt-4 border-t border-border-subtle space-y-4">
+                {shlok.hindi && (
+                  <div className={`p-4 rounded-xl bg-subtle/50 border border-border-subtle text-sm sm:text-base leading-relaxed text-textSecondary ${fontClass}`}>
+                    <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-accent-soft text-accent mb-2 ${fontClass}`}>
+                      {t('reader.hindiMeaning')}
+                    </span>
+                    <p>{script === 'english' ? shlok.hindi : transliterate(shlok.hindi, script)}</p>
+                  </div>
+                )}
 
-              {shlok.english && (
-                <div className="p-4 rounded-xl bg-subtle/30 border border-border-subtle text-xs sm:text-sm leading-relaxed text-textMuted italic">
-                  <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-surface border border-border-subtle text-textSecondary mb-2 not-italic ${fontClass}`}>
-                    {t('reader.englishMeaning')}
-                  </span>
-                  <p>{shlok.english}</p>
-                </div>
-              )}
-            </div>
+                {shlok.english && (
+                  <div className="p-4 rounded-xl bg-subtle/30 border border-border-subtle text-xs sm:text-sm leading-relaxed text-textMuted italic">
+                    <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-surface border border-border-subtle text-textSecondary mb-2 not-italic ${fontClass}`}>
+                      {t('reader.englishMeaning')}
+                    </span>
+                    <p>{shlok.english}</p>
+                  </div>
+                )}
+              </div>
+            )}
           </article>
           </React.Fragment>
         );
