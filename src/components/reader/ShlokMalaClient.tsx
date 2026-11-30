@@ -23,6 +23,7 @@ import { transliterate, getScriptFontClass } from '@/lib/transliterate';
 interface ShlokItem {
   id: string;
   badge: string;
+  chapter?: string;
   sanskrit: string;
   hindi: string;
   english: string;
@@ -32,6 +33,8 @@ interface ShlokItem {
 interface MalaData {
   malaNumber: number;
   title: string;
+  subtitle?: string;
+  source?: string;
   totalShlokas: number;
   shlokas: ShlokItem[];
 }
@@ -201,13 +204,26 @@ export function ShlokMalaClient({ data, malaNum }: ShlokMalaClientProps) {
           >
             {t('reader.shlokMala')} 2
           </Link>
+          <Link
+            href="/books/shlok-mala/3"
+            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all min-h-[38px] flex items-center ${fontClass} ${
+              (malaNum || data.malaNumber) === 3
+                ? 'bg-accent text-on-accent shadow-subtle'
+                : 'bg-surface border border-border-subtle text-textSecondary hover:border-accent'
+            }`}
+          >
+            {t('reader.shlokMala')} 3 • {transliterate('गीता', script)}
+          </Link>
         </div>
 
         <h1 className={`${fontClass} text-3xl sm:text-4xl font-bold text-textPrimary`}>
           {transliterate(data.title, script)}
         </h1>
         <p className={`text-sm text-textSecondary max-w-xl mx-auto ${fontClass}`}>
-          {t('reader.ramayana')} • {t('reader.audioRecitation')} ({t('reader.totalVerses')}: {data.totalShlokas})
+          {data.source ? transliterate(data.source, script) : t('reader.ramayana')} •{' '}
+          {data.subtitle
+            ? transliterate(data.subtitle, script)
+            : `${t('reader.audioRecitation')} (${t('reader.totalVerses')}: ${data.totalShlokas})`}
         </p>
       </div>
 
@@ -221,20 +237,29 @@ export function ShlokMalaClient({ data, malaNum }: ShlokMalaClientProps) {
       />
 
       {/* Shloka Cards List */}
-      {data.shlokas.map((shlok) => {
+      {data.shlokas.map((shlok, index) => {
         const isThisActive = activeShlok?.id === shlok.id;
         const isThisPlaying = isThisActive && isPlaying;
+        const prevChapter = index > 0 ? data.shlokas[index - 1].chapter : undefined;
+        const showChapterHeader = shlok.chapter && shlok.chapter !== prevChapter;
 
         return (
-          <article
-            key={shlok.id}
-            id={shlok.id}
-            className={`p-6 sm:p-8 rounded-2xl bg-surface border transition-all duration-200 shadow-subtle ${
-              isThisActive
-                ? 'border-accent ring-1 ring-accent/30 bg-surface'
-                : 'border-border-subtle hover:border-border-strong'
-            }`}
-          >
+          <React.Fragment key={shlok.id || `shlok-${index}`}>
+            {showChapterHeader && (
+              <div className="pt-6 pb-2 border-b-2 border-accent/30">
+                <h2 className={`${fontClass} text-xl sm:text-2xl font-bold text-accent`}>
+                  {transliterate(shlok.chapter!, script)}
+                </h2>
+              </div>
+            )}
+            <article
+              id={shlok.id}
+              className={`p-6 sm:p-8 rounded-2xl bg-surface border transition-all duration-200 shadow-subtle ${
+                isThisActive
+                  ? 'border-accent ring-1 ring-accent/30 bg-surface'
+                  : 'border-border-subtle hover:border-border-strong'
+              }`}
+            >
             {/* Header Badge & Audio Control */}
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-border-subtle">
               <span className={`px-3 py-1 rounded-full text-xs font-bold bg-accent-soft text-accent border border-accent/20 ${fontClass}`}>
@@ -308,6 +333,7 @@ export function ShlokMalaClient({ data, malaNum }: ShlokMalaClientProps) {
               )}
             </div>
           </article>
+          </React.Fragment>
         );
       })}
 

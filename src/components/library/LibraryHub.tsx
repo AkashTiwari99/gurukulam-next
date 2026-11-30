@@ -81,6 +81,20 @@ export const LIBRARY_COLLECTION: LibraryItem[] = [
     totalStats: '२२९ श्लोक संग्रह',
     badge: 'Wisdom Verses',
   },
+  {
+    id: 'shlok-mala-3',
+    title: 'Srimad Bhagavad Gita — Shlok Mala',
+    sanskritTitle: 'श्रीमद्भगवद्गीता — शतश्लोकी सङ्ग्रह',
+    category: 'scripture',
+    type: 'गीता दर्शन • 18 Chapters Anthology',
+    description:
+      'Essential 182 verses from all 18 Adhyayas of Srimad Bhagavad Gita with chapter-wise organization, Hindi bhavartha, and English translations.',
+    authorOrSource: 'Mahabharata • Bhagavad Gita',
+    linkHref: '/books/shlok-mala/3',
+    isInteractive: true,
+    totalStats: '१८ अध्याय • १८२ श्लोक',
+    badge: 'Bhagavad Gita',
+  },
 
   // 2. Downloadable & Online PDF Research Granthas (from legacy website)
   {
@@ -256,7 +270,7 @@ export function LibraryHub() {
                   : 'bg-subtle text-textSecondary hover:text-textPrimary'
               }`}
             >
-              {t('library.scriptures')} (3)
+              {t('library.scriptures')} (4)
             </button>
             <button
               type="button"
