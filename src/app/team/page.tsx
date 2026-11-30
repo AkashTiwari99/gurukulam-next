@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
 import { Award, ShieldCheck, Heart, Users, ArrowRight } from 'lucide-react';
+import { getAssetPath } from '@/lib/assets';
 
 export const metadata: Metadata = {
   title: 'Our Team & Faculty | Gurukulam',
@@ -13,28 +14,28 @@ const TEAM_MEMBERS = [
     name: 'Vedic Scholar',
     sanskritTitle: 'वरिष्ठ वेदाचार्य',
     role: 'Senior Faculty - Vedic Studies',
-    image: '/images/card1.jpg',
+    image: getAssetPath('/images/card1.jpg'),
     bio: 'Expert in Vedic philosophy, Shruti recitation, and classical Sanskrit interpretation with over 20 years of traditional teaching experience across prominent Indian gurukuls.',
   },
   {
     name: 'Yoga Instructor',
     sanskritTitle: 'योग एवं स्वास्थ्य निदेशक',
     role: 'Director - Yoga & Wellness',
-    image: '/images/card2.jpg',
+    image: getAssetPath('/images/card2.jpg'),
     bio: 'Certified traditional yoga master specializing in classical Hatha yoga, breathwork (Pranayama), Patanjali Yoga Sutras, and their contemporary therapeutic applications.',
   },
   {
     name: 'Sanskrit Professor',
     sanskritTitle: 'संस्कृत भाषा समन्वयक',
     role: 'Sanskrit Language Coordinator',
-    image: '/images/card3.jpg',
+    image: getAssetPath('/images/card3.jpg'),
     bio: 'Dedicated to making Paninian Sanskrit accessible to modern learners through innovative pedagogical methods, interactive Devanagari tools, and structural grammar parsing.',
   },
   {
     name: 'Philosophy Mentor',
     sanskritTitle: 'दर्शन एवं पाठ्यक्रम विशेषज्ञ',
     role: 'Curriculum & Philosophy Developer',
-    image: '/images/card4.jpg',
+    image: getAssetPath('/images/card4.jpg'),
     bio: 'Bridges ancient philosophical wisdom (Vedanta, Samkhya, Mimamsa) with contemporary scientific thought and practical, grounded daily life application.',
   },
 ];

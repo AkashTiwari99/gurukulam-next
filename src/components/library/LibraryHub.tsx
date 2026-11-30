@@ -13,9 +13,12 @@ import {
   Headphones,
   ScrollText,
   Bookmark,
+  X,
+  Eye,
 } from 'lucide-react';
 import { useTranslation } from '@/context/ScriptContext';
 import { getScriptFontClass, transliterate } from '@/lib/transliterate';
+import { getAssetPath } from '@/lib/assets';
 
 export interface LibraryItem {
   id: string;
@@ -89,8 +92,8 @@ export const LIBRARY_COLLECTION: LibraryItem[] = [
     description:
       'वाल्मीकि रामायण के चयनित प्रेरक श्लोक, अन्वय, पदच्छेद और सरल हिन्दी-अंग्रेजी भावार्थ सहित सचित्र संकलन।',
     authorOrSource: 'Gurukulam Editorial Board',
-    linkHref: '/pdf/प्रथम श्लोक माला.pdf',
-    pdfHref: '/pdf/प्रथम श्लोक माला.pdf',
+    linkHref: getAssetPath('/pdf/pratham-shlok-mala.pdf'),
+    pdfHref: getAssetPath('/pdf/pratham-shlok-mala.pdf'),
     totalStats: 'Illustrated PDF',
   },
   {
@@ -102,8 +105,8 @@ export const LIBRARY_COLLECTION: LibraryItem[] = [
     description:
       'A comprehensive scholarly guide exploring the timeless epistemology of the Vedas, traditional forest academies, and their scientific harmony with modern physics.',
     authorOrSource: 'Vedic Research Foundation',
-    linkHref: '/pdf/REVIVING VEDIC KNOWLEDGE.pdf',
-    pdfHref: '/pdf/REVIVING VEDIC KNOWLEDGE.pdf',
+    linkHref: getAssetPath('/pdf/reviving-vedic-knowledge.pdf'),
+    pdfHref: getAssetPath('/pdf/reviving-vedic-knowledge.pdf'),
     totalStats: 'Scholarly PDF',
   },
   {
@@ -115,8 +118,8 @@ export const LIBRARY_COLLECTION: LibraryItem[] = [
     description:
       'In-depth historical monograph on the residential Gurukul system, Takshashila, Nalanda, and the guru-shishya parampara of ancient Bharat.',
     authorOrSource: 'Gurukulam Academic Press',
-    linkHref: '/pdf/Ancient Educational Structures.pdf',
-    pdfHref: '/pdf/Ancient Educational Structures.pdf',
+    linkHref: getAssetPath('/pdf/ancient-educational-structures.pdf'),
+    pdfHref: getAssetPath('/pdf/ancient-educational-structures.pdf'),
     totalStats: 'Academic Monograph',
   },
   {
@@ -128,8 +131,8 @@ export const LIBRARY_COLLECTION: LibraryItem[] = [
     description:
       'Applying ancient Dharmic principles of Artha, ecological stewardship, and sustainable community wealth to modern corporate governance and social enterprises.',
     authorOrSource: 'Dharmic Studies Circle',
-    linkHref: '/pdf/Social entrepreneurship with vedic wisdom.pdf',
-    pdfHref: '/pdf/Social entrepreneurship with vedic wisdom.pdf',
+    linkHref: getAssetPath('/pdf/social-entrepreneurship-with-vedic-wisdom.pdf'),
+    pdfHref: getAssetPath('/pdf/social-entrepreneurship-with-vedic-wisdom.pdf'),
     totalStats: 'Management Treatise',
   },
   {
@@ -141,8 +144,8 @@ export const LIBRARY_COLLECTION: LibraryItem[] = [
     description:
       'Classical anthology of profound insights compiled from the Upanishads, Bhagavad Gita, the six Darshanas, and sacred Itihasas.',
     authorOrSource: 'Indological Compendium',
-    linkHref: '/pdf/The wisdom of the Hindus.pdf',
-    pdfHref: '/pdf/The wisdom of the Hindus.pdf',
+    linkHref: getAssetPath('/pdf/the-wisdom-of-the-hindus.pdf'),
+    pdfHref: getAssetPath('/pdf/the-wisdom-of-the-hindus.pdf'),
     totalStats: '12.7 MB Complete Edition',
   },
   {
@@ -154,8 +157,8 @@ export const LIBRARY_COLLECTION: LibraryItem[] = [
     description:
       'Bridging ancient Vedic cosmology, meditation sciences, and mind-body harmony with contemporary cognitive neuroscience and wellness.',
     authorOrSource: 'Consciousness Studies Group',
-    linkHref: '/pdf/Vedic Wisdom.pdf',
-    pdfHref: '/pdf/Vedic Wisdom.pdf',
+    linkHref: getAssetPath('/pdf/vedic-wisdom.pdf'),
+    pdfHref: getAssetPath('/pdf/vedic-wisdom.pdf'),
     totalStats: 'Foundation Edition',
   },
   {
@@ -167,8 +170,8 @@ export const LIBRARY_COLLECTION: LibraryItem[] = [
     description:
       'Advanced reflections on the universal principles of Rta, cosmic order, nature reverence, and spiritual transcendence (Moksha).',
     authorOrSource: 'Consciousness Studies Group',
-    linkHref: '/pdf/VEDIC WISDOM 2.pdf',
-    pdfHref: '/pdf/VEDIC WISDOM 2.pdf',
+    linkHref: getAssetPath('/pdf/vedic-wisdom-2.pdf'),
+    pdfHref: getAssetPath('/pdf/vedic-wisdom-2.pdf'),
     totalStats: 'Advanced Monograph',
   },
 ];
@@ -179,6 +182,25 @@ export function LibraryHub() {
 
   const [searchQuery, setSearchQuery] = React.useState('');
   const [activeCategory, setActiveCategory] = React.useState<'all' | 'scripture' | 'pdf'>('all');
+  const [selectedPdf, setSelectedPdf] = React.useState<LibraryItem | null>(null);
+
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedPdf(null);
+      }
+    };
+    if (selectedPdf) {
+      document.body.style.overflow = 'hidden';
+      window.addEventListener('keydown', handleKeyDown);
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [selectedPdf]);
 
   const filteredItems = LIBRARY_COLLECTION.filter((item) => {
     const matchesCategory = activeCategory === 'all' || item.category === activeCategory;
@@ -373,21 +395,34 @@ export function LibraryHub() {
                   </p>
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-border-subtle flex items-center justify-between">
-                  <a
-                    href={b.linkHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`inline-flex items-center space-x-1 text-xs font-semibold text-accent hover:text-accent-hover transition-colors min-h-[44px] py-1 ${fontClass}`}
-                  >
-                    <span>{t('library.openReader')}</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                <div className="mt-6 pt-4 border-t border-border-subtle flex items-center justify-between gap-2">
+                  <div className="flex items-center space-x-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPdf(b)}
+                      className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-accent text-on-accent text-xs font-semibold hover:bg-accent-hover transition-colors min-h-[44px] ${fontClass}`}
+                      title="Open interactive reader"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>{t('library.openReader')}</span>
+                    </button>
+
+                    <a
+                      href={b.linkHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-2.5 rounded-xl border border-border-subtle text-textSecondary hover:text-accent hover:border-accent transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
+                      title="Open in new browser tab"
+                      aria-label="Open in new tab"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
 
                   <a
                     href={b.pdfHref || b.linkHref}
                     download
-                    className={`inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl border border-border-subtle bg-subtle hover:bg-accent-soft hover:text-accent text-textPrimary text-xs font-medium transition-colors min-h-[44px] ${fontClass}`}
+                    className={`inline-flex items-center space-x-1.5 px-3 py-2 rounded-xl border border-border-subtle bg-subtle hover:bg-accent-soft hover:text-accent text-textPrimary text-xs font-medium transition-colors min-h-[44px] ${fontClass}`}
                     title="Download PDF to device"
                   >
                     <Download className="w-3.5 h-3.5" />
@@ -398,6 +433,99 @@ export function LibraryHub() {
             ))}
           </div>
         </section>
+      )}
+
+      {/* Interactive PDF Reader Modal */}
+      {selectedPdf && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={selectedPdf.title}
+          className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-black/80 backdrop-blur-sm animate-fadeIn"
+          onClick={() => setSelectedPdf(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-5xl h-[92vh] bg-surface rounded-3xl border border-border-strong shadow-elevated flex flex-col overflow-hidden"
+          >
+            {/* Modal Header */}
+            <div className="px-5 py-4 border-b border-border-subtle flex items-center justify-between gap-4 bg-surface">
+              <div className="flex items-center space-x-3 overflow-hidden">
+                <span className="p-2 rounded-xl bg-accent-soft text-accent shrink-0">
+                  <FileText className="w-5 h-5" />
+                </span>
+                <div className="truncate">
+                  <h3 className="font-devanagari font-bold text-base sm:text-lg text-textPrimary truncate">
+                    {selectedPdf.title}
+                  </h3>
+                  {selectedPdf.sanskritTitle && (
+                    <p className="text-xs text-accent truncate">
+                      {selectedPdf.sanskritTitle} • {selectedPdf.type}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center space-x-2 shrink-0">
+                <a
+                  href={selectedPdf.linkHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hidden sm:inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl border border-border-subtle text-textSecondary hover:text-accent hover:border-accent text-xs font-medium transition-colors"
+                  title="Open in new tab"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>New Tab</span>
+                </a>
+
+                <a
+                  href={selectedPdf.pdfHref || selectedPdf.linkHref}
+                  download
+                  className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-accent-soft text-accent text-xs font-semibold hover:bg-accent hover:text-on-accent transition-colors"
+                  title="Download PDF"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Download</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedPdf(null)}
+                  className="p-2 rounded-full hover:bg-subtle text-textMuted hover:text-textPrimary transition-colors min-w-[36px] min-h-[36px] flex items-center justify-center"
+                  aria-label="Close reader"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Modal Body / Embedded PDF Viewer */}
+            <div className="flex-1 bg-subtle/50 relative overflow-hidden flex flex-col">
+              <iframe
+                src={`${selectedPdf.pdfHref}#toolbar=1&navpanes=0`}
+                className="w-full h-full border-0"
+                title={selectedPdf.title}
+              />
+            </div>
+
+            {/* Modal Footer Bar */}
+            <div className="px-5 py-3 border-t border-border-subtle bg-surface text-center flex items-center justify-between text-xs text-textSecondary">
+              <span className="font-mono">{selectedPdf.totalStats || 'Digital Scripture'}</span>
+              <span>
+                PDF preview not loading?{' '}
+                <a
+                  href={selectedPdf.linkHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-accent underline font-semibold"
+                >
+                  Click to open directly
+                </a>
+              </span>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Extensibility & Contribution Note */}

@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { X, ChevronLeft, ChevronRight, ZoomIn, Filter } from 'lucide-react';
+import { getAssetPath } from '@/lib/assets';
 
 interface GalleryItem {
   id: string;
@@ -15,7 +16,7 @@ interface GalleryItem {
 const GALLERY_ITEMS: GalleryItem[] = [
   {
     id: 'g1',
-    url: '/images/BG Recitation _0.webp',
+    url: getAssetPath('/images/bg-recitation-0.webp'),
     alt: 'Bhagavad Gita recitation at Gurukulam',
     category: 'rituals',
     title: 'श्रीमद्भगवद्गीता स्वाध्याय • Gita Recitation',
@@ -23,7 +24,7 @@ const GALLERY_ITEMS: GalleryItem[] = [
   },
   {
     id: 'g2',
-    url: '/images/fire.webp',
+    url: getAssetPath('/images/fire.webp'),
     alt: 'Sacred Agnihotra fire ritual at Gurukulam',
     category: 'rituals',
     title: 'अग्निहोत्र यज्ञ • Sacred Agnihotra Ceremony',
@@ -31,7 +32,7 @@ const GALLERY_ITEMS: GalleryItem[] = [
   },
   {
     id: 'g3',
-    url: '/images/card4.jpg',
+    url: getAssetPath('/images/card4.jpg'),
     alt: 'Vedic wisdom manuscripts',
     category: 'manuscripts',
     title: 'प्राचीन तालपत्र ग्रन्थ • Palm-leaf Manuscripts',
@@ -39,7 +40,7 @@ const GALLERY_ITEMS: GalleryItem[] = [
   },
   {
     id: 'g4',
-    url: '/images/card1.jpg',
+    url: getAssetPath('/images/card1.jpg'),
     alt: 'Gurukul learning session',
     category: 'photos',
     title: 'गुरु-शिष्य परम्परा • Gurukul Dialogue',
@@ -47,7 +48,7 @@ const GALLERY_ITEMS: GalleryItem[] = [
   },
   {
     id: 'g5',
-    url: '/images/card2.jpg',
+    url: getAssetPath('/images/card2.jpg'),
     alt: 'Ramayana studies',
     category: 'manuscripts',
     title: 'आदिकाव्य रामायण अध्ययन • Ramayana Exegesis',
@@ -55,7 +56,7 @@ const GALLERY_ITEMS: GalleryItem[] = [
   },
   {
     id: 'g6',
-    url: '/images/card3.jpg',
+    url: getAssetPath('/images/card3.jpg'),
     alt: 'Gurukul campus life',
     category: 'photos',
     title: 'आश्रम जीवन • Contemplative Ashram Life',
@@ -63,7 +64,7 @@ const GALLERY_ITEMS: GalleryItem[] = [
   },
   {
     id: 'g7',
-    url: '/images/card5.jpg',
+    url: getAssetPath('/images/card5.jpg'),
     alt: 'Traditional meditation practice',
     category: 'photos',
     title: 'ध्यान एवं प्राणायाम • Yogic Meditation',
@@ -71,7 +72,7 @@ const GALLERY_ITEMS: GalleryItem[] = [
   },
   {
     id: 'g8',
-    url: '/images/card6-1080.webp',
+    url: getAssetPath('/images/card6-1080.webp'),
     alt: 'Sacred Ramayana artistic illustration',
     category: 'manuscripts',
     title: 'धार्मिक कला एवं चित्रकला • Sacred Epics Art',
@@ -79,7 +80,7 @@ const GALLERY_ITEMS: GalleryItem[] = [
   },
   {
     id: 'g9',
-    url: '/images/fire_2_opt.webp',
+    url: getAssetPath('/images/fire_2_opt.webp'),
     alt: 'Campus architecture overview at Gurukulam',
     category: 'photos',
     title: 'वास्तुसम्मत गुरुकुल परिसर • Vastu Campus',
@@ -87,7 +88,7 @@ const GALLERY_ITEMS: GalleryItem[] = [
   },
   {
     id: 'g10',
-    url: '/images/Hinduscriptures.webp',
+    url: getAssetPath('/images/hinduscriptures.webp'),
     alt: 'Vedic scripture collection',
     category: 'manuscripts',
     title: 'वैदिक वाङ्मय भण्डार • Sacred Scripture Compendium',

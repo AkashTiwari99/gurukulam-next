@@ -4,7 +4,9 @@
 
 @font-face {
   font-family: 'Adishila SanVedic';
-  src: url('/fonts/AdishilaSanVedic.woff2') format('woff2'),
+  src: url('/gurukulam-next/fonts/AdishilaSanVedic.woff2') format('woff2'),
+       url('/fonts/AdishilaSanVedic.woff2') format('woff2'),
+       url('/gurukulam-next/fonts/AdishilaSanVedic.ttf') format('truetype'),
        url('/fonts/AdishilaSanVedic.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
@@ -13,7 +15,9 @@
 
 @font-face {
   font-family: 'AdishilaSanVedic';
-  src: url('/fonts/AdishilaSanVedic.woff2') format('woff2'),
+  src: url('/gurukulam-next/fonts/AdishilaSanVedic.woff2') format('woff2'),
+       url('/fonts/AdishilaSanVedic.woff2') format('woff2'),
+       url('/gurukulam-next/fonts/AdishilaSanVedic.ttf') format('truetype'),
        url('/fonts/AdishilaSanVedic.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
@@ -22,7 +26,8 @@
 
 @font-face {
   font-family: 'Siddhanta';
-  src: url('/fonts/Siddhanta.ttf') format('truetype');
+  src: url('/gurukulam-next/fonts/Siddhanta.ttf') format('truetype'),
+       url('/fonts/Siddhanta.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
   font-display: swap;

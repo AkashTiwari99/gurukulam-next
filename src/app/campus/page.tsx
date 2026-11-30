@@ -15,6 +15,7 @@ import {
   ArrowRight,
   Camera,
 } from 'lucide-react';
+import { getAssetPath } from '@/lib/assets';
 
 export const metadata: Metadata = {
   title: 'Campus & Sacred Environment | Gurukulam',
@@ -169,7 +170,7 @@ export default function CampusPage() {
           </div>
           <div className="rounded-2xl overflow-hidden border border-border-subtle bg-subtle aspect-[4/3] shadow-md relative group">
             <img
-              src="/images/fire_2_opt.webp"
+              src={getAssetPath('/images/fire_2_opt.webp')}
               alt="Gurukulam Sacred Fire Ceremony"
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               loading="lazy"

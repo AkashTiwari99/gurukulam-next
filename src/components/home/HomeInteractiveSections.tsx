@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Quote, Send, CheckCircle2 } from 'lucide-react';
 import { useTranslation } from '@/context/ScriptContext';
 import { getScriptFontClass } from '@/lib/transliterate';
+import { getAssetPath } from '@/lib/assets';
 
 interface Testimonial {
   quote: string;
@@ -18,21 +19,21 @@ const TESTIMONIALS: Testimonial[] = [
       'The Vedic Studies program transformed my understanding of ancient texts and their practical application in modern life. The mentor-disciple environment is truly irreplaceable.',
     name: 'Rahul Sharma',
     role: 'Vedic Studies Graduate',
-    image: '/images/student 1.jpg',
+    image: getAssetPath('/images/student-1.jpg'),
   },
   {
     quote:
       'Learning Sanskrit directly through classical Paninian phonetics opened an entirely new universe of philosophical clarity that no English translation could ever convey.',
     name: 'Priya Patel',
     role: 'Sanskrit Program Alumna',
-    image: '/images/student-2-120.webp',
+    image: getAssetPath('/images/student-2-120.webp'),
   },
   {
     quote:
       'The residential Gurukul discipline, morning Agnihotra, and silent study amidst nature taught me a deep mental serenity that I now carry into every aspect of life.',
     name: 'Amit Kumar',
     role: 'Residential Program Scholar',
-    image: '/images/student 3.jpg',
+    image: getAssetPath('/images/student-3.jpg'),
   },
 ];
 

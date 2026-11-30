@@ -10,6 +10,7 @@ import { InteractiveFAQ } from '@/components/home/InteractiveFAQ';
 import { HomeInteractiveSections } from '@/components/home/HomeInteractiveSections';
 import { useTranslation } from '@/context/ScriptContext';
 import { getScriptFontClass, transliterate } from '@/lib/transliterate';
+import { getAssetPath } from '@/lib/assets';
 
 export function HomePageClient() {
   const { script, t } = useTranslation();
@@ -116,7 +117,7 @@ export function HomePageClient() {
           <div className="rounded-3xl bg-surface border border-border-subtle hover:border-accent shadow-subtle hover:shadow-elevated transition-all overflow-hidden flex flex-col group">
             <div className="relative aspect-[16/10] overflow-hidden bg-subtle">
               <img
-                src="/images/card4.jpg"
+                src={getAssetPath('/images/card4.jpg')}
                 alt="Vedic Wisdom Manuscripts"
                 loading="eager"
                 fetchPriority="high"
@@ -152,7 +153,7 @@ export function HomePageClient() {
           <div className="rounded-3xl bg-surface border border-border-subtle hover:border-accent shadow-subtle hover:shadow-elevated transition-all overflow-hidden flex flex-col group">
             <div className="relative aspect-[16/10] overflow-hidden bg-subtle">
               <img
-                src="/images/card3.jpg"
+                src={getAssetPath('/images/card3.jpg')}
                 alt="Traditional Gurukul Education System"
                 loading="lazy"
                 decoding="async"
@@ -184,7 +185,7 @@ export function HomePageClient() {
           <div className="rounded-3xl bg-surface border border-border-subtle hover:border-accent shadow-subtle hover:shadow-elevated transition-all overflow-hidden flex flex-col group">
             <div className="relative aspect-[16/10] overflow-hidden bg-subtle">
               <img
-                src="/images/card2.jpg"
+                src={getAssetPath('/images/card2.jpg')}
                 alt="Valmiki Ramayana Scripture Study"
                 loading="lazy"
                 decoding="async"

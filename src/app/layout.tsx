@@ -5,12 +5,15 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import '@/styles/globals.css';
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
+
 export const metadata: Metadata = {
+  metadataBase: new URL('https://akashtiwari99.github.io/gurukulam-next'),
   title: 'Gurukulam | Reviving Ancient Vedic Wisdom & Scriptures',
   description:
     'Digital Vedic Gurukul platform featuring complete Valmiki Ramayana, Shlok Mala, authentic Sanskrit commentaries, and Vedic typing tools.',
   icons: {
-    icon: '/favicon.ico',
+    icon: `${basePath}/favicon.ico`,
   },
   openGraph: {
     title: 'Gurukulam | Reviving Ancient Vedic Wisdom & Sanskrit Heritage',
@@ -19,12 +22,21 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'sa_IN',
     siteName: 'Gurukulam',
+    images: [
+      {
+        url: `${basePath}/images/card4.jpg`,
+        width: 1200,
+        height: 630,
+        alt: 'Gurukulam Vedic Heritage and Scriptures',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Gurukulam | Reviving Ancient Vedic Wisdom',
     description:
       'Digital Vedic Gurukul platform featuring complete Valmiki Ramayana, Shlok Mala, and authentic Sanskrit commentaries.',
+    images: [`${basePath}/images/card4.jpg`],
   },
 };
 
