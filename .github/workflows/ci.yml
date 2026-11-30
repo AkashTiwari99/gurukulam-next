@@ -6,20 +6,24 @@ on:
   pull_request:
 
 jobs:
-  checks:
+  build-and-lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
-          python-version: '3.x'
+          node-version: '20'
+          cache: 'npm'
 
-      - name: Run asset filename check
-        run: |
-          python tools/check_assets.py
+      - name: Install dependencies
+        run: npm ci
 
-      - name: Run CSS audit
-        run: |
-          python tools/audit_css.py
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run Next.js Build
+        env:
+          NEXT_PUBLIC_BASE_PATH: /gurukulam-next
+        run: npm run build
