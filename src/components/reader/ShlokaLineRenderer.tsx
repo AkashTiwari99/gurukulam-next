@@ -21,19 +21,20 @@ export function ShlokaLineRenderer({
   const { script } = useScript();
   const fontClass = getScriptFontClass(script);
 
+  const rawLines = React.useMemo(() => formatShlokaLines(text), [text]);
+
   const lines = React.useMemo(() => {
-    const rawLines = formatShlokaLines(text);
     if (script === 'devanagari') return rawLines;
     return rawLines.map((line) => transliterate(line, script));
-  }, [text, script]);
+  }, [rawLines, script]);
 
   const meterClass = React.useMemo(
-    () => overrideMeterClass || getShlokaMeterClass(lines),
-    [overrideMeterClass, lines]
+    () => overrideMeterClass || getShlokaMeterClass(rawLines),
+    [overrideMeterClass, rawLines]
   );
 
   // Check if this is a prose passage (e.g. Mangala #17 preface)
-  const isProse = lines.length > 0 && lines.some((l) => l.length > 150);
+  const isProse = rawLines.length > 0 && rawLines.some((l) => l.length > 150);
 
   if (lines.length === 0) {
     return null;

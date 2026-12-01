@@ -94,27 +94,27 @@ export function Navbar() {
   return (
     <>
       <header className="sticky top-0 z-40 w-full border-b border-border-subtle bg-canvas/85 backdrop-blur-md transition-colors duration-200">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-4 2xl:px-8 h-16 flex items-center justify-between gap-2 min-w-0">
           {/* Logo & Brand */}
-          <Link href="/" className="flex items-center space-x-2 sm:space-x-2.5 group min-h-[44px] flex-shrink-0">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-accent text-on-accent flex items-center justify-center font-bold text-[10px] whitespace-nowrap shadow-subtle group-hover:scale-105 transition-transform duration-200">
+          <Link href="/" className="flex items-center space-x-2 sm:space-x-2.5 group min-h-[44px] min-w-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-accent text-on-accent flex items-center justify-center font-bold text-[10px] whitespace-nowrap shadow-subtle group-hover:scale-105 transition-transform duration-200 flex-shrink-0">
               GURU
             </div>
-            <div className="flex flex-col">
-              <span className="font-bold text-base sm:text-lg leading-tight tracking-tight text-textPrimary group-hover:text-accent transition-colors">
+            <div className="flex flex-col min-w-0">
+              <span className="font-bold text-base sm:text-lg leading-tight tracking-tight text-textPrimary group-hover:text-accent transition-colors truncate">
                 Gurukulam
               </span>
-              <span className={`hidden sm:block text-[10px] text-textMuted tracking-wider font-medium line-clamp-1 ${fontClass}`}>
+              <span className={`hidden sm:block xl:hidden 2xl:block text-[10px] text-textMuted tracking-wider font-medium line-clamp-1 ${fontClass}`}>
                 {t('nav.tagline')}
               </span>
             </div>
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden xl:flex items-center space-x-0.5 2xl:space-x-1" aria-label="Desktop navigation">
+          <nav className="hidden xl:flex items-center space-x-0.5 2xl:space-x-1 min-w-0" aria-label="Desktop navigation">
             <Link
               href="/"
-              className={`px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-xs 2xl:text-sm font-medium transition-all duration-150 ${fontClass} ${
+              className={`px-1.5 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-[11px] 2xl:text-sm font-medium whitespace-nowrap transition-all duration-150 ${fontClass} ${
                 pathname === '/'
                   ? 'bg-accent-soft text-accent font-semibold'
                   : 'text-textSecondary hover:text-textPrimary hover:bg-subtle'
@@ -126,7 +126,7 @@ export function Navbar() {
             {/* Direct Library Link */}
             <Link
               href="/library"
-              className={`px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-xs 2xl:text-sm font-medium transition-all duration-150 ${fontClass} ${
+              className={`px-1.5 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-[11px] 2xl:text-sm font-medium whitespace-nowrap transition-all duration-150 ${fontClass} ${
                 isLibraryActive
                   ? 'bg-accent-soft text-accent font-semibold'
                   : 'text-textSecondary hover:text-textPrimary hover:bg-subtle'
@@ -142,7 +142,7 @@ export function Navbar() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-xs 2xl:text-sm font-medium transition-all duration-150 ${fontClass} ${
+                  className={`px-1.5 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-[11px] 2xl:text-sm font-medium whitespace-nowrap transition-all duration-150 ${fontClass} ${
                     isActive
                       ? 'bg-accent-soft text-accent font-semibold'
                       : 'text-textSecondary hover:text-textPrimary hover:bg-subtle'
@@ -163,7 +163,7 @@ export function Navbar() {
               <Link
                 href="/about"
                 onClick={() => setAboutDropdownOpen(false)}
-                className={`px-2 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-xs 2xl:text-sm font-medium flex items-center space-x-1 transition-all duration-150 ${fontClass} ${
+                className={`px-1.5 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-[11px] 2xl:text-sm font-medium whitespace-nowrap flex items-center space-x-1 transition-all duration-150 ${fontClass} ${
                   isAboutActive
                     ? 'bg-accent-soft text-accent font-semibold'
                     : 'text-textSecondary hover:text-textPrimary hover:bg-subtle'
@@ -205,10 +205,12 @@ export function Navbar() {
             </div>
           </nav>
 
-          {/* Right actions: Install App, Font Size (sm+), Script/Lang Switcher, Theme Toggle, Mobile Menu */}
+          {/* Right actions: Install App (sm+), Font Size (sm+), Script/Lang Switcher, Theme Toggle, Mobile Menu */}
           <div className="flex items-center space-x-1 sm:space-x-1.5 flex-shrink-0">
-            {/* Install PWA Button on Desktop / Tablet */}
-            <InstallAppButton variant="navbar" />
+            {/* Install PWA Button on sm+ (also placed prominently inside mobile drawer) */}
+            <div className="hidden sm:flex items-center">
+              <InstallAppButton variant="navbar" />
+            </div>
 
             {/* Global Font Size Scaler: sm+ only (inside drawer on mobile) */}
             <div className="hidden sm:flex items-center">

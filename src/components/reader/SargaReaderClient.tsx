@@ -3,6 +3,8 @@
 import * as React from 'react';
 import { ShlokaCard, Verse } from './ShlokaCard';
 import { ScriptSwitcher } from '../theme/ScriptSwitcher';
+import type { AutoFixPayload } from '@/lib/chandasDetector';
+import { applyAutoFixToShlokaText } from '@/lib/formatShloka';
 import { useTranslation } from '@/context/ScriptContext';
 import { transliterate, getScriptFontClass } from '@/lib/transliterate';
 import {
@@ -16,6 +18,7 @@ import {
   Check,
   Maximize2,
   Minimize2,
+  SpellCheck,
 } from 'lucide-react';
 
 interface SargaReaderClientProps {
@@ -24,6 +27,7 @@ interface SargaReaderClientProps {
   sargaTitle: string;
   sargaNum: number;
   totalVerses: number;
+  proofreadMode?: boolean;
 }
 
 export function SargaReaderClient({
@@ -32,6 +36,7 @@ export function SargaReaderClient({
   sargaTitle,
   sargaNum,
   totalVerses,
+  proofreadMode: initialProofreadMode,
 }: SargaReaderClientProps) {
   const { script, t } = useTranslation();
   const fontClass = getScriptFontClass(script);
@@ -42,6 +47,16 @@ export function SargaReaderClient({
   const [bookmarks, setBookmarks] = React.useState<Record<string, boolean>>({});
   const [isFocusMode, setIsFocusMode] = React.useState<boolean>(false);
   const [scrollProgress, setScrollProgress] = React.useState<number>(0);
+  const [sessionEdits, setSessionEdits] = React.useState<Record<string, string>>({});
+
+  // Proofread mode: hydration-safe initial state, synced from URL query param on mount
+  const [proofreadMode, setProofreadMode] = React.useState<boolean>(Boolean(initialProofreadMode));
+
+  React.useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('proofread') === '1') {
+      setProofreadMode(true);
+    }
+  }, []);
 
   // Load bookmarks & font size from localStorage
   React.useEffect(() => {
@@ -133,6 +148,13 @@ export function SargaReaderClient({
     } catch (_) {}
   };
 
+  const handleApplyFix = (verseId: string, originalText: string, fix: AutoFixPayload) => {
+    setSessionEdits((prev) => ({
+      ...prev,
+      [verseId]: applyAutoFixToShlokaText(prev[verseId] ?? originalText, fix),
+    }));
+  };
+
   // Font size mapping
   const verseFontClasses = [
     'text-base sm:text-lg md:text-xl leading-relaxed',
@@ -143,13 +165,15 @@ export function SargaReaderClient({
   // Verse filtering
   const query = searchQuery.trim().toLowerCase();
   const filteredVerses = query
-    ? verses.filter(
-        (v) =>
-          v.text.toLowerCase().includes(query) ||
+    ? verses.filter((v) => {
+        const currentText = sessionEdits[v.id] ?? v.text;
+        return (
+          currentText.toLowerCase().includes(query) ||
           (v.number && v.number.includes(query)) ||
           (v.uvacha && v.uvacha.toLowerCase().includes(query)) ||
           (v.vyakhya && v.vyakhya.text.toLowerCase().includes(query))
-      )
+        );
+      })
     : verses;
 
   return (
@@ -183,7 +207,7 @@ export function SargaReaderClient({
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center space-x-1 sm:space-x-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {/* Multi-Script Transliteration Switcher */}
           <ScriptSwitcher />
 
@@ -238,6 +262,25 @@ export function SargaReaderClient({
             <Maximize2 className="w-3.5 h-3.5 text-accent" />
             <span className={`hidden sm:inline ${fontClass}`}>{t('reader.zenMode')}</span>
           </button>
+
+          {/* Proofread Mode Toggle */}
+          <button
+            type="button"
+            onClick={() => setProofreadMode((prev) => !prev)}
+            aria-pressed={proofreadMode}
+            aria-label={t('reader.proofread')}
+            title={t('reader.proofread')}
+            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors min-h-[38px] sm:min-h-[36px] ${
+              proofreadMode
+                ? 'border-accent bg-accent-soft text-accent'
+                : 'border-border-subtle bg-subtle/50 text-textSecondary hover:bg-accent-soft hover:text-accent hover:border-accent/40'
+            }`}
+          >
+            <SpellCheck className="w-3.5 h-3.5 shrink-0" />
+            <span className={`hidden sm:inline ${fontClass}`}>
+              {t('reader.proofread')}
+            </span>
+          </button>
         </div>
       </div>
 
@@ -249,17 +292,24 @@ export function SargaReaderClient({
             <p className="text-xs">कृपया अन्य शब्द या संख्या टाइप करें।</p>
           </div>
         ) : (
-          filteredVerses.map((verse, idx) => (
-            <ShlokaCard
-              key={verse.id || idx}
-              verse={verse}
-              index={idx}
-              fontSizeClass={verseFontClasses}
-              forceExpandVyakhya={expandAll}
-              isBookmarked={!!bookmarks[verse.id]}
-              onToggleBookmark={() => toggleBookmark(verse.id)}
-            />
-          ))
+          filteredVerses.map((verse, idx) => {
+            const displayVerse = sessionEdits[verse.id]
+              ? { ...verse, text: sessionEdits[verse.id] }
+              : verse;
+            return (
+              <ShlokaCard
+                key={verse.id || idx}
+                verse={displayVerse}
+                index={idx}
+                fontSizeClass={verseFontClasses}
+                forceExpandVyakhya={expandAll}
+                isBookmarked={!!bookmarks[verse.id]}
+                onToggleBookmark={() => toggleBookmark(verse.id)}
+                proofreadMode={proofreadMode}
+                onApplyFix={(fix) => handleApplyFix(verse.id, verse.text, fix)}
+              />
+            );
+          })
         )}
       </div>
 
@@ -333,6 +383,22 @@ export function SargaReaderClient({
                 {expandAll ? <EyeOff className="w-3.5 h-3.5 text-accent" /> : <Eye className="w-3.5 h-3.5" />}
               </button>
 
+              {/* Proofread Mode Toggle */}
+              <button
+                type="button"
+                onClick={() => setProofreadMode((prev) => !prev)}
+                aria-pressed={proofreadMode}
+                aria-label={t('reader.proofread')}
+                title={t('reader.proofread')}
+                className={`p-1.5 rounded-xl border text-xs transition-colors ${
+                  proofreadMode
+                    ? 'border-accent bg-accent-soft text-accent'
+                    : 'border-border-subtle bg-subtle/50 text-textSecondary hover:bg-accent-soft hover:text-accent hover:border-accent/40'
+                }`}
+              >
+                <SpellCheck className="w-3.5 h-3.5" />
+              </button>
+
               {/* Exit Focus Mode */}
               <button
                 type="button"
@@ -361,17 +427,24 @@ export function SargaReaderClient({
             </div>
 
             <div className="space-y-8">
-              {filteredVerses.map((verse, idx) => (
-                <ShlokaCard
-                  key={`focus-${verse.id || idx}`}
-                  verse={verse}
-                  index={idx}
-                  fontSizeClass={verseFontClasses}
-                  forceExpandVyakhya={expandAll}
-                  isBookmarked={!!bookmarks[verse.id]}
-                  onToggleBookmark={() => toggleBookmark(verse.id)}
-                />
-              ))}
+              {filteredVerses.map((verse, idx) => {
+                const displayVerse = sessionEdits[verse.id]
+                  ? { ...verse, text: sessionEdits[verse.id] }
+                  : verse;
+                return (
+                  <ShlokaCard
+                    key={`focus-${verse.id || idx}`}
+                    verse={displayVerse}
+                    index={idx}
+                    fontSizeClass={verseFontClasses}
+                    forceExpandVyakhya={expandAll}
+                    isBookmarked={!!bookmarks[verse.id]}
+                    onToggleBookmark={() => toggleBookmark(verse.id)}
+                    proofreadMode={proofreadMode}
+                    onApplyFix={(fix) => handleApplyFix(verse.id, verse.text, fix)}
+                  />
+                );
+              })}
             </div>
 
             {/* Zen Footer */}

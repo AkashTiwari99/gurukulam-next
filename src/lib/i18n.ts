@@ -121,7 +121,14 @@ export type TranslationKey =
   | 'reader.shloka'
   | 'reader.speed'
   | 'reader.totalVerses'
-  | 'reader.zenMode';
+  | 'reader.zenMode'
+  | 'reader.proofread'
+  | 'reader.chandasError'
+  | 'reader.shuddham'
+  | 'reader.prastara'
+  | 'reader.laghu'
+  | 'reader.guru'
+  | 'reader.applyFix';
 
 const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
   devanagari: {
@@ -246,6 +253,13 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
     'reader.speed': 'गति (Speed)',
     'reader.totalVerses': 'कुल श्लोक',
     'reader.zenMode': 'एकाग्रता मोड (Focus)',
+    'reader.proofread': 'प्रूफरीड (छन्दः परीक्षण)',
+    'reader.chandasError': 'छन्द दोष',
+    'reader.shuddham': 'छन्दः शुद्धम्',
+    'reader.prastara': 'प्रस्तार: लघु / गुरु मात्रा',
+    'reader.laghu': 'लघु (L)',
+    'reader.guru': 'गुरु (G)',
+    'reader.applyFix': 'सुधारें',
   },
 
   english: {
@@ -370,6 +384,13 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
     'reader.speed': 'Speed',
     'reader.totalVerses': 'Total Verses',
     'reader.zenMode': 'Focus Mode',
+    'reader.proofread': 'Proofread (Chandas)',
+    'reader.chandasError': 'Chandas Error',
+    'reader.shuddham': 'Chandas Valid',
+    'reader.prastara': 'Prastara: Laghu / Guru Pattern',
+    'reader.laghu': 'Laghu (L)',
+    'reader.guru': 'Guru (G)',
+    'reader.applyFix': 'Apply Fix',
   },
 
   iast: {
@@ -494,6 +515,13 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
     'reader.speed': 'Speed',
     'reader.totalVerses': 'Total Verses',
     'reader.zenMode': 'Focus Mode',
+    'reader.proofread': 'Proofread (Chandaḥ)',
+    'reader.chandasError': 'Chandaḥ Doṣa',
+    'reader.shuddham': 'Chandaḥ Śuddham',
+    'reader.prastara': 'Prastāra: Laghu / Guru Mātrā',
+    'reader.laghu': 'Laghu (L)',
+    'reader.guru': 'Guru (G)',
+    'reader.applyFix': 'Apply Fix',
   },
 
   telugu: {
@@ -618,6 +646,13 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
     'reader.speed': 'వేగం',
     'reader.totalVerses': 'మొత్తం శ్లోకాలు',
     'reader.zenMode': 'ఏకాగ్రత మోడ్',
+    'reader.proofread': 'ప్రూఫ్‌రీడ్ (ఛందః పరీక్ష)',
+    'reader.chandasError': 'ఛందస్సు దోషం',
+    'reader.shuddham': 'ఛందః శుద్ధమ్',
+    'reader.prastara': 'ప్రస్తారము: లఘు / గురు మాత్ర',
+    'reader.laghu': 'లఘువు (L)',
+    'reader.guru': 'గురువు (G)',
+    'reader.applyFix': 'సవరించండి',
   },
 
   kannada: {
@@ -742,6 +777,13 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
     'reader.speed': 'ವೇಗ',
     'reader.totalVerses': 'ಒಟ್ಟು ಶ್ಲೋಕಗಳು',
     'reader.zenMode': 'ಏಕಾಗ್ರತೆ ಮೋಡ್',
+    'reader.proofread': 'ಪ್ರೂಫ್‌ರೀಡ್ (ಛಂದಃ ಪರೀಕ್ಷೆ)',
+    'reader.chandasError': 'ಛಂದಸ್ಸು ದೋಷ',
+    'reader.shuddham': 'ಛಂದಃ ಶುದ್ಧಮ್',
+    'reader.prastara': 'ಪ್ರಸ್ತಾರ: ಲಘು / ಗುರು ಮಾತ್ರಾ',
+    'reader.laghu': 'ಲಘು (L)',
+    'reader.guru': 'ಗುರು (G)',
+    'reader.applyFix': 'ಸರಿಪಡಿಸಿ',
   },
 
   gujarati: {
@@ -861,11 +903,18 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
     'reader.sarga': 'સર્ગ',
     'reader.searchVerse': 'સર્ગમાં શ્લોક શોધો...',
     'reader.share': 'શ્લોક શેર કરો',
-    'reader.shlokMala': 'શ્ಲೋક માળા',
+    'reader.shlokMala': 'શ્લોક માળા',
     'reader.shloka': 'શ્લોક',
     'reader.speed': 'ગતિ',
     'reader.totalVerses': 'કુલ શ્લોક',
     'reader.zenMode': 'એકાગ્રતા મોડ',
+    'reader.proofread': 'પ્રૂફરીડ (છંદ પરીક્ષણ)',
+    'reader.chandasError': 'છંદ દોષ',
+    'reader.shuddham': 'છંદઃ શુદ્ધમ્',
+    'reader.prastara': 'પ્રસ્તાર: લઘુ / ગુરુ માત્રા',
+    'reader.laghu': 'લઘુ (L)',
+    'reader.guru': 'ગુરુ (G)',
+    'reader.applyFix': 'સુધારો',
   },
 
   bengali: {
@@ -990,6 +1039,13 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
     'reader.speed': 'গতি',
     'reader.totalVerses': 'মোট শ্লোক',
     'reader.zenMode': 'মনোযোগ মোড',
+    'reader.proofread': 'প্রুফরিড (ছন্দঃ পরীক্ষা)',
+    'reader.chandasError': 'ছন্দঃ দোষ',
+    'reader.shuddham': 'ছন্দঃ শুদ্ধম্',
+    'reader.prastara': 'প্রস্তার: লঘু / গুরু মাত্রা',
+    'reader.laghu': 'লঘু (L)',
+    'reader.guru': 'গুরু (G)',
+    'reader.applyFix': 'সংশোধন করুন',
   },
 
   malayalam: {
@@ -1114,6 +1170,13 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
     'reader.speed': 'വേഗത',
     'reader.totalVerses': 'ആകെ ശ്ലോകങ്ങൾ',
     'reader.zenMode': 'ശ്രദ്ധാ മോഡ്',
+    'reader.proofread': 'പ്രൂഫ്റീഡ് (ഛന്ദഃ പരീക്ഷണം)',
+    'reader.chandasError': 'ഛന്ദസ്സ് ദോഷം',
+    'reader.shuddham': 'ഛന്ദഃ ശുദ്ധം',
+    'reader.prastara': 'പ്രസ്താരം: ലഘു / ഗുരു മാത്ര',
+    'reader.laghu': 'ലഘു (L)',
+    'reader.guru': 'ഗുരു (G)',
+    'reader.applyFix': 'തിരുത്തുക',
   },
 
 };

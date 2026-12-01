@@ -66,12 +66,12 @@ export function ScriptSwitcher({
         aria-expanded={isOpen}
         aria-haspopup="true"
       >
-        <div className="flex items-center space-x-2 truncate">
+        <div className="flex items-center space-x-1.5 sm:space-x-2 min-w-0 truncate">
           <Languages className="w-3.5 h-3.5 text-accent flex-shrink-0" />
           <span className="text-xs font-semibold text-textPrimary tracking-tight">
             {activeScript.glyph}
           </span>
-          <span className="text-xs text-textSecondary truncate">
+          <span className={`text-xs text-textSecondary truncate ${fullWidth ? '' : 'hidden sm:inline'}`}>
             {activeScript.nativeLabel}
           </span>
         </div>

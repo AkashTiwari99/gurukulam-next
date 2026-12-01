@@ -218,5 +218,24 @@ class TestMultiScriptTransliteration(unittest.TestCase):
         self.assertEqual(output["prakash"]["telugu"], "ప్రకాశ")
         self.assertEqual(output["prakash"]["bengali"], "প্রকাশ")
 
+    def test_joiners_and_nukta_iast(self):
+        code = """
+        const cases = [
+            ['त्वद\\u200d्गतेनान्तरात्मना', 'tvadgatenāntarātmanā'],
+            ['भुङ्\\u200dक्ते', 'bhuṅkte'],
+            ['मत्तमातङ्ग\\u200cगामिनम्', 'mattamātaṅgagāminam'],
+            ['भर्तृ\\u093cन्', 'bhartṛn'],
+        ];
+        const res = cases.map(([inp]) => transliterate(inp, 'iast'));
+        console.log(JSON.stringify(res));
+        """
+        output = json.loads(self.run_node_eval(code))
+        self.assertEqual(output, [
+            'tvadgatenāntarātmanā',
+            'bhuṅkte',
+            'mattamātaṅgagāminam',
+            'bhartṛn',
+        ])
+
 if __name__ == '__main__':
     unittest.main()

@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { Sparkles, RefreshCw, Copy, Check, BookOpen, ChevronDown, ChevronUp } from 'lucide-react';
 import { ShlokaLineRenderer } from '@/components/reader/ShlokaLineRenderer';
+import { copyTextToClipboard } from '@/lib/clipboard';
 import { useTranslation } from '@/context/ScriptContext';
 import { getScriptFontClass, transliterate } from '@/lib/transliterate';
 
@@ -83,9 +84,12 @@ export function DailySubhashitaWidget() {
 
   const handleCopy = () => {
     const textToCopy = `${current.sanskrit}\n\nभावार्थ:\n${current.hindi}\n\nEnglish:\n${current.english}\n— ${current.source} | Gurukulam`;
-    navigator.clipboard.writeText(textToCopy);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    void copyTextToClipboard(textToCopy).then((ok) => {
+      if (ok) {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }
+    });
   };
 
   return (

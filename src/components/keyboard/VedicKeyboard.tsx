@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { Copy, Check, Trash2, Delete, CornerDownLeft, Space } from 'lucide-react';
+import { copyTextToClipboard } from '@/lib/clipboard';
 
 const CONSONANTS = [
   { roman: 'ka', dev: 'क' }, { roman: 'kha', dev: 'ख' }, { roman: 'ga', dev: 'ग' }, { roman: 'gha', dev: 'घ' }, { roman: 'ṅa', dev: 'ङ' },
@@ -140,9 +141,12 @@ export function VedicKeyboard() {
   };
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    void copyTextToClipboard(text).then((ok) => {
+      if (ok) {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }
+    });
   };
 
   return (

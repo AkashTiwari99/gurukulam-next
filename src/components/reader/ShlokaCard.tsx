@@ -3,7 +3,10 @@
 import * as React from 'react';
 import { Copy, Check, ChevronDown, ChevronUp, BookOpen, Bookmark, Share2 } from 'lucide-react';
 import { ShlokaLineRenderer } from './ShlokaLineRenderer';
-import { normalizeShloka } from '@/lib/formatShloka';
+import { ShlokaDiagnosticCard } from '@/components/ShlokaDiagnosticCard';
+import type { AutoFixPayload } from '@/lib/chandasDetector';
+import { applyAutoFixToShlokaText, normalizeShloka } from '@/lib/formatShloka';
+import { copyTextToClipboard } from '@/lib/clipboard';
 import { useTranslation } from '@/context/ScriptContext';
 import { transliterate, getScriptFontClass } from '@/lib/transliterate';
 
@@ -26,6 +29,8 @@ interface ShlokaCardProps {
   forceExpandVyakhya?: boolean;
   isBookmarked?: boolean;
   onToggleBookmark?: () => void;
+  proofreadMode?: boolean;
+  onApplyFix?: (fix: AutoFixPayload) => void;
 }
 
 export function ShlokaCard({
@@ -35,22 +40,43 @@ export function ShlokaCard({
   forceExpandVyakhya = false,
   isBookmarked = false,
   onToggleBookmark,
+  proofreadMode = false,
+  onApplyFix,
 }: ShlokaCardProps) {
   const { script, t } = useTranslation();
   const fontClass = getScriptFontClass(script);
 
   const [showVyakhya, setShowVyakhya] = React.useState(forceExpandVyakhya);
   const [copied, setCopied] = React.useState(false);
+  const [sessionText, setSessionText] = React.useState<string>(verse.text);
+
+  // Sync sessionText when parent verse.text changes (no localStorage persistence)
+  React.useEffect(() => {
+    setSessionText(verse.text);
+  }, [verse.text]);
 
   // Sync when parent changes forceExpandVyakhya
   React.useEffect(() => {
     setShowVyakhya(forceExpandVyakhya);
   }, [forceExpandVyakhya]);
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(normalizeShloka(verse.text));
+  const handleApplyFix = (fix: AutoFixPayload) => {
+    if (onApplyFix) {
+      onApplyFix(fix);
+      return;
+    }
+    setSessionText((prev) => applyAutoFixToShlokaText(prev, fix));
+  };
+
+  const markCopied = () => {
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleCopy = () => {
+    void copyTextToClipboard(normalizeShloka(sessionText)).then((ok) => {
+      if (ok) markCopied();
+    });
   };
 
   const handleShare = async () => {
@@ -59,16 +85,15 @@ export function ShlokaCard({
       try {
         await navigator.share({
           title: `वाल्मीकि रामायण श्लोक ${verse.number || index + 1}`,
-          text: verse.text,
+          text: sessionText,
           url,
         });
         return;
       } catch (_) {}
     }
     // Fallback: Copy URL with hash
-    navigator.clipboard.writeText(url || verse.text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    const ok = await copyTextToClipboard(url || sessionText);
+    if (ok) markCopied();
   };
 
   const getUvachaDisplay = (uvacha?: string) => {
@@ -158,16 +183,24 @@ export function ShlokaCard({
         </div>
       </div>
 
-      {/* Sanskrit Verse Text */}
+      {/* Sanskrit Verse Text — diagnostic card in proofread mode */}
       <div className="py-2 transition-all">
-        <ShlokaLineRenderer
-          text={verse.text}
-          overrideMeterClass={
-            fontSizeClass && fontSizeClass !== 'text-lg sm:text-xl md:text-2xl leading-loose'
-              ? fontSizeClass
-              : undefined
-          }
-        />
+        {proofreadMode ? (
+          <ShlokaDiagnosticCard
+            text={sessionText}
+            proofreadMode={true}
+            onApplyFix={handleApplyFix}
+          />
+        ) : (
+          <ShlokaLineRenderer
+            text={sessionText}
+            overrideMeterClass={
+              fontSizeClass && fontSizeClass !== 'text-lg sm:text-xl md:text-2xl leading-loose'
+                ? fontSizeClass
+                : undefined
+            }
+          />
+        )}
       </div>
 
       {/* Commentary (व्याख्या) Section */}

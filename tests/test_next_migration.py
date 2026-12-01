@@ -38,16 +38,18 @@ class TestNextMigration(unittest.TestCase):
         self.assertEqual(data["totalVerses"], 17)
 
     def test_shlok_mala(self):
-        p1 = "content/shlok_mala/shlok_mala_1.json"
-        p2 = "content/shlok_mala/shlok_mala_2.json"
-        self.assertTrue(os.path.exists(p1))
-        self.assertTrue(os.path.exists(p2))
-        with open(p1, "r", encoding="utf-8") as f:
-            d1 = json.load(f)
-        with open(p2, "r", encoding="utf-8") as f:
-            d2 = json.load(f)
-        self.assertEqual(d1["totalShlokas"], 120)
-        self.assertEqual(d2["totalShlokas"], 229)
+        expected = [
+            ("content/shlok_mala/shlok_mala_1.json", 120),
+            ("content/shlok_mala/shlok_mala_2.json", 229),
+            ("content/shlok_mala/shlok_mala_3.json", 182),
+            ("content/shlok_mala/shlok_mala_4.json", 85),
+        ]
+        for path, total in expected:
+            self.assertTrue(os.path.exists(path), f"Missing {path}")
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            self.assertEqual(data["totalShlokas"], total)
+            self.assertEqual(len(data["shlokas"]), total)
 
     def test_static_build_output(self):
         expected_routes = [
@@ -66,6 +68,8 @@ class TestNextMigration(unittest.TestCase):
             "out/books/ramayana/balakanda/sarga-1/index.html",
             "out/books/shlok-mala/1/index.html",
             "out/books/shlok-mala/2/index.html",
+            "out/books/shlok-mala/3/index.html",
+            "out/books/shlok-mala/4/index.html",
             "out/keyboard/index.html",
         ]
         for route in expected_routes:

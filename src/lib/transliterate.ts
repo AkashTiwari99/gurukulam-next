@@ -76,16 +76,17 @@ const INDIC_OFFSETS: Record<string, number> = {
  * a 1-character lookahead syllabic parser.
  */
 function devanagariToIast(text: string): string {
+  const cleaned = text.replace(/[\u200C\u200D\u093C]/g, '');
   let result = '';
-  const len = text.length;
+  const len = cleaned.length;
   let i = 0;
 
   while (i < len) {
-    const char = text[i];
+    const char = cleaned[i];
 
     if (IAST_CONSONANTS[char]) {
       const base = IAST_CONSONANTS[char];
-      const nextChar = i + 1 < len ? text[i + 1] : null;
+      const nextChar = i + 1 < len ? cleaned[i + 1] : null;
 
       if (nextChar === '्') {
         // Virama: consonant without inherent vowel

@@ -168,7 +168,7 @@ export function InstallAppButton({
           aria-label="Install App"
         >
           <Download className="w-3.5 h-3.5" />
-          <span className={`hidden md:inline ${fontClass}`}>{buttonText}</span>
+          <span className={`hidden md:inline xl:hidden 2xl:inline ${fontClass}`}>{buttonText}</span>
         </button>
       ) : (
         <button

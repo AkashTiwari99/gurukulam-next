@@ -263,44 +263,319 @@ button, [role="button"], a, input, select, textarea {
 
 .shloka-line {
   display: block;
+  max-width: 100%;
   text-align: center;
   text-wrap: balance;
-  word-break: keep-all;
-  overflow-wrap: normal;
+  word-break: normal;
+  overflow-wrap: anywhere;
   letter-spacing: 0.015em;
   transition: font-size 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Long Meter Verses (e.g. Sārdūlavikrīḍita, Sragdharā > 70 chars) */
+/* Long Meter Verses (e.g. Sārdūlavikrīḍita, Sragdharā) */
 .shloka-meter-long {
   font-size: clamp(0.85rem, 2.15cqw + 0.35rem, 1.25rem);
   line-height: 1.85;
 }
 
-/* Medium Meter Verses (e.g. Vasantatilakā, Triṣṭubh ~ 48-70 chars) */
+/* Medium Meter Verses (e.g. Vasantatilakā, Triṣṭubh) */
 .shloka-meter-medium {
   font-size: clamp(0.95rem, 2.7cqw + 0.35rem, 1.38rem);
   line-height: 1.95;
 }
 
-/* Standard Meter Verses (Anushṭubh, ~35-45 chars) */
+/* Standard Meter Verses (Anushṭubh, short pādas) */
 .shloka-meter-standard {
   font-size: clamp(1.05rem, 3.2cqw + 0.35rem, 1.55rem);
   line-height: 2.1;
 }
 
-/* On wide containers, keep hemistich strictly unbroken on a single line */
-@container shloka (min-width: 720px) {
-  .shloka-meter-standard .shloka-line,
-  .shloka-meter-medium .shloka-line {
-    white-space: nowrap;
-  }
+/* Proofread Mode & Chandas Diagnostics (Light, Dark & Bhojpatra Theme-Aware) */
+.proofread-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
 }
 
-@container shloka (min-width: 880px) {
-  .shloka-meter-long .shloka-line {
-    white-space: nowrap;
-  }
+.proofread-mode.prose p {
+  margin: 0;
+  color: var(--text-primary);
+  line-height: 1.75;
+  text-align: left;
+}
+
+.shloka-meter-badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+}
+
+.shloka-meter-valid {
+  color: var(--status-success);
+  border-color: var(--status-success);
+  border-color: color-mix(in srgb, var(--status-success) 35%, transparent);
+  background-color: var(--bg-surface);
+  background-color: color-mix(in srgb, var(--status-success) 10%, var(--bg-surface));
+}
+
+.shloka-meter-invalid {
+  color: var(--status-warning);
+  border-color: var(--status-warning);
+  border-color: color-mix(in srgb, var(--status-warning) 35%, transparent);
+  background-color: var(--bg-surface);
+  background-color: color-mix(in srgb, var(--status-warning) 10%, var(--bg-surface));
+}
+
+.proofread-mark {
+  background-color: rgba(180, 59, 50, 0.14);
+  background-color: color-mix(in srgb, var(--status-danger) 16%, transparent);
+  color: var(--text-primary);
+  border-bottom: 2px solid var(--status-danger);
+  border-radius: 4px;
+  padding: 0 2px;
+  cursor: help;
+}
+
+.diagnostic-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.diagnostic-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.diagnostic-hindi {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.diagnostic-fix-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--accent-primary);
+  background-color: var(--accent-primary);
+  color: var(--text-on-accent);
+  cursor: pointer;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.diagnostic-fix-btn:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+}
+
+.diagnostic-fix-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  border-color: var(--border-subtle);
+  background-color: var(--bg-subtle);
+  color: var(--text-muted);
+}
+
+.diagnostic-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.diagnostic-item {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-left-width: 3px;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.diagnostic-item-error {
+  border-left-color: var(--status-danger);
+  background-color: color-mix(in srgb, var(--status-danger) 8%, var(--bg-surface));
+}
+
+.diagnostic-item-warning {
+  border-left-color: var(--status-warning);
+  background-color: color-mix(in srgb, var(--status-warning) 8%, var(--bg-surface));
+}
+
+.diagnostic-item-msg {
+  margin: 0;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.diagnostic-suggestion {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.prastara-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.prastara-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.prastara-toggle:hover {
+  border-color: var(--border-strong);
+  color: var(--accent-primary);
+}
+
+.prastara-toggle-indicator {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.875rem;
+  line-height: 1;
+}
+
+.prastara-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.prastara-pada {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.prastara-pada:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.prastara-pada-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.75rem;
+}
+
+.prastara-pada-title {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.prastara-pattern {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.prastara-pattern-actual {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.prastara-pattern-expected {
+  color: var(--text-muted);
+}
+
+.prastara-syllables {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.prastara-syllable {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 28px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.prastara-syllable-text {
+  font-size: 0.875rem;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.prastara-weight {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.prastara-weight.l {
+  color: var(--text-secondary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.prastara-weight.g {
+  color: var(--accent-primary);
+  background-color: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent-primary) 30%, transparent);
 }
 
 /* Smooth keyframes */

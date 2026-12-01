@@ -9,14 +9,16 @@ import {
   Copy,
   Check,
   X,
-  FastForward,
-  RotateCcw,
   Repeat,
   SkipBack,
   SkipForward,
+  SpellCheck,
 } from 'lucide-react';
 import { ShlokaLineRenderer } from './ShlokaLineRenderer';
-import { formatShlokaLines, normalizeShloka } from '@/lib/formatShloka';
+import { ShlokaDiagnosticCard } from '@/components/ShlokaDiagnosticCard';
+import type { AutoFixPayload } from '@/lib/chandasDetector';
+import { applyAutoFixToShlokaText, formatShlokaLines, normalizeShloka } from '@/lib/formatShloka';
+import { copyTextToClipboard } from '@/lib/clipboard';
 import { useTranslation } from '@/context/ScriptContext';
 import { transliterate, getScriptFontClass } from '@/lib/transliterate';
 
@@ -42,6 +44,7 @@ interface MalaData {
 interface ShlokMalaClientProps {
   data: MalaData;
   malaNum?: number;
+  proofreadMode?: boolean;
 }
 
 function formatTime(seconds: number): string {
@@ -51,9 +54,25 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
 }
 
-export function ShlokMalaClient({ data, malaNum }: ShlokMalaClientProps) {
+function isSameShlok(a: ShlokItem | null, b: ShlokItem | null): boolean {
+  if (!a || !b) return false;
+  return a.id && b.id ? a.id === b.id : a === b;
+}
+
+export function ShlokMalaClient({ data, malaNum, proofreadMode: initialProofreadMode }: ShlokMalaClientProps) {
   const { script, t } = useTranslation();
   const fontClass = getScriptFontClass(script);
+
+  // Proofread mode: hydration-safe initial state, synced from URL query param on mount
+  const [proofreadMode, setProofreadMode] = React.useState<boolean>(Boolean(initialProofreadMode));
+
+  React.useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('proofread') === '1') {
+      setProofreadMode(true);
+    }
+  }, []);
+
+  const [sessionEdits, setSessionEdits] = React.useState<Record<string, string>>({});
 
   const [activeShlok, setActiveShlok] = React.useState<ShlokItem | null>(null);
   const [isPlaying, setIsPlaying] = React.useState(false);
@@ -66,8 +85,13 @@ export function ShlokMalaClient({ data, malaNum }: ShlokMalaClientProps) {
   const audioRef = React.useRef<HTMLAudioElement | null>(null);
 
   const currentIndex = activeShlok
-    ? data.shlokas.findIndex((s) => s.id === activeShlok.id)
+    ? data.shlokas.findIndex((s) => isSameShlok(s, activeShlok))
     : -1;
+  const activeShlokText = activeShlok
+    ? sessionEdits[
+        `${malaNum ?? data.malaNumber}:${activeShlok.id || `shlok-${currentIndex}`}`
+      ] ?? activeShlok.sanskrit
+    : '';
   const hasPrev = currentIndex > 0;
   const hasNext = currentIndex !== -1 && currentIndex < data.shlokas.length - 1;
 
@@ -90,10 +114,10 @@ export function ShlokMalaClient({ data, malaNum }: ShlokMalaClientProps) {
     if (!shlok.audio) return;
     const audioSrc = getAudioSrc(shlok.audio);
 
-    if (activeShlok?.id === shlok.id && isPlaying) {
+    if (isSameShlok(activeShlok, shlok) && isPlaying) {
       audioRef.current?.pause();
       setIsPlaying(false);
-    } else if (activeShlok?.id === shlok.id && !isPlaying) {
+    } else if (isSameShlok(activeShlok, shlok) && !isPlaying) {
       audioRef.current?.play().catch((err) => console.error('Audio play error:', err));
       setIsPlaying(true);
     } else {
@@ -154,7 +178,7 @@ export function ShlokMalaClient({ data, malaNum }: ShlokMalaClientProps) {
 
     // Auto-advance to next shloka in mala
     if (activeShlok) {
-      const curIdx = data.shlokas.findIndex((s) => s.id === activeShlok.id);
+      const curIdx = data.shlokas.findIndex((s) => isSameShlok(s, activeShlok));
       if (curIdx !== -1 && curIdx < data.shlokas.length - 1) {
         const nextShlok = data.shlokas[curIdx + 1];
         if (nextShlok.audio) {
@@ -164,10 +188,20 @@ export function ShlokMalaClient({ data, malaNum }: ShlokMalaClientProps) {
     }
   };
 
+  const handleApplyFix = (editKey: string, originalText: string, fix: AutoFixPayload) => {
+    setSessionEdits((prev) => ({
+      ...prev,
+      [editKey]: applyAutoFixToShlokaText(prev[editKey] ?? originalText, fix),
+    }));
+  };
+
   const handleCopy = (id: string, text: string) => {
-    navigator.clipboard.writeText(normalizeShloka(text));
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
+    void copyTextToClipboard(normalizeShloka(text)).then((ok) => {
+      if (ok) {
+        setCopiedId(id);
+        setTimeout(() => setCopiedId(null), 2000);
+      }
+    });
   };
 
   const closePlayer = () => {
@@ -179,11 +213,16 @@ export function ShlokMalaClient({ data, malaNum }: ShlokMalaClientProps) {
     setCurrentTime(0);
   };
 
+  const hasAudio = React.useMemo(
+    () => data.shlokas.some((s) => Boolean(s.audio)),
+    [data.shlokas]
+  );
+
   return (
     <div className="space-y-6 pb-28">
       {/* Header with Mala Switcher & Localized Title */}
       <div className="text-center space-y-4 mb-8">
-        <div className="flex items-center justify-center space-x-2">
+        <div className="flex flex-wrap items-center justify-center gap-2">
           <Link
             href="/books/shlok-mala/1"
             className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all min-h-[38px] flex items-center ${fontClass} ${
@@ -229,11 +268,31 @@ export function ShlokMalaClient({ data, malaNum }: ShlokMalaClientProps) {
         <h1 className={`${fontClass} text-3xl sm:text-4xl font-bold text-textPrimary`}>
           {transliterate(data.title, script)}
         </h1>
+
+        {/* Proofread Mode toggle */}
+        <button
+          type="button"
+          onClick={() => setProofreadMode((prev) => !prev)}
+          aria-pressed={proofreadMode}
+          aria-label={t('reader.proofread')}
+          title={t('reader.proofread')}
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border ${fontClass} ${
+            proofreadMode
+              ? 'border-accent bg-accent-soft text-accent'
+              : 'border-border-subtle bg-surface hover:bg-subtle text-textSecondary hover:text-accent'
+          }`}
+        >
+          <SpellCheck className="w-3.5 h-3.5 shrink-0" />
+          <span>{t('reader.proofread')}</span>
+        </button>
+
         <p className={`text-sm text-textSecondary max-w-xl mx-auto ${fontClass}`}>
           {data.source ? transliterate(data.source, script) : t('reader.ramayana')} •{' '}
           {data.subtitle
             ? transliterate(data.subtitle, script)
-            : `${t('reader.audioRecitation')} (${t('reader.totalVerses')}: ${data.totalShlokas})`}
+            : hasAudio
+              ? `${t('reader.audioRecitation')} (${t('reader.totalVerses')}: ${data.totalShlokas})`
+              : `${t('reader.totalVerses')}: ${data.totalShlokas}`}
         </p>
       </div>
 
@@ -248,13 +307,16 @@ export function ShlokMalaClient({ data, malaNum }: ShlokMalaClientProps) {
 
       {/* Shloka Cards List */}
       {data.shlokas.map((shlok, index) => {
-        const isThisActive = activeShlok?.id === shlok.id;
+        const shlokKey = shlok.id || `shlok-${index}`;
+        const editKey = `${malaNum ?? data.malaNumber}:${shlokKey}`;
+        const currentSanskrit = sessionEdits[editKey] ?? shlok.sanskrit;
+        const isThisActive = isSameShlok(activeShlok, shlok);
         const isThisPlaying = isThisActive && isPlaying;
         const prevChapter = index > 0 ? data.shlokas[index - 1].chapter : undefined;
         const showChapterHeader = shlok.chapter && shlok.chapter !== prevChapter;
 
         return (
-          <React.Fragment key={shlok.id || `shlok-${index}`}>
+          <React.Fragment key={shlokKey}>
             {showChapterHeader && (
               <div className="pt-6 pb-2 border-b-2 border-accent/30">
                 <h2 className={`${fontClass} text-xl sm:text-2xl font-bold text-accent`}>
@@ -263,7 +325,7 @@ export function ShlokMalaClient({ data, malaNum }: ShlokMalaClientProps) {
               </div>
             )}
             <article
-              id={shlok.id}
+              id={shlokKey}
               className={`p-6 sm:p-8 rounded-2xl bg-surface border transition-all duration-200 shadow-subtle ${
                 isThisActive
                   ? 'border-accent ring-1 ring-accent/30 bg-surface'
@@ -271,8 +333,8 @@ export function ShlokMalaClient({ data, malaNum }: ShlokMalaClientProps) {
               }`}
             >
             {/* Header Badge & Audio Control */}
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-border-subtle">
-              <span className={`px-3 py-1 rounded-full text-xs font-bold bg-accent-soft text-accent border border-accent/20 ${fontClass}`}>
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-border-subtle">
+              <span className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap bg-accent-soft text-accent border border-accent/20 ${fontClass}`}>
                 {transliterate(shlok.badge, script)}
               </span>
 
@@ -281,7 +343,7 @@ export function ShlokMalaClient({ data, malaNum }: ShlokMalaClientProps) {
                   <button
                     type="button"
                     onClick={() => toggleAudio(shlok)}
-                    className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all shadow-subtle ${fontClass} ${
+                    className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all shadow-subtle ${fontClass} ${
                       isThisPlaying
                         ? 'bg-accent text-on-accent scale-105'
                         : 'border border-border-subtle bg-subtle hover:bg-accent-soft text-textSecondary hover:text-accent'
@@ -304,11 +366,11 @@ export function ShlokMalaClient({ data, malaNum }: ShlokMalaClientProps) {
 
                 <button
                   type="button"
-                  onClick={() => handleCopy(shlok.id, shlok.sanskrit)}
+                  onClick={() => handleCopy(shlokKey, currentSanskrit)}
                   className="p-1.5 rounded-lg text-textMuted hover:text-accent hover:bg-subtle transition-colors"
                   title={t('reader.copyVerse')}
                 >
-                  {copiedId === shlok.id ? (
+                  {copiedId === shlokKey ? (
                     <Check className="w-4 h-4 text-status-success" />
                   ) : (
                     <Copy className="w-4 h-4" />
@@ -317,9 +379,17 @@ export function ShlokMalaClient({ data, malaNum }: ShlokMalaClientProps) {
               </div>
             </div>
 
-            {/* Sanskrit Verse */}
+            {/* Sanskrit Verse — diagnostic card in proofread mode */}
             <div className="py-2">
-              <ShlokaLineRenderer text={shlok.sanskrit} />
+              {proofreadMode ? (
+                <ShlokaDiagnosticCard
+                  text={currentSanskrit}
+                  proofreadMode={true}
+                  onApplyFix={(fix) => handleApplyFix(editKey, shlok.sanskrit, fix)}
+                />
+              ) : (
+                <ShlokaLineRenderer text={currentSanskrit} />
+              )}
             </div>
 
             {/* Translations */}
@@ -396,11 +466,11 @@ export function ShlokMalaClient({ data, malaNum }: ShlokMalaClientProps) {
               </button>
 
               <div className="min-w-0 pl-1">
-                <p className="text-xs font-bold text-accent truncate">
-                  {activeShlok.badge}
+                <p className={`text-xs font-bold text-accent truncate ${fontClass}`}>
+                  {transliterate(activeShlok.badge, script)}
                 </p>
                 <p className={`text-xs text-textSecondary truncate ${fontClass}`}>
-                  {transliterate(formatShlokaLines(activeShlok.sanskrit)[0] || activeShlok.sanskrit, script)}
+                  {transliterate(formatShlokaLines(activeShlokText)[0] || activeShlokText, script)}
                 </p>
               </div>
             </div>
