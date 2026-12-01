@@ -5,7 +5,7 @@
  *
  * Accessible SSR-safe Chandas diagnostic card for proofread mode.
  *
- * - Zero dependencies on ScriptContext / browser globals (safe for `renderToStaticMarkup`).
+ * - Safe for `renderToStaticMarkup` (uses `useScript()` with built-in Devanagari SSR fallback).
  * - Plain mode (`proofreadMode=false`): pure .shloka-line text, no marks, no buttons.
  * - Proofread mode: meter badge, per-line <mark> highlights for diagnostics,
  *   Hindi diagnostic panel, collapsible Prastara inspector, Auto-Fix button.
@@ -13,8 +13,10 @@
  */
 
 import React from 'react';
+import { useScript } from '@/context/ScriptContext';
 import { detectChandas, type ShlokaDiagnostic } from '@/lib/chandasDetector';
 import { formatShlokaLines, getShlokaMeterClass } from '@/lib/formatShloka';
+import { getScriptFontClass, transliterate } from '@/lib/transliterate';
 
 export interface ShlokaDiagnosticCardProps {
   text: string;
@@ -80,34 +82,38 @@ export function ShlokaDiagnosticCard({
   proofreadMode = false,
   onApplyFix,
 }: ShlokaDiagnosticCardProps) {
+  const { script, t } = useScript();
+  const fontClass = getScriptFontClass(script);
   const [prastaraOpen, setPrastaraOpen] = React.useState(false);
   const lines = formatShlokaLines(text);
+  const displayLines =
+    script === 'devanagari' ? lines : lines.map((line) => transliterate(line, script));
 
   // --- Plain mode: pure text lines, no marks, no buttons -------------------
   if (!proofreadMode || lines.length === 0) {
     return (
-      <div className="shloka-container">
-        {lines.map((line, i) => (
-          <div key={i} className="shloka-line">
+      <div className={`shloka-container ${fontClass}`}>
+        {displayLines.map((line, i) => (
+          <span key={i} className="shloka-line">
             {line}
-          </div>
+          </span>
         ))}
       </div>
     );
   }
 
-  // --- Proofread mode -------------------------------------------------------
+  // --- Proofread mode (always analyze Devanagari lines) ---------------------
   const result = detectChandas(lines.join('\n'));
   const meterClass = getShlokaMeterClass(lines);
 
   // Prose bypass: render <p> tags, no .shloka-line, no marks
   if (result.meterType === 'prose') {
     return (
-      <div className="shloka-container proofread-mode prose">
+      <div className={`shloka-container proofread-mode prose ${fontClass}`}>
         <div className="shloka-meter-badge shloka-meter-invalid">
           {result.meterName} • गद्यम्
         </div>
-        {lines.map((line, i) => (
+        {displayLines.map((line, i) => (
           <p key={i}>{line}</p>
         ))}
       </div>
@@ -118,6 +124,10 @@ export function ShlokaDiagnosticCard({
   const hasErrors = diagnostics.some((d) => d.severity === 'error');
   const firstFixable = diagnostics.find((d) => Boolean(d.autoFix));
   const canApplyFix = Boolean(onApplyFix && firstFixable?.autoFix);
+  const applyFixLabel = t('reader.applyFix');
+  const applyFixAriaLabel = firstFixable?.autoFix?.label
+    ? `${applyFixLabel}: ${firstFixable.autoFix.label}`
+    : applyFixLabel;
 
   let diagnosticMessage = 'छन्द शुद्ध है।';
   if (diagnostics.length > 0) {
@@ -141,14 +151,17 @@ export function ShlokaDiagnosticCard({
         {result.isValid ? ' • छन्दः शुद्धम्' : ''}
       </div>
 
-      {/* Verse lines with safe JSX <mark> highlights */}
-      <div className={`font-devanagari font-semibold text-textPrimary text-center py-2 space-y-1.5 ${meterClass}`}>
-        {lines.map((line, i) => {
-          const lineDiagnostics = diagnostics.filter((d) => d.lineIndex === i);
+      {/* Verse lines with safe JSX <mark> highlights (Devanagari only so UTF-16 offsets stay aligned) */}
+      <div className={`${fontClass} font-semibold text-textPrimary text-center py-2 space-y-1.5 ${meterClass}`}>
+        {displayLines.map((displayLine, i) => {
+          const lineDiagnostics =
+            script === 'devanagari' ? diagnostics.filter((d) => d.lineIndex === i) : [];
           return (
-            <div key={i} className="shloka-line">
-              {renderHighlightedLine(line, lineDiagnostics)}
-            </div>
+            <span key={i} className="shloka-line">
+              {script === 'devanagari'
+                ? renderHighlightedLine(displayLine, lineDiagnostics)
+                : displayLine}
+            </span>
           );
         })}
       </div>
@@ -166,13 +179,9 @@ export function ShlokaDiagnosticCard({
                 ? () => onApplyFix!(firstFixable.autoFix!)
                 : undefined
             }
-            aria-label={
-              canApplyFix
-                ? firstFixable?.autoFix?.label || 'ऑटो-फिक्स लागू करें'
-                : 'ऑटो-फिक्स उपलब्ध नहीं'
-            }
+            aria-label={applyFixAriaLabel}
           >
-            {firstFixable?.autoFix?.label || 'सुधारें'}
+            {firstFixable?.autoFix?.label || applyFixLabel}
           </button>
         </div>
 

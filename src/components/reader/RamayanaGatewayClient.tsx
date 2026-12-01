@@ -2,8 +2,11 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Sparkles, ChevronRight } from 'lucide-react';
+import { Sparkles, ChevronRight, SpellCheck } from 'lucide-react';
 import { ShlokaLineRenderer } from '@/components/reader/ShlokaLineRenderer';
+import { ShlokaDiagnosticCard } from '@/components/ShlokaDiagnosticCard';
+import type { AutoFixPayload } from '@/lib/chandasDetector';
+import { applyAutoFixToShlokaText } from '@/lib/formatShloka';
 import { useTranslation } from '@/context/ScriptContext';
 import { getScriptFontClass, transliterate } from '@/lib/transliterate';
 
@@ -39,6 +42,22 @@ export function RamayanaGatewayClient({ mangala, kandas }: RamayanaGatewayClient
   const { script, t } = useTranslation();
   const fontClass = getScriptFontClass(script);
 
+  const [proofreadMode, setProofreadMode] = React.useState(false);
+  const [sessionEdits, setSessionEdits] = React.useState<Record<string, string>>({});
+
+  React.useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('proofread') === '1') {
+      setProofreadMode(true);
+    }
+  }, []);
+
+  const handleApplyFix = (verseId: string, originalText: string, fix: AutoFixPayload) => {
+    setSessionEdits((prev) => ({
+      ...prev,
+      [verseId]: applyAutoFixToShlokaText(prev[verseId] ?? originalText, fix),
+    }));
+  };
+
   return (
     <div className="min-h-screen bg-canvas py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto space-y-16">
@@ -64,32 +83,60 @@ export function RamayanaGatewayClient({ mangala, kandas }: RamayanaGatewayClient
 
         {/* Mangala Shloka Verses List */}
         <section className="space-y-6">
-          <div className="flex items-center justify-between pb-3 border-b border-border-subtle">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border-subtle">
             <h2 className={`${fontClass} text-xl font-bold text-textPrimary`}>
               {script === 'english' ? 'Mangala Shlokas (Invocatory Verses)' : transliterate('मङ्गल श्लोकाः', script)}
             </h2>
-            <span className={`text-xs text-textMuted font-medium ${fontClass}`}>
-              {script === 'english' ? `Total ${mangala.totalVerses} Verses` : transliterate(`कुल ${mangala.totalVerses} श्लोक`, script)}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`text-xs text-textMuted font-medium ${fontClass}`}>
+                {script === 'english' ? `Total ${mangala.totalVerses} Verses` : transliterate(`कुल ${mangala.totalVerses} श्लोक`, script)}
+              </span>
+              <button
+                type="button"
+                onClick={() => setProofreadMode((prev) => !prev)}
+                aria-pressed={proofreadMode}
+                aria-label={t('reader.proofread')}
+                title={t('reader.proofread')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors min-h-[36px] ${
+                  proofreadMode
+                    ? 'border-accent bg-accent-soft text-accent'
+                    : 'border-border-subtle bg-subtle/50 text-textSecondary hover:bg-accent-soft hover:text-accent hover:border-accent/40'
+                }`}
+              >
+                <SpellCheck className="w-3.5 h-3.5 shrink-0" />
+                <span className={fontClass}>{t('reader.proofread')}</span>
+              </button>
+            </div>
           </div>
 
           <div className="space-y-4">
-            {mangala.verses.map((v) => (
-              <div
-                key={v.id}
-                id={v.id}
-                className="p-6 sm:p-8 rounded-3xl bg-surface border border-border-subtle hover:border-accent/40 shadow-subtle transition-all duration-200"
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold bg-accent-soft text-accent ${fontClass}`}>
-                    {script === 'english' ? `Verse #${v.number}` : transliterate(`मङ्गल #${v.number}`, script)}
-                  </span>
+            {mangala.verses.map((v) => {
+              const verseText = sessionEdits[v.id] ?? v.text;
+              return (
+                <div
+                  key={v.id}
+                  id={v.id}
+                  className="p-6 sm:p-8 rounded-3xl bg-surface border border-border-subtle hover:border-accent/40 shadow-subtle transition-all duration-200"
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold bg-accent-soft text-accent ${fontClass}`}>
+                      {script === 'english' ? `Verse #${v.number}` : transliterate(`मङ्गल #${v.number}`, script)}
+                    </span>
+                  </div>
+                  <div className="py-2">
+                    {proofreadMode ? (
+                      <ShlokaDiagnosticCard
+                        text={verseText}
+                        proofreadMode={true}
+                        onApplyFix={(fix) => handleApplyFix(v.id, v.text, fix)}
+                      />
+                    ) : (
+                      <ShlokaLineRenderer text={verseText} />
+                    )}
+                  </div>
                 </div>
-                <div className="py-2">
-                  <ShlokaLineRenderer text={v.text} />
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
 
