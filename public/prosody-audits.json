@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-02T10:43:34.043Z",
+  "generatedAt": "2026-12-02T11:07:51.923Z",
   "summary": {
     "filesScanned": 650,
     "totalVerses": 23982,
-    "validVerses": 23495,
+    "validVerses": 23496,
     "shastraLicenseCount": 130,
     "yatiWarningCount": 20,
-    "errorCount": 467,
-    "flaggedCount": 487
+    "errorCount": 466,
+    "flaggedCount": 486
   },
   "flaggedVerses": [
     {
@@ -20521,65 +20521,6 @@
           "category": "SHIKSHA",
           "outcome": "APPLIED",
           "detail": "45 अक्षराणि (0 हलन्त-संयोग सहित)।"
-        }
-      ]
-    },
-    {
-      "verseId": "SH2_S116",
-      "relativePath": "shlok_mala/shlok_mala_2.json",
-      "schemaKind": "shlok_mala",
-      "textField": "sanskrit",
-      "displayRef": "श्लोक 116",
-      "domain": "ARSHA",
-      "meterName": "Anushtubh (अनुष्टुप्)",
-      "severity": "ERROR",
-      "rawText": "सिंहविप्रेक्षितौ वीरौ महाबलविक्रमौ ।\nशक्रचापनिभे चापे गृहीत्वा शत्रुसूदनौ॥ 116 ॥",
-      "padas": [
-        "सिंहविप्रेक्षितौ वीरौ",
-        "महाबलविक्रमौ",
-        "शक्रचापनिभे चापे",
-        "गृहीत्वा शत्रुसूदनौ"
-      ],
-      "explanation": "छन्दः 'Anushtubh' (अक्षर-संख्या: [8, 7, 8, 8]) में पाद 2 असङ्गत है। पाद 2: invalid-length",
-      "firedShastraRules": [
-        {
-          "ruleId": "SHIKSHA_MATRA_KALA",
-          "title": "Matra Kala Classification",
-          "sanskritSutra": "एकमात्रो भवेद्ध्रस्वो द्विमात्रो दीर्घ उच्यते । त्रिमात्रस्तु प्लुतो ज्ञेयो व्यञ्जनं चार्धमात्रकम् ॥",
-          "source": "याज्ञवल्क्य-शिक्षा / पाणिनीय-शिक्षा",
-          "category": "SHIKSHA",
-          "outcome": "APPLIED",
-          "detail": "31 अक्षराणि (0 हलन्त-संयोग सहित)।"
-        },
-        {
-          "ruleId": "PINGALA_ANUSHTUBH_PATHYA",
-          "title": "Anushtubh Pathya Cadence",
-          "sanskritSutra": "श्लोके षष्ठं गुरु ज्ञेयं सर्वत्र लघु पञ्चमम् । द्विचतुष्पादयोर्ह्रस्वं सप्तमं दीर्घमन्ययोः ॥",
-          "source": "पिङ्गल-छन्दःशास्त्रम् / वृत्तरत्नाकरः",
-          "category": "PINGALA",
-          "outcome": "APPLIED",
-          "detail": "पाद 1: Pathya Odd (LGG)",
-          "padaIndex": 0
-        },
-        {
-          "ruleId": "PINGALA_ANUSHTUBH_PATHYA",
-          "title": "Anushtubh Pathya Cadence",
-          "sanskritSutra": "श्लोके षष्ठं गुरु ज्ञेयं सर्वत्र लघु पञ्चमम् । द्विचतुष्पादयोर्ह्रस्वं सप्तमं दीर्घमन्ययोः ॥",
-          "source": "पिङ्गल-छन्दःशास्त्रम् / वृत्तरत्नाकरः",
-          "category": "PINGALA",
-          "outcome": "APPLIED",
-          "detail": "पाद 3: Pathya Odd (LGG)",
-          "padaIndex": 2
-        },
-        {
-          "ruleId": "PINGALA_ANUSHTUBH_PATHYA",
-          "title": "Anushtubh Pathya Cadence",
-          "sanskritSutra": "श्लोके षष्ठं गुरु ज्ञेयं सर्वत्र लघु पञ्चमम् । द्विचतुष्पादयोर्ह्रस्वं सप्तमं दीर्घमन्ययोः ॥",
-          "source": "पिङ्गल-छन्दःशास्त्रम् / वृत्तरत्नाकरः",
-          "category": "PINGALA",
-          "outcome": "APPLIED",
-          "detail": "पाद 4: Pathya Even (LGL)",
-          "padaIndex": 3
         }
       ]
     },
