@@ -15,14 +15,19 @@ import {
   analyzeYatiBoundaries,
   evaluateAnushtubhCadence,
   evaluateHypermetricArshaOddPada,
+  isArshaUpajatiCadence,
+  isJagatiUpajatiPada,
+  isValidArshaUpajati11Or12Pada,
   matchesSamavrittaPattern,
   resolvePadaWithBacktracking,
   scanShikshaSyllables,
+  SHASTRA_ARDHASAMAVRITTA_CATALOG,
   SHASTRA_RULE_REGISTRY,
   ShastraDrivenProsodyEngine,
   shastraProsodyEngine,
   splitIntoShastraPadas,
   validateUpajatiPadaShastra,
+  type ArdhasamavrittaSpec,
   type CorpusGenre,
   type EngineReportSeverity,
   type ProsodyDomain,
@@ -601,6 +606,63 @@ function splitSingleLineNoDanda(lines: string[], syls: SyllableSpan[]): Syllable
   return [syls.slice(0, b1), syls.slice(b1, b2), syls.slice(b2, b3), syls.slice(b3)];
 }
 
+function expandCompoundLineSegments(
+  lines: string[],
+  nonEmptyLines: SyllableSpan[][],
+  domain: ProsodyDomain
+): SyllableSpan[][] | null {
+  if (nonEmptyLines.length < 4) return null;
+
+  for (const halfLen of [11, 12] as const) {
+    const doubleLen = halfLen * 2;
+    const allMatch = nonEmptyLines.every((s) => s.length === halfLen || s.length === doubleLen);
+    const hasSingle = nonEmptyLines.some((s) => s.length === halfLen);
+    const hasDouble = nonEmptyLines.some((s) => s.length === doubleLen);
+    if (allMatch && hasSingle && hasDouble) {
+      const expanded: SyllableSpan[][] = [];
+      for (const seg of nonEmptyLines) {
+        if (seg.length === doubleLen) {
+          expanded.push(seg.slice(0, halfLen), seg.slice(halfLen));
+        } else {
+          expanded.push(seg);
+        }
+      }
+      return expanded;
+    }
+  }
+
+  if (
+    nonEmptyLines.length % 2 === 0 &&
+    nonEmptyLines.every((s) => s.length >= 14 && s.length <= 18) &&
+    nonEmptyLines.filter((s) => s.length === 16).length >= Math.ceil(nonEmptyLines.length / 2)
+  ) {
+    if (nonEmptyLines.length === 4) {
+      const samavritta16 = METER_CATALOG.filter((m) => m.syllablesPerPada === 16);
+      const isSamavritta16 = samavritta16.some(
+        (m) =>
+          nonEmptyLines.filter(
+            (s) =>
+              s.length === 16 &&
+              resolvePadaWithBacktracking(
+                s.map(toShikshaSyllable),
+                (pat) => matchesSamavrittaPattern(pat, m.pattern)
+              ).matched
+          ).length >= 2
+      );
+      if (isSamavritta16) return null;
+    }
+
+    const expanded: SyllableSpan[][] = [];
+    for (let i = 0; i < nonEmptyLines.length; i++) {
+      const pair = splitOddHemistichIntoTwo(lines, nonEmptyLines[i], 8, i % 2 === 1, domain);
+      expanded.push(pair[0], pair[1]);
+    }
+    return expanded;
+  }
+
+  return null;
+}
+
 function splitIntoPadas(
   lines: string[],
   allSpans: SyllableSpan[],
@@ -614,6 +676,11 @@ function splitIntoPadas(
   }
   const nonEmptyLines = byLine.filter((arr) => arr.length > 0);
   if (nonEmptyLines.length === 0) return [];
+
+  if (nonEmptyLines.length >= 4) {
+    const expanded = expandCompoundLineSegments(lines, nonEmptyLines, domain);
+    if (expanded) return expanded;
+  }
 
   if (nonEmptyLines.length === 4) {
     return nonEmptyLines;
@@ -656,6 +723,9 @@ function splitIntoPadas(
     const arya = trySplitAryaOrGiti(l1, l2);
     if (arya) {
       return arya.padas;
+    }
+    if (l1.length + l2.length === 16 && l1.length >= 7 && l2.length >= 7) {
+      return [l1, l2];
     }
     const targetHalf1 =
       l2.length % 2 === 0 ? l2.length / 2 : Math.round(l1.length / 2);
@@ -728,22 +798,43 @@ interface MeterMatch {
   expectedPatterns: (string | undefined)[];
   isUpajati: boolean;
   upajatiExpectedLen: number;
+  isArsha11_12?: boolean;
 }
 
 function classifyMeter(
   lines: string[],
   padas: SyllableSpan[][],
-  nonEmptyLineCount: number
+  nonEmptyLineCount: number,
+  domain: ProsodyDomain = 'ARSHA'
 ): MeterMatch {
   const totalSyllables = padas.reduce((acc, p) => acc + p.length, 0);
 
-  // 1. Check 6-pada Anushtubh
-  if (padas.length === 6) {
-    const avgLen = totalSyllables / 6;
+  // 1. Check 2-pada Half-Anushtubh
+  if (
+    padas.length === 2 &&
+    totalSyllables >= 14 &&
+    totalSyllables <= 18 &&
+    padas.every((p) => p.length >= 7 && p.length <= 9)
+  ) {
+    return {
+      meterName: 'Anushtubh (Half-Shloka)',
+      meterSanskrit: 'अनुष्टुप् (अर्धश्लोकः)',
+      meterType: 'anushtubh',
+      recommendedLayout: '2-line',
+      confidence: 0.92,
+      expectedPatterns: padas.map(() => '........'),
+      isUpajati: false,
+      upajatiExpectedLen: 0,
+    };
+  }
+
+  // 2. Check multi-shloka even-pada Anushtubh (6, 8, 12, ... padas)
+  if (padas.length >= 6 && padas.length % 2 === 0) {
+    const avgLen = totalSyllables / padas.length;
     if (avgLen >= 6.5 && avgLen <= 9.5) {
       return {
-        meterName: 'Anushtubh (6-Pada)',
-        meterSanskrit: 'अनुष्टुप् (षट्पदी)',
+        meterName: padas.length === 6 ? 'Anushtubh (6-Pada)' : `Anushtubh (${padas.length}-Pada)`,
+        meterSanskrit: padas.length === 6 ? 'अनुष्टुप् (षट्पदी)' : 'अनुष्टुप्',
         meterType: 'anushtubh',
         recommendedLayout: '3-line',
         confidence: 0.95,
@@ -754,17 +845,50 @@ function classifyMeter(
     }
   }
 
-  // 2. Check 4-pada meters
-  if (padas.length === 4) {
+  // 3. Check 4-pada or 6-pada Vritta / Ardhasamavritta / Upajati / Anushtubh
+  if (padas.length === 4 || padas.length === 6) {
     const patterns = padas.map(patternOf);
 
-    // 2a. Check exact or closest Samavritta meter (honoring G_OPT_L and Padanta Guru)
+    // 3a. Evaluate Ardhasamavritta (Pushpitagra, Aupacchandasika, Viyogini)
+    let bestArdhaSpec: ArdhasamavrittaSpec | null = null;
+    let bestArdhaMatched = -1;
+    let bestArdhaExactLen = -1;
+    let bestArdhaDist = Infinity;
+
+    for (const spec of SHASTRA_ARDHASAMAVRITTA_CATALOG) {
+      let matched = 0;
+      let exactLen = 0;
+      let dist = 0;
+      for (let i = 0; i < padas.length; i++) {
+        const expectedPat = i % 2 === 0 ? spec.oddPattern : spec.evenPattern;
+        if (padas[i].length === expectedPat.length) exactLen++;
+        const res = resolvePadaWithBacktracking(
+          padas[i].map(toShikshaSyllable),
+          (pat) => matchesSamavrittaPattern(pat, expectedPat),
+          true
+        );
+        if (res.matched) matched++;
+        const candPat = res.matched ? res.resolvedPattern : patterns[i];
+        dist += dpAlignmentDistance(candPat, expectedPat, false);
+      }
+      if (
+        matched > bestArdhaMatched ||
+        (matched === bestArdhaMatched && dist < bestArdhaDist)
+      ) {
+        bestArdhaMatched = matched;
+        bestArdhaExactLen = exactLen;
+        bestArdhaDist = dist;
+        bestArdhaSpec = spec;
+      }
+    }
+
+    // 3b. Check exact or closest Samavritta meter (honoring G_OPT_L and Padanta Guru)
     let bestMeter: MeterDefinition | null = null;
     let bestDist = Infinity;
 
     for (const m of METER_CATALOG) {
       let dist = 0;
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < padas.length; i++) {
         const res = resolvePadaWithBacktracking(
           padas[i].map(toShikshaSyllable),
           (pat) => matchesSamavrittaPattern(pat, m.pattern),
@@ -779,7 +903,7 @@ function classifyMeter(
       }
     }
 
-    // Check Upajati (Indravajra/Upendravajra 11 syl OR Indravamsha/Vamshastha 12 syl)
+    // 3c. Check Upajati (Indravajra/Upendravajra 11 syl OR Indravamsha/Vamshastha 12 syl)
     const upajatiPairs: Array<{ base: string; len: number }> = [
       { base: 'GGLGGLLGLGG', len: 11 }, // Indravajra / Upendravajra
       { base: 'GGLGGLLGLGLG', len: 12 }, // Indravamsha / Vamshastha
@@ -790,7 +914,7 @@ function classifyMeter(
       let dist = 0;
       let hasGStart = false;
       let hasLStart = false;
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < padas.length; i++) {
         const res = resolvePadaWithBacktracking(
           padas[i].map(toShikshaSyllable),
           (pat) =>
@@ -812,21 +936,77 @@ function classifyMeter(
       }
     }
 
+    // Prefer Ardhasamavritta when it clearly wins or beats Samavritta/Upajati
+    const minArdhaNeeded = padas.length === 4 ? 3 : 5;
+    if (
+      bestArdhaSpec &&
+      (bestArdhaMatched >= minArdhaNeeded ||
+        (bestArdhaExactLen === padas.length && bestArdhaMatched >= 2)) &&
+      bestArdhaDist <= bestDist &&
+      bestArdhaDist <= bestUpajatiDist
+    ) {
+      const expectedPatterns = padas.map((_, i) =>
+        i % 2 === 0 ? bestArdhaSpec.oddPattern : bestArdhaSpec.evenPattern
+      );
+      const totalExp = expectedPatterns.reduce((acc, s) => acc + s.length, 0);
+      const conf = Math.max(0.5, 1 - bestArdhaDist / Math.max(1, totalExp));
+      return {
+        meterName: bestArdhaSpec.name,
+        meterSanskrit: bestArdhaSpec.sanskrit,
+        meterType: 'ardhasamavritta',
+        recommendedLayout: padas.length === 4 ? '4-line' : '2-line',
+        confidence: Number(conf.toFixed(2)),
+        expectedPatterns,
+        isUpajati: false,
+        upajatiExpectedLen: 0,
+      };
+    }
+
+    // Check Arsha 11/12 Upajati (strictly in ARSHA domain, strictly every pada passes 11 or 12 gana)
+    if (
+      domain === 'ARSHA' &&
+      padas.every((p) => p.length === 11 || p.length === 12) &&
+      padas.some((p) => p.length === 11) &&
+      padas.some((p) => p.length === 12)
+    ) {
+      const arshaMixResults = padas.map((p) =>
+        isValidArshaUpajati11Or12Pada(p.map(toShikshaSyllable), domain)
+      );
+      if (arshaMixResults.every((r) => r.matched)) {
+        const expectedPatterns = arshaMixResults.map((res, idx) => {
+          const base = padas[idx].length === 12 ? 'GLGGLLGLGLG' : 'GLGGLLGLGG';
+          const start = res.resolvedPattern[0] === 'L' ? 'L' : 'G';
+          return start + base;
+        });
+        return {
+          meterName: 'Upajati (Arsha 11/12 Variant)',
+          meterSanskrit: 'आर्ष-उपजातिः (११/१२ मिश्रिता)',
+          meterType: 'vishamavritta',
+          recommendedLayout: '4-line',
+          confidence: 0.95,
+          expectedPatterns,
+          isUpajati: true,
+          upajatiExpectedLen: 11,
+          isArsha11_12: true,
+        };
+      }
+    }
+
     // Prefer Upajati when it beats (or ties) single Samavritta and padas actually mix G & L starts
     if (
       bestUpajatiPair &&
       bestUpajatiDist <= bestDist &&
-      bestUpajatiDist <= bestUpajatiPair.len * 4 * 0.25
+      bestUpajatiDist <= bestUpajatiPair.len * padas.length * 0.25
     ) {
       const pairBase = bestUpajatiPair.base;
       const expectedPatterns = patterns.map((p) => {
         const start = p.length > 0 && p[0] === 'L' ? 'L' : 'G';
         return start + pairBase.slice(1);
       });
-      const conf = Math.max(0.5, 1 - bestUpajatiDist / (bestUpajatiPair.len * 4));
+      const conf = Math.max(0.5, 1 - bestUpajatiDist / (bestUpajatiPair.len * padas.length));
       return {
-        meterName: 'Upajati',
-        meterSanskrit: 'उपजातिः',
+        meterName: bestUpajatiPair.len === 12 ? 'Upajati (Jagati)' : 'Upajati',
+        meterSanskrit: bestUpajatiPair.len === 12 ? 'उपजातिः (जगती)' : 'उपजातिः',
         meterType: 'vishamavritta',
         recommendedLayout: '4-line',
         confidence: Number(conf.toFixed(2)),
@@ -837,7 +1017,7 @@ function classifyMeter(
     }
 
     // Check Arya / Giti when 2-line matra matches (and no exact Samavritta match)
-    if (bestDist > 0 && nonEmptyLineCount <= 2) {
+    if (padas.length === 4 && bestDist > 0 && nonEmptyLineCount <= 2) {
       const m0 = matraOf(padas[0], false) === 12 || matraOf(padas[0], true) === 12;
       const m1 = matraOf(padas[1], false) === 18 || matraOf(padas[1], true) === 18;
       const m2 = matraOf(padas[2], false) === 12 || matraOf(padas[2], true) === 12;
@@ -859,34 +1039,35 @@ function classifyMeter(
 
     // Check Samavritta match threshold
     if (bestMeter) {
-      const avgSyl = totalSyllables / 4;
-      const maxAllowedDist = bestMeter.syllablesPerPada === 8 ? 2 : bestMeter.syllablesPerPada * 4 * 0.28;
+      const avgSyl = totalSyllables / padas.length;
+      const maxAllowedDist =
+        bestMeter.syllablesPerPada === 8 ? 2 : bestMeter.syllablesPerPada * padas.length * 0.28;
       // For 8-syllable meters, only classify as Pramanika/Vidyunmala if very close (dist <= 2); otherwise Anushtubh!
       if (
         bestDist <= maxAllowedDist &&
         Math.abs(avgSyl - bestMeter.syllablesPerPada) <= 2.5
       ) {
-        const conf = Math.max(0.5, 1 - bestDist / (bestMeter.syllablesPerPada * 4));
+        const conf = Math.max(0.5, 1 - bestDist / (bestMeter.syllablesPerPada * padas.length));
         return {
           meterName: bestMeter.name,
           meterSanskrit: bestMeter.sanskrit,
           meterType: 'samavritta',
           recommendedLayout: bestMeter.syllablesPerPada >= 11 ? '4-line' : '2-line',
           confidence: Number(conf.toFixed(2)),
-          expectedPatterns: [
-            bestMeter.pattern,
-            bestMeter.pattern,
-            bestMeter.pattern,
-            bestMeter.pattern,
-          ],
+          expectedPatterns: padas.map(() => bestMeter.pattern),
           isUpajati: false,
           upajatiExpectedLen: 0,
         };
       }
     }
 
-    // Check 4-pada Anushtubh (around 8 syllables per pada, total 26..36)
-    if (totalSyllables >= 26 && totalSyllables <= 36) {
+    // Check 4-pada Anushtubh (around 8 syllables per pada, total 26..38, never Vritta >=10 syl/pada)
+    if (
+      padas.length === 4 &&
+      totalSyllables >= 26 &&
+      totalSyllables <= 38 &&
+      !padas.every((p) => p.length >= 10)
+    ) {
       return {
         meterName: 'Anushtubh',
         meterSanskrit: 'अनुष्टुप्',
@@ -900,22 +1081,24 @@ function classifyMeter(
     }
 
     // Check Arya / Giti on 4-line input too if matras match (with Padanta option)
-    const m0 = matraOf(padas[0], false) === 12 || matraOf(padas[0], true) === 12;
-    const m1 = matraOf(padas[1], false) === 18 || matraOf(padas[1], true) === 18;
-    const m2 = matraOf(padas[2], false) === 12 || matraOf(padas[2], true) === 12;
-    const m3Arya = matraOf(padas[3], false) === 15 || matraOf(padas[3], true) === 15;
-    const m3Giti = matraOf(padas[3], false) === 18 || matraOf(padas[3], true) === 18;
-    if (m0 && m1 && m2 && (m3Arya || m3Giti)) {
-      return {
-        meterName: m3Arya ? 'Arya' : 'Giti',
-        meterSanskrit: m3Arya ? 'आर्या' : 'गीतिः',
-        meterType: 'matra',
-        recommendedLayout: '2-line',
-        confidence: 0.92,
-        expectedPatterns: [undefined, undefined, undefined, undefined],
-        isUpajati: false,
-        upajatiExpectedLen: 0,
-      };
+    if (padas.length === 4) {
+      const m0 = matraOf(padas[0], false) === 12 || matraOf(padas[0], true) === 12;
+      const m1 = matraOf(padas[1], false) === 18 || matraOf(padas[1], true) === 18;
+      const m2 = matraOf(padas[2], false) === 12 || matraOf(padas[2], true) === 12;
+      const m3Arya = matraOf(padas[3], false) === 15 || matraOf(padas[3], true) === 15;
+      const m3Giti = matraOf(padas[3], false) === 18 || matraOf(padas[3], true) === 18;
+      if (m0 && m1 && m2 && (m3Arya || m3Giti)) {
+        return {
+          meterName: m3Arya ? 'Arya' : 'Giti',
+          meterSanskrit: m3Arya ? 'आर्या' : 'गीतिः',
+          meterType: 'matra',
+          recommendedLayout: '2-line',
+          confidence: 0.92,
+          expectedPatterns: [undefined, undefined, undefined, undefined],
+          isUpajati: false,
+          upajatiExpectedLen: 0,
+        };
+      }
     }
   }
 
@@ -1498,7 +1681,7 @@ export function detectChandas(
   }
 
   const rawPadas = splitIntoPadas(lines, allSpans, domain);
-  const match = classifyMeter(lines, rawPadas, nonEmptyLineCount);
+  const match = classifyMeter(lines, rawPadas, nonEmptyLineCount, domain);
 
   const diagnostics: ShlokaDiagnostic[] = [];
   const padas: PadaAnalysis[] = [];
@@ -1506,7 +1689,7 @@ export function detectChandas(
     match.meterName === 'Indravajra' ||
     match.meterName === 'Upendravajra' ||
     (match.meterName === 'Upajati' && match.upajatiExpectedLen === 11);
-  let hasArshaUpajatiVariant = false;
+  let hasArshaUpajatiVariant = Boolean(match.isArsha11_12);
   let hasArshaAnushtubhHypermetric = false;
   const anushtubhEvenPadasValid =
     match.meterType === 'anushtubh' &&
@@ -1669,7 +1852,9 @@ export function detectChandas(
         }
       }
     } else if (
-      (match.meterType === 'samavritta' || match.meterType === 'vishamavritta') &&
+      (match.meterType === 'samavritta' ||
+        match.meterType === 'vishamavritta' ||
+        match.meterType === 'ardhasamavritta') &&
       expected
     ) {
       const expLen = expected.length;
@@ -1677,6 +1862,11 @@ export function detectChandas(
         const res = resolvePadaWithBacktracking(
           shikshaSyls,
           (candPat) => {
+            if (match.isArsha11_12) {
+              return candPat.length === 11
+                ? isArshaUpajatiCadence(candPat)
+                : isJagatiUpajatiPada(candPat);
+            }
             if (isPadaPatternCompatible(candPat, expected, match.isUpajati)) {
               return true;
             }
@@ -1696,6 +1886,17 @@ export function detectChandas(
           pat = res.resolvedPattern;
           usedPadantaGuru = res.usedPadantaGuru;
           flippedGOptLIndices = res.flippedGOptLIndices;
+          if (match.isArsha11_12 && domain === 'ARSHA') {
+            hasArshaUpajatiVariant = true;
+            pushUniqueRule(
+              firedShastraRules,
+              seenRules,
+              'ARSHA_UPAJATI_LICENSE',
+              'SHASTRA_LICENSE_APPLIED',
+              `पाद ${pIdx + 1}: आर्ष-उपजातिः (${syls.length} अक्षर-मिश्रित गणक्रमः स्वीकृतः)।`,
+              pIdx
+            );
+          }
           if (usedPadantaGuru) {
             pushUniqueRule(
               firedShastraRules,

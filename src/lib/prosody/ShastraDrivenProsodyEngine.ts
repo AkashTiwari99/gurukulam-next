@@ -286,6 +286,42 @@ export interface SamavrittaSpec {
   yatiPositions?: readonly number[];
 }
 
+export interface ArdhasamavrittaSpec {
+  name: string;
+  sanskrit: string;
+  oddLength: number;
+  oddPattern: string;
+  evenLength: number;
+  evenPattern: string;
+}
+
+export const SHASTRA_ARDHASAMAVRITTA_CATALOG: readonly ArdhasamavrittaSpec[] = [
+  {
+    name: 'Pushpitagra',
+    sanskrit: 'पुष्पिताग्रा',
+    oddLength: 12,
+    oddPattern: 'LLLLLLGLGLGG', // न-न-र-य (विषम पाद: १२ अक्षराणि)
+    evenLength: 13,
+    evenPattern: 'LLLLGLLGLGLGG', // न-ज-ज-र-ग (सम पाद: १३ अक्षराणि)
+  },
+  {
+    name: 'Aupacchandasika',
+    sanskrit: 'औपच्छन्दसिकम्',
+    oddLength: 11,
+    oddPattern: 'LLGLLGLGLGG', // स-स-ज-ग-ग (विषम पाद: ११ अक्षराणि)
+    evenLength: 12,
+    evenPattern: 'LLGGLLGLGLGG', // स-भ-र-य (सम पाद: १२ अक्षराणि)
+  },
+  {
+    name: 'Viyogini',
+    sanskrit: 'वियोगिनी',
+    oddLength: 10,
+    oddPattern: 'LLGLLGLGLG', // स-स-ज-ग (विषम पाद: १० अक्षराणि)
+    evenLength: 11,
+    evenPattern: 'LLGGLLGLGLG', // स-भ-र-ल-ग (सम पाद: ११ अक्षराणि)
+  },
+];
+
 export const SHASTRA_SAMAVRITTA_CATALOG: readonly SamavrittaSpec[] = [
   { name: 'Pramanika', sanskrit: 'प्रमाणिका', syllablesPerPada: 8, pattern: 'LGLGLGLG' },
   { name: 'Vidyunmala', sanskrit: 'विद्युन्माला', syllablesPerPada: 8, pattern: 'GGGGGGGG', yatiPositions: [4] },
@@ -1106,6 +1142,31 @@ export function isClassicalUpajatiPada(pattern: string): boolean {
   return pattern.slice(1, 10) === 'GLGGLLGLG' && pattern[10] === 'G';
 }
 
+export function isJagatiUpajatiPada(pattern: string): boolean {
+  // Vamshastha (LGLGGLLGLGLG) and Indravamsha (GGLGGLLGLGLG)
+  return pattern.length === 12 && pattern.slice(1, 12) === 'GLGGLLGLGLG';
+}
+
+export function isValidArshaUpajati11Or12Pada(
+  syls: readonly ShikshaSyllable[],
+  domain: ProsodyDomain
+): ResolvedPadaMatch {
+  if (syls.length === 11) {
+    return resolvePadaWithBacktracking(syls, (pat) =>
+      domain === 'CLASSICAL' ? isClassicalUpajatiPada(pat) : isArshaUpajatiCadence(pat)
+    );
+  }
+  if (syls.length === 12) {
+    return resolvePadaWithBacktracking(syls, isJagatiUpajatiPada);
+  }
+  return {
+    matched: false,
+    resolvedPattern: syls.map((s) => s.weight).join(''),
+    usedPadantaGuru: false,
+    flippedGOptLIndices: [],
+  };
+}
+
 export function validateUpajatiPadaShastra(
   syllables: readonly SyllableWeight[],
   domain: ProsodyDomain | CorpusGenre = 'ARSHA'
@@ -1422,6 +1483,63 @@ function splitHemistichInTwo(
   return [ls.slice(0, cut), ls.slice(cut)];
 }
 
+function expandCompoundSegments(
+  lines: readonly string[],
+  segments: readonly ShikshaSyllable[][],
+  domain: ProsodyDomain
+): ShikshaSyllable[][] | null {
+  if (segments.length < 4) return null;
+
+  // 1. Mixed 11/22 Trishtubh-family culaka or 12/24 Jagati-family culaka (e.g. [11, 11, 22, 22], [12, 12, 24, 24])
+  for (const halfLen of [11, 12] as const) {
+    const doubleLen = halfLen * 2;
+    const allMatch = segments.every((s) => s.length === halfLen || s.length === doubleLen);
+    const hasSingle = segments.some((s) => s.length === halfLen);
+    const hasDouble = segments.some((s) => s.length === doubleLen);
+    if (allMatch && hasSingle && hasDouble) {
+      const expanded: ShikshaSyllable[][] = [];
+      for (const seg of segments) {
+        if (seg.length === doubleLen) {
+          expanded.push(seg.slice(0, halfLen), seg.slice(halfLen));
+        } else {
+          expanded.push(seg);
+        }
+      }
+      return expanded;
+    }
+  }
+
+  // 2. Multi-shloka Anushtubh hemistichs ([16, 16, 16, 16], [16, 16, 16, 16, 16, 16], ...)
+  if (
+    segments.length % 2 === 0 &&
+    segments.every((s) => s.length >= 14 && s.length <= 18) &&
+    segments.filter((s) => s.length === 16).length >= Math.ceil(segments.length / 2)
+  ) {
+    // Preserve genuine 16-syllable Samavritta (e.g., Panchachamara) on 4-line verses
+    if (segments.length === 4) {
+      const samavritta16 = SHASTRA_SAMAVRITTA_CATALOG.filter((spec) => spec.syllablesPerPada === 16);
+      const isSamavritta16 = samavritta16.some(
+        (spec) =>
+          segments.filter(
+            (s) =>
+              s.length === 16 &&
+              resolvePadaWithBacktracking(s, (pat) => matchesSamavrittaPattern(pat, spec.pattern)).matched
+          ).length >= 2
+      );
+      if (isSamavritta16) return null;
+    }
+
+    const expanded: ShikshaSyllable[][] = [];
+    for (let i = 0; i < segments.length; i++) {
+      const pair = splitHemistichInTwo(lines, segments[i], 8, i % 2 === 1, domain);
+      expanded.push(pair[0], pair[1]);
+    }
+    return expanded;
+  }
+
+  return null;
+}
+
 export function splitIntoShastraPadas(
   input: string | readonly string[],
   syllables: readonly ShikshaSyllable[],
@@ -1448,6 +1566,10 @@ export function splitIntoShastraPadas(
   }
 
   if (segments.length === 0) return [];
+  if (segments.length >= 4) {
+    const expanded = expandCompoundSegments(lines, segments, domain);
+    if (expanded) return expanded;
+  }
   if (segments.length === 4) return segments;
 
   // Vedic tripada check (Gayatri 8+8+8 = 24 or Nicrit/Bhurik/Virat/Svarat 22..26, Ushnik 26..30)
@@ -1959,7 +2081,15 @@ export interface ShastraEngineReport {
   domain: ProsodyDomain;
   meterName: string;
   meterSanskrit?: string;
-  meterCategory: 'samavritta' | 'upajati' | 'anushtubh' | 'matra' | 'vedic' | 'unknown' | 'prose';
+  meterCategory:
+    | 'samavritta'
+    | 'ardhasamavritta'
+    | 'upajati'
+    | 'anushtubh'
+    | 'matra'
+    | 'vedic'
+    | 'unknown'
+    | 'prose';
   isValid: boolean;
   severity: EngineReportSeverity;
   padas: ShastraPadaSummary[];
@@ -2271,106 +2401,327 @@ export class ShastraDrivenProsodyEngine {
       }
     }
 
-    // 3. Upajati / Indravajra / Upendravajra (11-syllable Trishtubh family)
-    if (
-      rawPadas.length === 4 &&
-      rawPadas.every((p) => p.length === 11) &&
-      rawPadas.filter((p) => isArshaUpajatiCadence(resolvePadaWithBacktracking(p, isArshaUpajatiCadence).resolvedPattern)).length >= 3
-    ) {
-      const upajatiResults = rawPadas.map((syls) =>
-        resolvePadaWithBacktracking(syls, (pat) =>
-          domain === 'CLASSICAL' ? isClassicalUpajatiPada(pat) : isArshaUpajatiCadence(pat)
-        )
-      );
+    // 3A. Classical Ardhasamavritta (Pushpitagra, Aupacchandasika, Viyogini)
+    if (rawPadas.length === 4 || rawPadas.length === 6) {
+      let bestArdhaSpec: ArdhasamavrittaSpec | null = null;
+      let bestArdhaMatched = -1;
+      let bestArdhaExactLen = -1;
 
-      let indraCount = 0;
-      let upendraCount = 0;
-      let arshaCount = 0;
-      const padaSummaries: ShastraPadaSummary[] = [];
+      for (const spec of SHASTRA_ARDHASAMAVRITTA_CATALOG) {
+        let matched = 0;
+        let exactLen = 0;
+        for (let pIdx = 0; pIdx < rawPadas.length; pIdx++) {
+          const p = rawPadas[pIdx];
+          const expectedPat = pIdx % 2 === 0 ? spec.oddPattern : spec.evenPattern;
+          if (p.length === expectedPat.length) {
+            exactLen++;
+            const r = resolvePadaWithBacktracking(p, (pat) =>
+              matchesSamavrittaPattern(pat, expectedPat)
+            );
+            if (r.matched) matched++;
+          }
+        }
+        if (
+          matched > bestArdhaMatched ||
+          (matched === bestArdhaMatched && exactLen > bestArdhaExactLen)
+        ) {
+          bestArdhaMatched = matched;
+          bestArdhaExactLen = exactLen;
+          bestArdhaSpec = spec;
+        }
+      }
 
-      for (let pIdx = 0; pIdx < rawPadas.length; pIdx++) {
-        const syls = rawPadas[pIdx];
-        const res = upajatiResults[pIdx];
-        if (res.matched) {
-          if (res.usedPadantaGuru) {
+      const minArdhaNeeded = rawPadas.length === 4 ? 3 : 5;
+      const matchesAlternatingProfile =
+        bestArdhaSpec !== null &&
+        (bestArdhaMatched >= minArdhaNeeded ||
+          (bestArdhaExactLen === rawPadas.length && bestArdhaMatched >= 2));
+
+      if (bestArdhaSpec && matchesAlternatingProfile) {
+        const spec = bestArdhaSpec;
+        const padaSummaries: ShastraPadaSummary[] = rawPadas.map((syls, pIdx) => {
+          const expectedPat = pIdx % 2 === 0 ? spec.oddPattern : spec.evenPattern;
+          const r =
+            syls.length === expectedPat.length
+              ? resolvePadaWithBacktracking(syls, (pat) => matchesSamavrittaPattern(pat, expectedPat))
+              : {
+                  matched: false,
+                  resolvedPattern: patternOfSyllables(syls),
+                  usedPadantaGuru: false,
+                  flippedGOptLIndices: [],
+                };
+
+          if (r.usedPadantaGuru) {
             addUniqueRuleTrace(traces, seen, 'PINGALA_PADANTA_GURU', 'APPLIED', `पाद ${pIdx + 1} पादान्त-गुरु विकल्पः।`, pIdx);
           }
-          if (res.flippedGOptLIndices.length > 0) {
+          if (r.flippedGOptLIndices.length > 0) {
             addUniqueRuleTrace(
               traces,
               seen,
               'PINGALA_SAMYOGA_APAVADA',
               'APPLIED',
-              `परेण लघौ वा: ${res.flippedGOptLIndices.map((idx) => syls[idx]?.text ?? '').join(', ')} लघु।`,
+              `परेण लघौ वा: ${r.flippedGOptLIndices.map((idx) => syls[idx]?.text ?? '').join(', ')} लघु।`,
               pIdx,
-              res.flippedGOptLIndices[0]
+              r.flippedGOptLIndices[0]
             );
           }
-          const pat = res.resolvedPattern;
-          if (!isClassicalUpajatiPada(pat) && isArshaUpajatiCadence(pat) && domain !== 'CLASSICAL') {
-            arshaCount++;
-            addUniqueRuleTrace(
-              traces,
-              seen,
-              'ARSHA_UPAJATI_LICENSE',
-              'SHASTRA_LICENSE_APPLIED',
-              `पाद ${pIdx + 1}: तृतीयाक्षरे/पञ्चमाक्षरे आर्ष-गुरुत्वम् स्वीकृतम्।`,
-              pIdx
-            );
-          } else if (pat[0] === 'G') {
-            indraCount++;
-          } else {
-            upendraCount++;
-          }
-        }
-        padaSummaries.push({
-          padaIndex: pIdx,
-          syllables: syls,
-          rawPattern: patternOfSyllables(syls),
-          resolvedPattern: res.resolvedPattern,
-          matraCount: matraOfSyllables(syls, res.usedPadantaGuru),
-          usedPadantaGuru: res.usedPadantaGuru,
-          flippedGOptLIndices: res.flippedGOptLIndices,
-          isValid: res.matched,
+
+          return {
+            padaIndex: pIdx,
+            syllables: syls,
+            rawPattern: patternOfSyllables(syls),
+            resolvedPattern: r.resolvedPattern,
+            matraCount: matraOfSyllables(syls, r.usedPadantaGuru),
+            usedPadantaGuru: r.usedPadantaGuru,
+            flippedGOptLIndices: r.flippedGOptLIndices,
+            isValid: r.matched,
+          };
         });
+
+        return {
+          version: '6.1',
+          domain,
+          meterName: spec.name,
+          meterSanskrit: spec.sanskrit,
+          meterCategory: 'ardhasamavritta',
+          isValid: padaSummaries.every((p) => p.isValid),
+          padas: padaSummaries,
+          firedShastraRules: traces,
+          yatiEvaluations: [],
+          yatiWarnings: [],
+          kramaDvitvaCount: scan.kramaDvitvaCount,
+          avagrahaCount: scan.avagrahaCount,
+          plutaCount: scan.plutaCount,
+        };
       }
-
-      const meterName =
-        arshaCount > 0
-          ? 'Upajati (Arsha Variant)'
-          : indraCount === 4
-          ? 'Indravajra'
-          : upendraCount === 4
-          ? 'Upendravajra'
-          : 'Upajati';
-      const meterSanskrit =
-        arshaCount > 0
-          ? 'आर्ष-उपजातिः'
-          : indraCount === 4
-          ? 'इन्द्रवज्रा'
-          : upendraCount === 4
-          ? 'उपेन्द्रवज्रा'
-          : 'उपजातिः';
-
-      return {
-        version: '6.1',
-        domain,
-        meterName,
-        meterSanskrit,
-        meterCategory: 'upajati',
-        isValid: padaSummaries.every((p) => p.isValid),
-        padas: padaSummaries,
-        firedShastraRules: traces,
-        yatiEvaluations: [],
-        yatiWarnings: [],
-        kramaDvitvaCount: scan.kramaDvitvaCount,
-        avagrahaCount: scan.avagrahaCount,
-        plutaCount: scan.plutaCount,
-      };
     }
 
-    // 4. Classical Samavritta Catalog (with Padanta & G_OPT_L backtracking + Paninian Yati)
-    if (rawPadas.length === 4) {
+    // 3B. Upajati Family (11-syl Trishtubh, 12-syl Jagati, and ARSHA 11/12 mix)
+    if (rawPadas.length === 4 || rawPadas.length === 6) {
+      const minUpajatiNeeded = rawPadas.length === 4 ? 3 : 5;
+
+      // 3B-1. 11-syllable Indravajra / Upendravajra / Trishtubh Upajati
+      if (
+        rawPadas.every((p) => p.length === 11) &&
+        rawPadas.filter((p) =>
+          isArshaUpajatiCadence(resolvePadaWithBacktracking(p, isArshaUpajatiCadence).resolvedPattern)
+        ).length >= minUpajatiNeeded
+      ) {
+        const upajatiResults = rawPadas.map((syls) =>
+          resolvePadaWithBacktracking(syls, (pat) =>
+            domain === 'CLASSICAL' ? isClassicalUpajatiPada(pat) : isArshaUpajatiCadence(pat)
+          )
+        );
+
+        let indraCount = 0;
+        let upendraCount = 0;
+        let arshaCount = 0;
+        const padaSummaries: ShastraPadaSummary[] = [];
+
+        for (let pIdx = 0; pIdx < rawPadas.length; pIdx++) {
+          const syls = rawPadas[pIdx];
+          const res = upajatiResults[pIdx];
+          if (res.matched) {
+            if (res.usedPadantaGuru) {
+              addUniqueRuleTrace(traces, seen, 'PINGALA_PADANTA_GURU', 'APPLIED', `पाद ${pIdx + 1} पादान्त-गुरु विकल्पः।`, pIdx);
+            }
+            if (res.flippedGOptLIndices.length > 0) {
+              addUniqueRuleTrace(
+                traces,
+                seen,
+                'PINGALA_SAMYOGA_APAVADA',
+                'APPLIED',
+                `परेण लघौ वा: ${res.flippedGOptLIndices.map((idx) => syls[idx]?.text ?? '').join(', ')} लघु।`,
+                pIdx,
+                res.flippedGOptLIndices[0]
+              );
+            }
+            const pat = res.resolvedPattern;
+            if (!isClassicalUpajatiPada(pat) && isArshaUpajatiCadence(pat) && domain !== 'CLASSICAL') {
+              arshaCount++;
+              addUniqueRuleTrace(
+                traces,
+                seen,
+                'ARSHA_UPAJATI_LICENSE',
+                'SHASTRA_LICENSE_APPLIED',
+                `पाद ${pIdx + 1}: तृतीयाक्षरे/पञ्चमाक्षरे आर्ष-गुरुत्वम् स्वीकृतम्।`,
+                pIdx
+              );
+            } else if (pat[0] === 'G') {
+              indraCount++;
+            } else {
+              upendraCount++;
+            }
+          }
+          padaSummaries.push({
+            padaIndex: pIdx,
+            syllables: syls,
+            rawPattern: patternOfSyllables(syls),
+            resolvedPattern: res.resolvedPattern,
+            matraCount: matraOfSyllables(syls, res.usedPadantaGuru),
+            usedPadantaGuru: res.usedPadantaGuru,
+            flippedGOptLIndices: res.flippedGOptLIndices,
+            isValid: res.matched,
+          });
+        }
+
+        const totalPadas = rawPadas.length;
+        const meterName =
+          arshaCount > 0
+            ? 'Upajati (Arsha Variant)'
+            : indraCount === totalPadas
+            ? 'Indravajra'
+            : upendraCount === totalPadas
+            ? 'Upendravajra'
+            : 'Upajati';
+        const meterSanskrit =
+          arshaCount > 0
+            ? 'आर्ष-उपजातिः'
+            : indraCount === totalPadas
+            ? 'इन्द्रवज्रा'
+            : upendraCount === totalPadas
+            ? 'उपेन्द्रवज्रा'
+            : 'उपजातिः';
+
+        return {
+          version: '6.1',
+          domain,
+          meterName,
+          meterSanskrit,
+          meterCategory: 'upajati',
+          isValid: padaSummaries.every((p) => p.isValid),
+          padas: padaSummaries,
+          firedShastraRules: traces,
+          yatiEvaluations: [],
+          yatiWarnings: [],
+          kramaDvitvaCount: scan.kramaDvitvaCount,
+          avagrahaCount: scan.avagrahaCount,
+          plutaCount: scan.plutaCount,
+        };
+      }
+
+      // 3B-2. 12-syllable Jagati Upajati (Vamshastha + Indravamsha mix)
+      if (rawPadas.every((p) => p.length === 12)) {
+        const jagatiResults = rawPadas.map((syls) =>
+          resolvePadaWithBacktracking(syls, isJagatiUpajatiPada)
+        );
+        const matchedJagati = jagatiResults.filter((r) => r.matched);
+        const hasGStart = matchedJagati.some((r) => r.resolvedPattern[0] === 'G');
+        const hasLStart = matchedJagati.some((r) => r.resolvedPattern[0] === 'L');
+        if (matchedJagati.length >= minUpajatiNeeded && hasGStart && hasLStart) {
+          const padaSummaries: ShastraPadaSummary[] = rawPadas.map((syls, pIdx) => {
+            const res = jagatiResults[pIdx];
+            if (res.matched && res.usedPadantaGuru) {
+              addUniqueRuleTrace(traces, seen, 'PINGALA_PADANTA_GURU', 'APPLIED', `पाद ${pIdx + 1} पादान्त-गुरु विकल्पः।`, pIdx);
+            }
+            if (res.matched && res.flippedGOptLIndices.length > 0) {
+              addUniqueRuleTrace(
+                traces,
+                seen,
+                'PINGALA_SAMYOGA_APAVADA',
+                'APPLIED',
+                `परेण लघौ वा: ${res.flippedGOptLIndices.map((idx) => syls[idx]?.text ?? '').join(', ')} लघु।`,
+                pIdx,
+                res.flippedGOptLIndices[0]
+              );
+            }
+            return {
+              padaIndex: pIdx,
+              syllables: syls,
+              rawPattern: patternOfSyllables(syls),
+              resolvedPattern: res.resolvedPattern,
+              matraCount: matraOfSyllables(syls, res.usedPadantaGuru),
+              usedPadantaGuru: res.usedPadantaGuru,
+              flippedGOptLIndices: res.flippedGOptLIndices,
+              isValid: res.matched,
+            };
+          });
+
+          return {
+            version: '6.1',
+            domain,
+            meterName: 'Upajati (Jagati)',
+            meterSanskrit: 'उपजातिः (जगती)',
+            meterCategory: 'upajati',
+            isValid: padaSummaries.every((p) => p.isValid),
+            padas: padaSummaries,
+            firedShastraRules: traces,
+            yatiEvaluations: [],
+            yatiWarnings: [],
+            kramaDvitvaCount: scan.kramaDvitvaCount,
+            avagrahaCount: scan.avagrahaCount,
+            plutaCount: scan.plutaCount,
+          };
+        }
+      }
+
+      // 3B-3. Arsha 11/12 Upajati (ONLY in ARSHA domain, ONLY when every pada strictly passes 11 or 12 gana)
+      if (
+        domain === 'ARSHA' &&
+        rawPadas.every((p) => p.length === 11 || p.length === 12) &&
+        rawPadas.some((p) => p.length === 11) &&
+        rawPadas.some((p) => p.length === 12)
+      ) {
+        const arshaMixResults = rawPadas.map((syls) => isValidArshaUpajati11Or12Pada(syls, domain));
+        if (arshaMixResults.every((r) => r.matched)) {
+          addUniqueRuleTrace(
+            traces,
+            seen,
+            'ARSHA_UPAJATI_LICENSE',
+            'SHASTRA_LICENSE_APPLIED',
+            'आर्ष-उपजातिः: ११-अक्षरी त्रिष्टुप् एवं १२-अक्षरी जगती पादानां शुद्ध-गण-मिश्रणम्।',
+            undefined
+          );
+          const padaSummaries: ShastraPadaSummary[] = rawPadas.map((syls, pIdx) => {
+            const res = arshaMixResults[pIdx];
+            if (res.usedPadantaGuru) {
+              addUniqueRuleTrace(traces, seen, 'PINGALA_PADANTA_GURU', 'APPLIED', `पाद ${pIdx + 1} पादान्त-गुरु विकल्पः।`, pIdx);
+            }
+            if (res.flippedGOptLIndices.length > 0) {
+              addUniqueRuleTrace(
+                traces,
+                seen,
+                'PINGALA_SAMYOGA_APAVADA',
+                'APPLIED',
+                `परेण लघौ वा: ${res.flippedGOptLIndices.map((idx) => syls[idx]?.text ?? '').join(', ')} लघु।`,
+                pIdx,
+                res.flippedGOptLIndices[0]
+              );
+            }
+            return {
+              padaIndex: pIdx,
+              syllables: syls,
+              rawPattern: patternOfSyllables(syls),
+              resolvedPattern: res.resolvedPattern,
+              matraCount: matraOfSyllables(syls, res.usedPadantaGuru),
+              usedPadantaGuru: res.usedPadantaGuru,
+              flippedGOptLIndices: res.flippedGOptLIndices,
+              isValid: true,
+              note: syls.length === 12 ? 'जगती-पादः (१२ अक्षराणि)' : 'त्रिष्टुप्-पादः (११ अक्षराणि)',
+            };
+          });
+
+          return {
+            version: '6.1',
+            domain,
+            meterName: 'Upajati (Arsha 11/12 Variant)',
+            meterSanskrit: 'आर्ष-उपजातिः (११/१२ मिश्रिता)',
+            meterCategory: 'upajati',
+            isValid: true,
+            padas: padaSummaries,
+            firedShastraRules: traces,
+            yatiEvaluations: [],
+            yatiWarnings: [],
+            kramaDvitvaCount: scan.kramaDvitvaCount,
+            avagrahaCount: scan.avagrahaCount,
+            plutaCount: scan.plutaCount,
+          };
+        }
+      }
+    }
+
+    // 4. Classical Samavritta Catalog (4 or 6 padas, with Padanta & G_OPT_L backtracking + Paninian Yati)
+    if (rawPadas.length === 4 || rawPadas.length === 6) {
       let bestSpec: SamavrittaSpec | null = null;
       let bestMatchedCount = -1;
       for (const spec of SHASTRA_SAMAVRITTA_CATALOG) {
@@ -2386,7 +2737,12 @@ export class ShastraDrivenProsodyEngine {
         }
       }
 
-      if (bestSpec && bestMatchedCount >= 3 && (bestSpec.syllablesPerPada !== 8 || bestMatchedCount === 4)) {
+      const minSamavrittaNeeded = rawPadas.length === 4 ? 3 : 5;
+      if (
+        bestSpec &&
+        bestMatchedCount >= minSamavrittaNeeded &&
+        (bestSpec.syllablesPerPada !== 8 || bestMatchedCount === rawPadas.length)
+      ) {
         const spec = bestSpec;
         const padaSummaries: ShastraPadaSummary[] = rawPadas.map((syls, pIdx) => {
           const r =
@@ -2457,12 +2813,26 @@ export class ShastraDrivenProsodyEngine {
       }
     }
 
-    // 5. Anushtubh (4 or 6 padas around 8 syllables)
-    if (
-      (rawPadas.length === 4 || rawPadas.length === 6) &&
-      scan.syllables.length >= 26 &&
-      scan.syllables.length <= 54
-    ) {
+    // 5. Anushtubh (2-pada half-shloka, 4-pada shloka, or 6+/even multi-shloka around 8 syllables per pada)
+    const totalSyllableCount = scan.syllables.length;
+    const isHalfAnushtubh =
+      rawPadas.length === 2 &&
+      totalSyllableCount >= 14 &&
+      totalSyllableCount <= 18 &&
+      rawPadas.every((p) => p.length >= 7 && p.length <= 9);
+    const isStandardAnushtubh =
+      rawPadas.length === 4 &&
+      totalSyllableCount >= 26 &&
+      totalSyllableCount <= 38 &&
+      !rawPadas.every((p) => p.length >= 10);
+    const isMultiShlokaAnushtubh =
+      rawPadas.length >= 6 &&
+      rawPadas.length % 2 === 0 &&
+      totalSyllableCount >= rawPadas.length * 7 &&
+      totalSyllableCount <= rawPadas.length * 9 + 2 &&
+      totalSyllableCount / rawPadas.length <= 9.5;
+
+    if (isHalfAnushtubh || isStandardAnushtubh || isMultiShlokaAnushtubh) {
       const padaSummaries: ShastraPadaSummary[] = rawPadas.map((syls, pIdx) => {
         const isEven = pIdx % 2 === 1;
         const r = resolvePadaWithBacktracking(
@@ -2499,59 +2869,68 @@ export class ShastraDrivenProsodyEngine {
         };
       });
 
-      // Strict ARSHA_HYPERMETRIC_ODD_PADA: only when domain === 'ARSHA', 4 padas,
-      // both even padas strictly have 8 syllables & valid L-G-L cadence, and odd pada has 9 syllables with initial L-L.
-      const bothEvenPadasValid =
-        domain === 'ARSHA' &&
-        rawPadas.length === 4 &&
-        rawPadas[1].length === 8 &&
-        rawPadas[3].length === 8 &&
-        padaSummaries[1].isValid &&
-        padaSummaries[3].isValid;
+      // Strict ARSHA_HYPERMETRIC_ODD_PADA: only when domain === 'ARSHA', even padas strictly have 8 syllables
+      // and valid L-G-L cadence, and odd pada has 9 syllables with initial L-L.
+      if (domain === 'ARSHA' && rawPadas.length >= 4 && rawPadas.length % 4 === 0) {
+        for (let base = 0; base < rawPadas.length; base += 4) {
+          const evenOk =
+            rawPadas[base + 1].length === 8 &&
+            rawPadas[base + 3].length === 8 &&
+            padaSummaries[base + 1].isValid &&
+            padaSummaries[base + 3].isValid;
+          if (!evenOk) continue;
 
-      if (bothEvenPadasValid) {
-        for (const oddIdx of [0, 2] as const) {
-          const oddSyls = rawPadas[oddIdx];
-          if (!padaSummaries[oddIdx].isValid && oddSyls.length === 9) {
-            const hyper = evaluateHypermetricArshaOddPada(oddSyls, lines);
-            if (hyper.valid) {
-              if (hyper.resolved.flippedGOptLIndices.length > 0) {
+          for (const offset of [0, 2] as const) {
+            const oddIdx = base + offset;
+            const oddSyls = rawPadas[oddIdx];
+            if (!padaSummaries[oddIdx].isValid && oddSyls.length === 9) {
+              const hyper = evaluateHypermetricArshaOddPada(oddSyls, lines);
+              if (hyper.valid) {
+                if (hyper.resolved.flippedGOptLIndices.length > 0) {
+                  addUniqueRuleTrace(
+                    traces,
+                    seen,
+                    'PINGALA_SAMYOGA_APAVADA',
+                    'APPLIED',
+                    `परेण लघौ वा: ${hyper.resolved.flippedGOptLIndices
+                      .map((idx) => oddSyls[idx]?.text ?? '')
+                      .join(', ')} लघु।`,
+                    oddIdx,
+                    hyper.resolved.flippedGOptLIndices[0]
+                  );
+                }
                 addUniqueRuleTrace(
                   traces,
                   seen,
-                  'PINGALA_SAMYOGA_APAVADA',
-                  'APPLIED',
-                  `परेण लघौ वा: ${hyper.resolved.flippedGOptLIndices
-                    .map((idx) => oddSyls[idx]?.text ?? '')
-                    .join(', ')} लघु।`,
-                  oddIdx,
-                  hyper.resolved.flippedGOptLIndices[0]
+                  'ARSHA_HYPERMETRIC_ODD_PADA',
+                  'SHASTRA_LICENSE_APPLIED',
+                  `पाद ${oddIdx + 1}: आर्ष-अतिपादः (नवाक्षर विषमपाद, आदि-द्विलघु '${hyper.initialPairText ?? ''}' [L-L], ${hyper.cadenceName ?? ''})।`,
+                  oddIdx
                 );
+                padaSummaries[oddIdx] = {
+                  ...padaSummaries[oddIdx],
+                  resolvedPattern: hyper.resolved.resolvedPattern,
+                  flippedGOptLIndices: hyper.resolved.flippedGOptLIndices,
+                  isValid: true,
+                  note: 'आर्ष-अतिपादः (नवाक्षर विषमपाद, आदि-द्विलघु-संकोचः)',
+                };
               }
-              addUniqueRuleTrace(
-                traces,
-                seen,
-                'ARSHA_HYPERMETRIC_ODD_PADA',
-                'SHASTRA_LICENSE_APPLIED',
-                `पाद ${oddIdx + 1}: आर्ष-अतिपादः (नवाक्षर विषमपाद, आदि-द्विलघु '${hyper.initialPairText ?? ''}' [L-L], ${hyper.cadenceName ?? ''})।`,
-                oddIdx
-              );
-              padaSummaries[oddIdx] = {
-                ...padaSummaries[oddIdx],
-                resolvedPattern: hyper.resolved.resolvedPattern,
-                flippedGOptLIndices: hyper.resolved.flippedGOptLIndices,
-                isValid: true,
-                note: 'आर्ष-अतिपादः (नवाक्षर विषमपाद, आदि-द्विलघु-संकोचः)',
-              };
             }
           }
         }
       }
 
+      const meterName =
+        rawPadas.length === 2
+          ? 'Anushtubh (Half-Shloka)'
+          : rawPadas.length >= 6
+          ? `Anushtubh (${rawPadas.length}-Pada)`
+          : 'Anushtubh';
+
       return {
         version: '6.1',
         domain,
-        meterName: rawPadas.length === 6 ? 'Anushtubh (6-Pada)' : 'Anushtubh',
+        meterName,
         meterSanskrit: 'अनुष्टुप्',
         meterCategory: 'anushtubh',
         isValid: padaSummaries.every((p) => p.isValid),

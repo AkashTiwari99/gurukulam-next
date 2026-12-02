@@ -376,4 +376,161 @@ describe('ShastraDrivenProsodyEngine v6.1', () => {
     expect(jaRes.severity).toBe('ERROR');
     expect(detectChandas(shiftedJaGana, { domain: 'ARSHA' }).isValid).toBe(false);
   });
+
+  it('recognizes Arsha 11/12 Upajati (SH_S106) only in ARSHA domain and flags broken ganas', () => {
+    const SH_S106 =
+      'परस्परं स्वेदविदिग्धगात्रौ\n' +
+      'परस्परं शोणितदिग्धदेहौ ।\n' +
+      'परस्परं श्लिष्टनिरुद्धचेष्टौ\n' +
+      'परस्परं शाल्मलिकिंशुकौ यथा॥ 106 ॥';
+
+    const arshaEngine = shastraProsodyEngine.analyze(SH_S106, { domain: 'ARSHA' });
+    expect(arshaEngine.isValid).toBe(true);
+    expect(arshaEngine.severity).toBe('SHASTRA_LICENSE_APPLIED');
+    expect(arshaEngine.meterName).toContain('Arsha 11/12');
+    expect(arshaEngine.padas.map((p) => p.syllables.length)).toEqual([11, 11, 11, 12]);
+
+    const arshaDetector = detectChandas(SH_S106, { domain: 'ARSHA' });
+    expect(arshaDetector.isValid).toBe(true);
+    expect(arshaDetector.meterName).toContain('Arsha 11/12');
+
+    const classicalEngine = shastraProsodyEngine.analyze(SH_S106, { domain: 'CLASSICAL' });
+    expect(classicalEngine.isValid).toBe(false);
+    expect(classicalEngine.severity).toBe('ERROR');
+    expect(detectChandas(SH_S106, { domain: 'CLASSICAL' }).isValid).toBe(false);
+
+    // Negative: [11, 11, 11, 12] where pada 4 has a broken gana MUST stay ERROR even in ARSHA
+    const broken12Pada =
+      'परस्परं स्वेदविदिग्धगात्रौ\n' +
+      'परस्परं शोणितदिग्धदेहौ ।\n' +
+      'परस्परं श्लिष्टनिरुद्धचेष्टौ\n' +
+      'परस्परं तामरसमहीरुहो यथा॥ 106 ॥';
+    const brokenEngine = shastraProsodyEngine.analyze(broken12Pada, { domain: 'ARSHA' });
+    expect(brokenEngine.isValid).toBe(false);
+    expect(brokenEngine.severity).toBe('ERROR');
+    expect(detectChandas(broken12Pada, { domain: 'ARSHA' }).isValid).toBe(false);
+  });
+
+  it('recognizes Pushpitagra ([12, 13, 12, 13]), Aupacchandasika ([11, 12, 11, 12]), and Viyogini ([10, 11, 10, 11]) without Anushtubh misclassification', () => {
+    const pushpitagra =
+      'मधुरभणितये पतिव्रतानां\n' +
+      'मुकुटमणिं कलये महीकुमारीम् ।\n' +
+      'पतिकृत रिपुपातन प्रतिज्ञा\n' +
+      'दलनभयादहितेप्यदत्तशापाम्॥ ५४ ॥';
+    const pushEngine = shastraProsodyEngine.analyze(pushpitagra, { domain: 'ARSHA' });
+    expect(pushEngine.isValid).toBe(true);
+    expect(pushEngine.meterName).toBe('Pushpitagra');
+    expect(pushEngine.meterCategory).toBe('ardhasamavritta');
+    expect(pushEngine.padas.map((p) => p.syllables.length)).toEqual([12, 13, 12, 13]);
+
+    const pushDetector = detectChandas(pushpitagra, { domain: 'ARSHA' });
+    expect(pushDetector.isValid).toBe(true);
+    expect(pushDetector.meterName).toBe('Pushpitagra');
+    expect(pushDetector.meterType).toBe('ardhasamavritta');
+
+    const aupacchandasika =
+      'भरताय परं नमोऽस्तु तस्मै\n' +
+      'प्रथमोदाहरणाय भक्तिभाजाम् ।\n' +
+      'यदुपज्ञमशेषतः पृथिव्यां\n' +
+      'प्रथितो राघवपादुकाप्रभावः॥ ३८ ॥';
+    const aupaEngine = shastraProsodyEngine.analyze(aupacchandasika, { domain: 'ARSHA' });
+    expect(aupaEngine.isValid).toBe(true);
+    expect(aupaEngine.meterName).toBe('Aupacchandasika');
+    expect(aupaEngine.meterCategory).toBe('ardhasamavritta');
+    expect(aupaEngine.padas.map((p) => p.syllables.length)).toEqual([11, 12, 11, 12]);
+
+    const aupaDetector = detectChandas(aupacchandasika, { domain: 'ARSHA' });
+    expect(aupaDetector.isValid).toBe(true);
+    expect(aupaDetector.meterName).toBe('Aupacchandasika');
+
+    // Classical 10/11 Viyogini (odd: स-स-ज-ग LLGLLGLGLG, even: स-भ-र-ल-ग LLGGLLGLGLG)
+    const viyogini =
+      'तदलं नगजां प्रतोषयन्\n' +
+      'सजलं चारुतराणनां शशी ।\n' +
+      'तदलं नगजां प्रतोषयन्\n' +
+      'सजलं चारुतराणनां शशी ॥';
+    const viyEngine = shastraProsodyEngine.analyze(viyogini, { domain: 'CLASSICAL' });
+    expect(viyEngine.isValid).toBe(true);
+    expect(viyEngine.meterName).toBe('Viyogini');
+    expect(viyEngine.padas.map((p) => p.syllables.length)).toEqual([10, 11, 10, 11]);
+    expect(detectChandas(viyogini, { domain: 'CLASSICAL' }).meterName).toBe('Viyogini');
+
+    // Negative: corrupted even pada in Pushpitagra must remain flagged (NOT valid & NOT Anushtubh)
+    const brokenPushpitagra =
+      'मधुरभणितये पतिव्रतानां\n' +
+      'मुकुटमणिं कलये महामहीकुमारीम् ।\n' +
+      'पतिकृत रिपुपातन प्रतिज्ञा\n' +
+      'दलनभयादहितेप्यदत्तशापाम्॥';
+    const brokenPushEngine = shastraProsodyEngine.analyze(brokenPushpitagra, { domain: 'ARSHA' });
+    expect(brokenPushEngine.isValid).toBe(false);
+    expect(brokenPushEngine.meterName).toBe('Pushpitagra');
+    expect(brokenPushEngine.severity).toBe('ERROR');
+    expect(detectChandas(brokenPushpitagra, { domain: 'ARSHA' }).isValid).toBe(false);
+  });
+
+  it('recognizes 12-syllable Jagati Upajati, half-Anushtubh [8,8], and unsplit 16/22/24 hemistichs while flagging broken ganas', () => {
+    // 12-syllable Jagati Upajati (Vamshastha + Indravamsha mix)
+    const jagatiUpajati =
+      'ततस्तु तं राक्षससङ्घमर्दनं सम्पूज्यमानं मुदितैर्महात्मभिः ।\n' +
+      'पुनः परिष्वज्य मुदान्वितानना बभूव हृष्टा जनकात्मजा तदा ॥ 3.30.41 ॥';
+    const jagatiEngine = shastraProsodyEngine.analyze(jagatiUpajati, { domain: 'ARSHA' });
+    expect(jagatiEngine.isValid).toBe(true);
+    expect(jagatiEngine.meterName).toBe('Upajati (Jagati)');
+    expect(jagatiEngine.padas.map((p) => p.syllables.length)).toEqual([12, 12, 12, 12]);
+    expect(detectChandas(jagatiUpajati, { domain: 'ARSHA' }).isValid).toBe(true);
+
+    // 2-pada Half-Anushtubh ([8, 8])
+    const halfAnushtubh = 'ऋषीणामभयं दत्तं कृतक्षेमाश्च दण्डकाः॥ 3.34.11 ॥';
+    const halfEngine = shastraProsodyEngine.analyze(halfAnushtubh, { domain: 'ARSHA' });
+    expect(halfEngine.isValid).toBe(true);
+    expect(halfEngine.meterCategory).toBe('anushtubh');
+    expect(halfEngine.padas.map((p) => p.syllables.length)).toEqual([8, 8]);
+    expect(detectChandas(halfAnushtubh, { domain: 'ARSHA' }).isValid).toBe(true);
+
+    // Unsplit 16-syllable multi-shloka Anushtubh ([16, 16, 16, 16])
+    const multiAnushtubh =
+      'अभिज्ञानप्रदानं च सीतायाश्चापि भाषणम् ।\n' +
+      'राक्षसीतर्जनं चैव त्रिजटास्वप्नदर्शनम् ॥ 1.3.31 ॥\n' +
+      'मणिप्रदानं सीताया वृक्षभङ्गं तथैव च ।\n' +
+      'राक्षसीविद्रवं चैव किंकराणां निबर्हणम् ॥ 1.3.32 ॥';
+    const multiEngine = shastraProsodyEngine.analyze(multiAnushtubh, { domain: 'ARSHA' });
+    expect(multiEngine.isValid).toBe(true);
+    expect(multiEngine.meterCategory).toBe('anushtubh');
+    expect(multiEngine.padas.length).toBe(8);
+    expect(detectChandas(multiAnushtubh, { domain: 'ARSHA' }).isValid).toBe(true);
+
+    // Unsplit 22-syllable hemistichs in 6-pada Upajati ([11, 11, 22, 22])
+    const kulaka22 =
+      'सर्वासु विद्यासु तपोविधाने\n' +
+      'प्रस्पर्धतेऽयं हि गुरुं सुराणाम्\n' +
+      'प्रवीविविक्षोरिव सागरस्य लोकान्दिधक्षोरिव पावकस्य\n' +
+      'लोकक्षयेष्वेव यथान्तकस्य हनूमतः स्थास्यति कः पुरस्तात्';
+    const kulakaEngine = shastraProsodyEngine.analyze(kulaka22, { domain: 'ARSHA' });
+    expect(kulakaEngine.isValid).toBe(true);
+    expect(kulakaEngine.padas.map((p) => p.syllables.length)).toEqual([11, 11, 11, 11, 11, 11]);
+    expect(detectChandas(kulaka22, { domain: 'ARSHA' }).isValid).toBe(true);
+
+    // Unsplit 24-syllable hemistichs in 6-pada Vamshastha ([12, 12, 24, 24])
+    const kulaka24 =
+      'महाकपिर्भूमितले निपीड्य तं\n' +
+      'चकार रक्षोऽधिपतेर्महद्भयम्\n' +
+      'महर्षिभिश्चक्रचरैः समागतैः समेत्य भूतैश्च सयक्षपन्नगैः\n' +
+      'सुरैश्च सेन्द्रैर्भृशजातविस्मयै- र्हते कुमारे स कपिर्निरीक्षितः';
+    const kulaka24Engine = shastraProsodyEngine.analyze(kulaka24, { domain: 'ARSHA' });
+    expect(kulaka24Engine.isValid).toBe(true);
+    expect(kulaka24Engine.padas.map((p) => p.syllables.length)).toEqual([12, 12, 12, 12, 12, 12]);
+    expect(detectChandas(kulaka24, { domain: 'ARSHA' }).isValid).toBe(true);
+
+    // Negative: non-matching verse (> 38 syllables, broken gana) MUST NOT misclassify as Anushtubh and MUST be ERROR
+    const nonMatchingBroken =
+      'क ख ग घ ङ च छ ज झ ञ ट ठ\n' +
+      'ड ढ ण त थ द ध न प फ ब भ म\n' +
+      'य र ल व श ष स ह ळ क्ष ज्ञ त\n' +
+      'क ख ग घ ङ च छ ज झ ञ ट ठ ड';
+    const negRes = shastraProsodyEngine.analyze(nonMatchingBroken, { domain: 'ARSHA' });
+    expect(negRes.isValid).toBe(false);
+    expect(negRes.severity).toBe('ERROR');
+    expect(negRes.meterName).toBe('Unknown');
+    expect(detectChandas(nonMatchingBroken, { domain: 'ARSHA' }).isValid).toBe(false);
+  });
 });
