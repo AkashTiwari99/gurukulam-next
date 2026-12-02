@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "next lint",
     "test": "vitest run",
-    "audit:prosody": "tsx scripts/generateProsodyAuditsJson.ts"
+    "audit:prosody": "tsx scripts/generateProsodyAuditsJson.ts",
+    "audit:grammar": "tsx scripts/auditGrammar.ts",
+    "audit:all": "npm run audit:prosody && npm run audit:grammar"
   },
   "dependencies": {
     "clsx": "^2.1.1",

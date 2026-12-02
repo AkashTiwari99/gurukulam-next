@@ -14,6 +14,19 @@ import {
   SpellCheck,
 } from 'lucide-react';
 import { shastraProsodyEngine, type ShastraEngineReport } from '@/lib/prosody/ShastraDrivenProsodyEngine';
+import { ShastraGrammarEngine } from '@/lib/grammar/ShastraGrammarEngine';
+import { applyDefectSuggestion } from '@/lib/grammar/sandhiAutoSuggester';
+import type {
+  ProsodyDefectRef,
+  UnifiedShodhanDefect,
+  VerseGrammarAudit,
+} from '@/lib/grammar/vyakaranaTypes';
+import { mergeAuditsByVerseId, type UnifiedVerseAudit } from '@/lib/shodhan/unifiedAuditLoader';
+import {
+  sortShodhanPriorityQueue,
+  type PrioritizedShodhanEntry,
+} from '@/lib/shodhan/shodhanPriorityQueue';
+import { UnifiedDefectPanel } from '@/components/shodhan/UnifiedDefectPanel';
 import {
   fetchPendingShodhanIssues,
   getLocallySubmittedIds,
@@ -30,8 +43,119 @@ import type {
 const GITHUB_OWNER = 'AkashTiwari99';
 const GITHUB_REPO = 'gurukulam-next';
 const ITEMS_PER_PAGE = 20;
+const grammarEngine = new ShastraGrammarEngine();
+
+interface GrammarAuditBundle {
+  readonly generatedAt?: string;
+  readonly totalVersesScanned?: number;
+  readonly flaggedVersesCount?: number;
+  readonly totalErrors?: number;
+  readonly totalWarnings?: number;
+  readonly totalArshaNotes?: number;
+  readonly auditsByVerseId: Readonly<Record<string, VerseGrammarAudit | undefined>>;
+}
+
+function toStaticProsodyDefectRefs(item: StaticAuditItem): ProsodyDefectRef[] {
+  return [
+    {
+      domain: 'CHANDAS',
+      ruleId: item.firedShastraRules[0]?.ruleId ?? 'CHANDAS_MISMATCH',
+      severity: item.severity === 'ERROR' ? 'ERROR' : 'WARNING',
+      meterExpected: item.meterName,
+      meterDetected: item.meterName,
+      explanationDevanagari: item.explanation,
+      padaIndex: 0,
+    },
+  ];
+}
+
+function buildLiveProsodyDefectRefs(report: ShastraEngineReport): ProsodyDefectRef[] {
+  const refs: ProsodyDefectRef[] = [];
+  const meterLabel = report.meterSanskrit || report.meterName;
+
+  if (!report.isValid) {
+    const failedPadas = report.padas.filter((p) => !p.isValid);
+    if (failedPadas.length > 0) {
+      for (const pada of failedPadas) {
+        refs.push({
+          domain: 'CHANDAS',
+          ruleId: report.firedShastraRules[0]?.ruleId ?? 'CHANDAS_PADA_MISMATCH',
+          severity: 'ERROR',
+          meterExpected: meterLabel,
+          meterDetected: report.meterName,
+          explanationDevanagari:
+            pada.note ??
+            `पाद ${pada.padaIndex + 1} (${pada.syllables.length} अक्षर) छन्द-विन्यास के अनुरूप नहीं है।`,
+          padaIndex: pada.padaIndex,
+        });
+      }
+    } else {
+      refs.push({
+        domain: 'CHANDAS',
+        ruleId: 'CHANDAS_UNKNOWN_METER',
+        severity: 'ERROR',
+        meterExpected: meterLabel,
+        meterDetected: report.meterName,
+        explanationDevanagari: `अपरिचित छन्दः-विन्यास (${report.padas.map((p) => p.syllables.length).join(', ')} अक्षर)।`,
+        padaIndex: 0,
+      });
+    }
+  }
+
+  for (const yw of report.yatiWarnings) {
+    refs.push({
+      domain: 'CHANDAS',
+      ruleId: 'PANINI_YATI_SANDHI_SAMASA',
+      severity: 'WARNING',
+      meterExpected: meterLabel,
+      meterDetected: report.meterName,
+      explanationDevanagari: `पाद ${yw.padaIndex + 1} (स्थान ${yw.syllablePos}): ${yw.message}`,
+      padaIndex: yw.padaIndex,
+    });
+  }
+
+  return refs;
+}
 
 type SeverityFilter = 'ALL' | AuditSeverity;
+type QueueDomainFilter = 'ALL' | 'CHANDAS' | 'VYAKARANA' | 'ARSHA';
+
+function buildGrammarQueueItems(
+  grammarBundle: GrammarAuditBundle,
+  prosodyIds: ReadonlySet<string>
+): StaticAuditItem[] {
+  const items: StaticAuditItem[] = [];
+  for (const entry of Object.values(grammarBundle.auditsByVerseId)) {
+    if (
+      !entry ||
+      entry.errorCount <= 0 ||
+      prosodyIds.has(entry.verseId) ||
+      !entry.relativePath ||
+      !entry.rawText ||
+      !entry.textField
+    ) {
+      continue;
+    }
+    const errMsgs = entry.defects
+      .filter((d) => d.severity === 'ERROR')
+      .map((d) => `${d.sutraRef}: ${d.explanationDevanagari}`);
+    items.push({
+      verseId: entry.verseId,
+      relativePath: entry.relativePath,
+      schemaKind: entry.schemaKind ?? 'ramayana_sarga',
+      textField: entry.textField,
+      displayRef: entry.displayRef ?? entry.verseId,
+      domain: entry.domain ?? 'ARSHA',
+      meterName: 'पाणिनीय व्याकरणम्',
+      severity: 'ERROR',
+      rawText: entry.rawText,
+      padas: [],
+      explanation: errMsgs.join(' | ') || 'पाणिनीय व्याकरण-दोषः दृश्यते।',
+      firedShastraRules: [],
+    });
+  }
+  return items.sort((a, b) => a.verseId.localeCompare(b.verseId));
+}
 
 const DATASET_LABELS: Record<string, string> = {
   'ramayana/balakanda': 'वाल्मीकि रामायण — बालकाण्डम्',
@@ -60,7 +184,16 @@ function getDatasetLabel(bucket: string): string {
   return DATASET_LABELS[bucket] ?? bucket;
 }
 
-function getSeverityBadge(severity: AuditSeverity): { label: string; className: string } {
+function getSeverityBadge(
+  severity: AuditSeverity,
+  isStandaloneGrammar = false
+): { label: string; className: string } {
+  if (isStandaloneGrammar) {
+    return {
+      label: 'व्याकरण-दोष',
+      className: 'bg-status-warning/10 text-status-warning border-status-warning/30',
+    };
+  }
   if (severity === 'ERROR') {
     return {
       label: 'छन्द-दोष',
@@ -77,7 +210,8 @@ function buildGithubIssueUrl(
   verse: StaticAuditItem,
   proposedText: string,
   reason: string,
-  liveReport: ShastraEngineReport
+  liveReport: ShastraEngineReport,
+  vyakaranaRuleIds: readonly string[]
 ): string {
   const payload: ShodhanIssuePayload = {
     verseId: verse.verseId,
@@ -88,6 +222,7 @@ function buildGithubIssueUrl(
     originalText: verse.rawText,
     domain: verse.domain,
     ...(reason.trim() ? { reason: reason.trim() } : {}),
+    ...(vyakaranaRuleIds.length > 0 ? { vyakaranaRuleIds } : {}),
   };
 
   const title = `पाठ-शोधन प्रस्ताव: ${verse.displayRef}`;
@@ -123,10 +258,14 @@ function buildGithubIssueUrl(
 
 export function ScholarCorrectionBoard() {
   const [bundle, setBundle] = React.useState<StaticAuditBundle | null>(null);
+  const [grammarBundle, setGrammarBundle] = React.useState<GrammarAuditBundle>({
+    auditsByVerseId: {},
+  });
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [isLoading, setIsLoading] = React.useState<boolean>(true);
 
   const [severityFilter, setSeverityFilter] = React.useState<SeverityFilter>('ALL');
+  const [domainFilter, setDomainFilter] = React.useState<QueueDomainFilter>('ALL');
   const [datasetFilter, setDatasetFilter] = React.useState<string>('ALL');
   const [searchQuery, setSearchQuery] = React.useState<string>('');
   const [currentPage, setCurrentPage] = React.useState<number>(1);
@@ -158,6 +297,7 @@ export function ScholarCorrectionBoard() {
     let cancelled = false;
     const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
     const auditUrl = `${basePath}/prosody-audits.json`;
+    const grammarUrl = `${basePath}/grammar-audits.json`;
 
     setLocallySubmittedIds(getLocallySubmittedIds());
 
@@ -168,49 +308,92 @@ export function ScholarCorrectionBoard() {
       return (await res.json()) as StaticAuditBundle;
     });
 
+    const grammarPromise = fetch(grammarUrl).then(async (res) => {
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      return (await res.json()) as GrammarAuditBundle;
+    });
+
     const pendingPromise = fetchPendingShodhanIssues();
 
-    void Promise.allSettled([auditPromise, pendingPromise]).then(([auditResult, pendingResult]) => {
-      if (cancelled) return;
+    void Promise.allSettled([auditPromise, grammarPromise, pendingPromise]).then(
+      ([auditResult, grammarResult, pendingResult]) => {
+        if (cancelled) return;
 
-      if (pendingResult.status === 'fulfilled') {
-        setPendingIssuesMap(pendingResult.value);
-      }
+        if (pendingResult.status === 'fulfilled') {
+          setPendingIssuesMap(pendingResult.value);
+        }
 
-      if (auditResult.status === 'rejected') {
-        setLoadError('श्लोक-परीक्षण सूची लोड करने में कठिनाई हुई। कृपया पृष्ठ पुनः लोड करें।');
+        if (grammarResult.status === 'fulfilled' && grammarResult.value?.auditsByVerseId) {
+          setGrammarBundle(grammarResult.value);
+        }
+
+        if (auditResult.status === 'rejected') {
+          setLoadError('श्लोक-परीक्षण सूची लोड करने में कठिनाई हुई। कृपया पृष्ठ पुनः लोड करें।');
+          setIsLoading(false);
+          return;
+        }
+
+        const data = auditResult.value;
+        setBundle(data);
         setIsLoading(false);
-        return;
-      }
 
-      const data = auditResult.value;
-      setBundle(data);
-      setIsLoading(false);
-
-      const requestedId = new URLSearchParams(window.location.search).get('verseId');
-      if (requestedId) {
-        const foundIndex = data.flaggedVerses.findIndex((item) => item.verseId === requestedId);
-        if (foundIndex >= 0) {
-          const match = data.flaggedVerses[foundIndex];
-          setDeepLinkedVerseId(match.verseId);
-          setActiveVerseId(match.verseId);
-          setDraftText(match.rawText);
-          setReasonText('');
-          setCurrentPage(1);
-          setMissingDeepLinkId(null);
-          window.requestAnimationFrame(() => {
-            editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          });
-        } else {
-          setMissingDeepLinkId(requestedId);
+        const requestedId = new URLSearchParams(window.location.search).get('verseId');
+        if (requestedId) {
+          const prosodyIdsSet = new Set(data.flaggedVerses.map((v) => v.verseId));
+          const loadedGrammar =
+            grammarResult.status === 'fulfilled' && grammarResult.value?.auditsByVerseId
+              ? grammarResult.value
+              : { auditsByVerseId: {} };
+          const combined = [
+            ...data.flaggedVerses,
+            ...buildGrammarQueueItems(loadedGrammar, prosodyIdsSet),
+          ];
+          const foundIndex = combined.findIndex((item) => item.verseId === requestedId);
+          if (foundIndex >= 0) {
+            const match = combined[foundIndex];
+            setDeepLinkedVerseId(match.verseId);
+            setActiveVerseId(match.verseId);
+            setDraftText(match.rawText);
+            setReasonText('');
+            setCurrentPage(1);
+            setMissingDeepLinkId(null);
+            window.requestAnimationFrame(() => {
+              editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+          } else {
+            setMissingDeepLinkId(requestedId);
+          }
         }
       }
-    });
+    );
 
     return () => {
       cancelled = true;
     };
   }, []);
+
+  const prosodyVerseIds = React.useMemo<ReadonlySet<string>>(() => {
+    if (!bundle) return new Set();
+    return new Set(bundle.flaggedVerses.map((item) => item.verseId));
+  }, [bundle]);
+
+  const allQueueItems = React.useMemo<readonly StaticAuditItem[]>(() => {
+    if (!bundle) return [];
+    const extraGrammarItems = buildGrammarQueueItems(grammarBundle, prosodyVerseIds);
+    return [...bundle.flaggedVerses, ...extraGrammarItems];
+  }, [bundle, grammarBundle, prosodyVerseIds]);
+
+  const unifiedAuditsMap = React.useMemo<ReadonlyMap<string, UnifiedVerseAudit>>(() => {
+    const prosodyMap: Record<string, readonly ProsodyDefectRef[]> = {};
+    if (bundle) {
+      for (const item of bundle.flaggedVerses) {
+        prosodyMap[item.verseId] = toStaticProsodyDefectRefs(item);
+      }
+    }
+    return mergeAuditsByVerseId(prosodyMap, grammarBundle);
+  }, [bundle, grammarBundle]);
 
   const handleRefreshPendingIssues = React.useCallback(() => {
     setIsRefreshingPending(true);
@@ -225,37 +408,83 @@ export function ScholarCorrectionBoard() {
   }, []);
 
   const datasetBuckets = React.useMemo(() => {
-    if (!bundle) return [];
     const counts = new Map<string, number>();
-    for (const item of bundle.flaggedVerses) {
+    for (const item of allQueueItems) {
       const bucket = getDatasetBucket(item.relativePath);
       counts.set(bucket, (counts.get(bucket) ?? 0) + 1);
     }
     return Array.from(counts.entries()).sort(([a], [b]) => a.localeCompare(b));
-  }, [bundle]);
+  }, [allQueueItems]);
 
   const underReviewCount = React.useMemo(() => {
-    if (!bundle) return 0;
     let count = 0;
-    for (const item of bundle.flaggedVerses) {
+    for (const item of allQueueItems) {
       if (pendingIssuesMap.has(item.verseId) || locallySubmittedIds.has(item.verseId)) {
         count++;
       }
     }
     return count;
-  }, [bundle, pendingIssuesMap, locallySubmittedIds]);
+  }, [allQueueItems, pendingIssuesMap, locallySubmittedIds]);
+
+  const domainCounts = React.useMemo(() => {
+    let chandas = 0;
+    let vyakarana = 0;
+    let arsha = 0;
+    for (const item of allQueueItems) {
+      if (prosodyVerseIds.has(item.verseId)) chandas++;
+      const unified = unifiedAuditsMap.get(item.verseId);
+      const hasGrammar = (unified?.grammarDefects.length ?? 0) > 0;
+      if (hasGrammar) vyakarana++;
+      const hasArshaGrammar =
+        unified?.grammarDefects.some((d) => d.severity === 'ARSHA_NOTE') ?? false;
+      const hasArshaProsody = item.firedShastraRules.some(
+        (r) => r.outcome === 'SHASTRA_LICENSE_APPLIED'
+      );
+      if (hasArshaGrammar || hasArshaProsody) arsha++;
+    }
+    return {
+      all: allQueueItems.length,
+      chandas,
+      vyakarana,
+      arsha,
+    };
+  }, [allQueueItems, prosodyVerseIds, unifiedAuditsMap]);
 
   const filteredVerses = React.useMemo(() => {
-    if (!bundle) return [];
     const q = searchQuery.trim().toLowerCase();
 
-    return bundle.flaggedVerses.filter((item) => {
+    return allQueueItems.filter((item) => {
       const isUnderReview =
         pendingIssuesMap.has(item.verseId) || locallySubmittedIds.has(item.verseId);
       if (hidePendingVerses && isUnderReview && item.verseId !== deepLinkedVerseId) {
         return false;
       }
-      if (severityFilter !== 'ALL' && item.severity !== severityFilter) {
+
+      const unified = unifiedAuditsMap.get(item.verseId);
+      if (domainFilter === 'CHANDAS' && !prosodyVerseIds.has(item.verseId)) {
+        return false;
+      }
+      if (domainFilter === 'VYAKARANA' && (unified?.grammarDefects.length ?? 0) === 0) {
+        return false;
+      }
+      if (domainFilter === 'ARSHA') {
+        const hasArshaGrammar =
+          unified?.grammarDefects.some((d) => d.severity === 'ARSHA_NOTE') ?? false;
+        const hasArshaProsody = item.firedShastraRules.some(
+          (r) => r.outcome === 'SHASTRA_LICENSE_APPLIED'
+        );
+        if (!hasArshaGrammar && !hasArshaProsody) {
+          return false;
+        }
+      }
+
+      const hasAnyError =
+        item.severity === 'ERROR' ||
+        (unified?.grammarDefects.some((d) => d.severity === 'ERROR') ?? false);
+      if (severityFilter === 'ERROR' && !hasAnyError) {
+        return false;
+      }
+      if (severityFilter === 'YATI_WARNING' && item.severity !== 'YATI_WARNING') {
         return false;
       }
       if (datasetFilter !== 'ALL' && getDatasetBucket(item.relativePath) !== datasetFilter) {
@@ -270,7 +499,10 @@ export function ScholarCorrectionBoard() {
       );
     });
   }, [
-    bundle,
+    allQueueItems,
+    prosodyVerseIds,
+    unifiedAuditsMap,
+    domainFilter,
     severityFilter,
     datasetFilter,
     searchQuery,
@@ -280,18 +512,28 @@ export function ScholarCorrectionBoard() {
     deepLinkedVerseId,
   ]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredVerses.length / ITEMS_PER_PAGE));
+  const prioritizedVerses = React.useMemo<readonly PrioritizedShodhanEntry[]>(() => {
+    return sortShodhanPriorityQueue(
+      filteredVerses,
+      prosodyVerseIds,
+      unifiedAuditsMap,
+      pendingIssuesMap,
+      locallySubmittedIds
+    );
+  }, [filteredVerses, prosodyVerseIds, unifiedAuditsMap, pendingIssuesMap, locallySubmittedIds]);
+
+  const totalPages = Math.max(1, Math.ceil(prioritizedVerses.length / ITEMS_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
 
   const pagedVerses = React.useMemo(() => {
     const start = (safePage - 1) * ITEMS_PER_PAGE;
-    return filteredVerses.slice(start, start + ITEMS_PER_PAGE);
-  }, [filteredVerses, safePage]);
+    return prioritizedVerses.slice(start, start + ITEMS_PER_PAGE);
+  }, [prioritizedVerses, safePage]);
 
   const activeVerse = React.useMemo(() => {
-    if (!bundle || !activeVerseId) return null;
-    return bundle.flaggedVerses.find((item) => item.verseId === activeVerseId) ?? null;
-  }, [bundle, activeVerseId]);
+    if (!activeVerseId) return null;
+    return allQueueItems.find((item) => item.verseId === activeVerseId) ?? null;
+  }, [allQueueItems, activeVerseId]);
 
   const liveReport = React.useMemo<ShastraEngineReport | null>(() => {
     if (!activeVerse) return null;
@@ -344,6 +586,30 @@ export function ScholarCorrectionBoard() {
     setCurrentPage(1);
   };
 
+  const handleApplyGrammarSuggestion = (
+    defect: Extract<UnifiedShodhanDefect, { domain: 'VYAKARANA' }>
+  ) => {
+    if (defect.suggestedText === undefined) return;
+    const baseText = draftText.normalize('NFC').trim();
+    const updated = applyDefectSuggestion(
+      baseText,
+      defect.span,
+      defect.matchedText,
+      defect.suggestedText
+    );
+    if (updated === baseText) return;
+    setDraftText(updated);
+    if (activeVerse) {
+      const report = shastraProsodyEngine.analyze(updated, { domain: activeVerse.domain });
+      setManualReport((prev) => ({
+        verseId: activeVerse.verseId,
+        text: updated,
+        report,
+        checkCount: prev && prev.verseId === activeVerse.verseId ? prev.checkCount + 1 : 1,
+      }));
+    }
+  };
+
   const renderInlineEditor = (item: StaticAuditItem) => {
     const pendingInfo = pendingIssuesMap.get(item.verseId);
     const isLocallySubmitted = locallySubmittedIds.has(item.verseId);
@@ -376,8 +642,17 @@ export function ScholarCorrectionBoard() {
     if (!liveReport) return null;
     const isModified = draftText.trim() !== item.rawText.trim();
     const canSubmit = liveReport.isValid && isModified && draftText.trim().length > 0;
+    const unifiedAudit = unifiedAuditsMap.get(item.verseId);
+    const liveProsodyDefects = buildLiveProsodyDefectRefs(liveReport);
+    const liveGrammarAudit = grammarEngine.auditVerse(item.verseId, draftText);
+    const vyakaranaRuleIds = Array.from(
+      new Set([
+        ...(unifiedAudit?.grammarDefects ?? []).map((d) => d.ruleId),
+        ...liveGrammarAudit.defects.map((d) => d.ruleId),
+      ])
+    );
     const issueUrl = canSubmit
-      ? buildGithubIssueUrl(item, draftText, reasonText, liveReport)
+      ? buildGithubIssueUrl(item, draftText, reasonText, liveReport, vyakaranaRuleIds)
       : '';
 
     return (
@@ -509,6 +784,16 @@ export function ScholarCorrectionBoard() {
           )}
         </div>
 
+        {/* Unified Chandas & Vyakarana Defect Panel */}
+        <UnifiedDefectPanel
+          verseId={item.verseId}
+          draftText={draftText}
+          prosodyDefects={liveProsodyDefects}
+          initialGrammarDefects={unifiedAudit?.grammarDefects ?? []}
+          onRescanAll={handleManualReverify}
+          onApplySuggestion={handleApplyGrammarSuggestion}
+        />
+
         <div className="space-y-2">
           <label
             htmlFor={`reason-${item.verseId}`}
@@ -525,6 +810,21 @@ export function ScholarCorrectionBoard() {
             className="w-full rounded-xl border border-border-subtle bg-canvas px-4 py-2.5 text-sm text-textPrimary placeholder:text-textMuted focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent"
           />
         </div>
+
+        {liveReport.isValid && liveGrammarAudit.errorCount > 0 && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-xl border border-status-warning/40 bg-status-warning/10 px-4 py-3 flex items-start gap-2.5 text-xs text-status-warning"
+          >
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>
+              चेतावनी: छन्दः शुद्ध है, किन्तु वर्तमान पाठ में अभी भी{' '}
+              <strong className="font-semibold tabular-nums">{liveGrammarAudit.errorCount}</strong>{' '}
+              पाणिनीय व्याकरण-दोष (Error) शेष हैं। प्रस्ताव भेजने से पूर्व ऊपर &ldquo;लागू करें&rdquo; बटन या संपादन से व्याकरण भी जाँच लें।
+            </span>
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <p className="text-xs text-textMuted">
@@ -621,10 +921,11 @@ export function ScholarCorrectionBoard() {
         <div className="rounded-2xl border border-border-subtle bg-surface p-4 space-y-1">
           <div className="text-xs text-textMuted">शोधन-अपेक्षित श्लोक</div>
           <div className="text-2xl font-semibold text-accent tabular-nums">
-            {bundle.summary.flaggedCount.toLocaleString('en-IN')}
+            {allQueueItems.length.toLocaleString('en-IN')}
           </div>
           <div className="text-xs text-textSecondary tabular-nums">
-            छन्द-दोष: {bundle.summary.errorCount.toLocaleString('en-IN')} • यति-सूचना:{' '}
+            छन्द-दोष: {bundle.summary.errorCount.toLocaleString('en-IN')} • व्याकरण-दोष:{' '}
+            {(grammarBundle.totalErrors ?? 0).toLocaleString('en-IN')} • यति-सूचना:{' '}
             {bundle.summary.yatiWarningCount.toLocaleString('en-IN')} • समीक्षाधीन:{' '}
             {underReviewCount.toLocaleString('en-IN')}
           </div>
@@ -648,22 +949,26 @@ export function ScholarCorrectionBoard() {
 
       {/* Filters & Search Toolbar */}
       <section className="rounded-2xl border border-border-subtle bg-surface p-4 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          {/* Severity Tabs */}
-          <div className="inline-flex flex-wrap items-center gap-2" role="group" aria-label="गम्भीरता श्रेणी">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Domain Filter Pills */}
+          <div className="inline-flex flex-wrap items-center gap-2" role="group" aria-label="शास्त्र विभाग">
             {(
               [
-                { value: 'ALL', label: `सभी (${bundle.summary.flaggedCount})` },
-                { value: 'ERROR', label: `छन्द-दोष (${bundle.summary.errorCount})` },
-                { value: 'YATI_WARNING', label: `यति-सूचना (${bundle.summary.yatiWarningCount})` },
+                { value: 'ALL', label: `सभी (${domainCounts.all})` },
+                { value: 'CHANDAS', label: `छन्द (${domainCounts.chandas})` },
+                { value: 'VYAKARANA', label: `व्याकरण (${domainCounts.vyakarana})` },
+                { value: 'ARSHA', label: `आर्ष (${domainCounts.arsha})` },
               ] as const
             ).map((opt) => {
-              const active = severityFilter === opt.value;
+              const active = domainFilter === opt.value;
               return (
                 <button
                   key={opt.value}
                   type="button"
-                  onClick={() => handleSeverityChange(opt.value)}
+                  onClick={() => {
+                    setDomainFilter(opt.value);
+                    setCurrentPage(1);
+                  }}
                   aria-pressed={active}
                   className={`rounded-xl px-3.5 py-2 text-xs font-medium border transition-colors tabular-nums ${
                     active
@@ -677,15 +982,45 @@ export function ScholarCorrectionBoard() {
             })}
           </div>
 
+          {/* Severity Tabs */}
+          <div className="inline-flex flex-wrap items-center gap-2" role="group" aria-label="गम्भीरता श्रेणी">
+            {(
+              [
+                { value: 'ALL', label: 'समस्त स्तर' },
+                { value: 'ERROR', label: 'दोष (Error)' },
+                { value: 'YATI_WARNING', label: `यति-सूचना (${bundle.summary.yatiWarningCount})` },
+              ] as const
+            ).map((opt) => {
+              const active = severityFilter === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => handleSeverityChange(opt.value)}
+                  aria-pressed={active}
+                  className={`rounded-xl px-3.5 py-2 text-xs font-medium border transition-colors tabular-nums ${
+                    active
+                      ? 'bg-subtle text-textPrimary border-border-strong'
+                      : 'bg-canvas text-textSecondary border-border-subtle hover:border-border-strong hover:text-textPrimary'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           {/* Dataset Select & Search Input */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 lg:max-w-2xl">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
             <select
               value={datasetFilter}
               onChange={(e) => handleDatasetChange(e.target.value)}
               aria-label="ग्रन्थ अथवा काण्ड चुनें"
               className="rounded-xl border border-border-subtle bg-canvas px-3 py-2 text-xs text-textPrimary focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent"
             >
-              <option value="ALL">समस्त ग्रन्थ एवं काण्ड ({bundle.flaggedVerses.length})</option>
+              <option value="ALL">समस्त ग्रन्थ एवं काण्ड ({allQueueItems.length})</option>
               {datasetBuckets.map(([bucket, count]) => (
                 <option key={bucket} value={bucket}>
                   {getDatasetLabel(bucket)} ({count})
@@ -758,12 +1093,15 @@ export function ScholarCorrectionBoard() {
         </div>
       ) : (
         <div className="space-y-4">
-          {pagedVerses.map((item) => {
-            const badge = getSeverityBadge(item.severity);
+          {pagedVerses.map((entry) => {
+            const { item, tierBadge, tierLabel } = entry;
+            const isStandaloneGrammar = !prosodyVerseIds.has(item.verseId);
+            const badge = getSeverityBadge(item.severity, isStandaloneGrammar);
             const isOpen = activeVerseId === item.verseId;
             const pendingInfo = pendingIssuesMap.get(item.verseId);
             const isLocallySubmitted = locallySubmittedIds.has(item.verseId);
             const isUnderReview = Boolean(pendingInfo) || isLocallySubmitted;
+            const cardGrammarCount = unifiedAuditsMap.get(item.verseId)?.grammarDefects.length ?? 0;
 
             return (
               <article
@@ -780,6 +1118,12 @@ export function ScholarCorrectionBoard() {
                         {item.displayRef}
                       </h2>
                       <span
+                        title={tierLabel}
+                        className="inline-flex items-center rounded-lg border border-border-subtle bg-canvas px-2 py-0.5 text-[11px] font-medium text-textMuted tabular-nums"
+                      >
+                        {tierBadge}
+                      </span>
+                      <span
                         className={`inline-flex items-center rounded-lg border px-2 py-0.5 text-[11px] font-medium ${badge.className}`}
                       >
                         {badge.label}
@@ -787,6 +1131,11 @@ export function ScholarCorrectionBoard() {
                       <span className="inline-flex items-center rounded-lg border border-border-subtle bg-subtle px-2 py-0.5 text-[11px] text-textSecondary">
                         {item.meterName}
                       </span>
+                      {cardGrammarCount > 0 && (
+                        <span className="inline-flex items-center rounded-lg border border-border-subtle bg-subtle px-2 py-0.5 text-[11px] text-textSecondary tabular-nums">
+                          व्याकरण: {cardGrammarCount}
+                        </span>
+                      )}
                       {pendingInfo ? (
                         <a
                           href={pendingInfo.htmlUrl}

@@ -53,14 +53,18 @@ jobs:
         if: steps.patch.outputs.patch_status == 'APPLIED'
         run: npm run audit:prosody
 
+      - name: Regenerate grammar static audit bundle
+        if: steps.patch.outputs.patch_status == 'APPLIED'
+        run: npx tsx scripts/auditGrammar.ts
+
       - name: Commit and push correction to orgin_main
         id: commit_push
         if: steps.patch.outputs.patch_status == 'APPLIED'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -n "$(git status --porcelain content/ public/prosody-audits.json)" ]; then
-            git add content/ public/prosody-audits.json
+          if [ -n "$(git status --porcelain content/ public/prosody-audits.json public/grammar-audits.json)" ]; then
+            git add content/ public/prosody-audits.json public/grammar-audits.json
             git commit -m "fix(shodhan): apply verified verse correction (#${{ github.event.issue.number }})"
             git push origin HEAD:orgin_main
             echo "changed=true" >> "$GITHUB_OUTPUT"

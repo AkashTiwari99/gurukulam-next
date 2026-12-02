@@ -10,6 +10,14 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
+interface IosWindow extends Window {
+  readonly MSStream?: unknown;
+}
+
+interface StandaloneNavigator extends Navigator {
+  readonly standalone?: boolean;
+}
+
 let deferredPrompt: BeforeInstallPromptEvent | null = null;
 const listeners: Array<() => void> = [];
 
@@ -30,14 +38,16 @@ export function promptPwaInstall(): Promise<boolean> {
 export function isIosDevice(): boolean {
   if (typeof window === 'undefined') return false;
   const userAgent = window.navigator.userAgent.toLowerCase();
-  return /iphone|ipad|ipod/.test(userAgent) && !(window as any).MSStream;
+  const win: IosWindow = window;
+  return /iphone|ipad|ipod/.test(userAgent) && win.MSStream === undefined;
 }
 
 export function isStandalone(): boolean {
   if (typeof window === 'undefined') return false;
+  const nav: StandaloneNavigator = window.navigator;
   return (
     window.matchMedia('(display-mode: standalone)').matches ||
-    (window.navigator as any).standalone === true
+    nav.standalone === true
   );
 }
 

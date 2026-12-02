@@ -4,7 +4,8 @@
  * Uses Network-First for HTML/RSC navigations so new deployments never serve stale chunks.
  */
 
-const CACHE_NAME = 'gurukulam-pwa-v2';
+const CACHE_NAME = 'gurukulam-pwa-v3';
+const AUDIT_BUNDLE_RE = /\/prosody-audits\.json$|\/grammar-audits\.json$/;
 const CORE_ASSETS = [
   './',
   './manifest.webmanifest',
@@ -47,14 +48,15 @@ self.addEventListener('fetch', (event) => {
   // Skip cross-origin requests (e.g. Google Fonts)
   if (url.origin !== self.location.origin) return;
 
+  const isAuditBundle = AUDIT_BUNDLE_RE.test(url.pathname);
   const isNavigation =
     event.request.mode === 'navigate' ||
     url.pathname.endsWith('.html') ||
     url.pathname.endsWith('.txt') ||
     url.pathname.endsWith('/');
 
-  if (isNavigation) {
-    // Network-First for pages/RSC payloads so users always get fresh builds & chunk hashes
+  if (isNavigation || isAuditBundle) {
+    // Network-First for pages/RSC payloads & Shodhan audit JSON bundles so updates never serve stale data
     event.respondWith(
       fetch(event.request)
         .then((networkResponse) => {
@@ -65,7 +67,9 @@ self.addEventListener('fetch', (event) => {
           return networkResponse;
         })
         .catch(() =>
-          caches.match(event.request).then((cached) => cached || caches.match('./'))
+          caches
+            .match(event.request)
+            .then((cached) => cached || (isNavigation ? caches.match('./') : Response.error()))
         )
     );
     return;

@@ -57,6 +57,7 @@ export interface ShodhanIssuePayload {
   originalText?: string;
   domain?: CorpusDomain;
   reason?: string;
+  vyakaranaRuleIds?: readonly string[];
 }
 
 /** Strict allowlist for `content/<relativePath>` writes (blocks any traversal or unexpected target). */
