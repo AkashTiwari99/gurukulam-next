@@ -10,8 +10,16 @@ import {
   Search,
   AlertTriangle,
   Info,
+  RefreshCw,
+  SpellCheck,
 } from 'lucide-react';
 import { shastraProsodyEngine, type ShastraEngineReport } from '@/lib/prosody/ShastraDrivenProsodyEngine';
+import {
+  fetchPendingShodhanIssues,
+  getLocallySubmittedIds,
+  markLocallySubmitted,
+  type PendingIssueInfo,
+} from '@/lib/prosody/pendingIssuesClient';
 import type {
   AuditSeverity,
   ShodhanIssuePayload,
@@ -77,6 +85,8 @@ function buildGithubIssueUrl(
     schemaKind: verse.schemaKind,
     textField: verse.textField,
     proposedText,
+    originalText: verse.rawText,
+    domain: verse.domain,
     ...(reason.trim() ? { reason: reason.trim() } : {}),
   };
 
@@ -122,58 +132,96 @@ export function ScholarCorrectionBoard() {
   const [currentPage, setCurrentPage] = React.useState<number>(1);
 
   const [activeVerseId, setActiveVerseId] = React.useState<string | null>(null);
+  const [deepLinkedVerseId, setDeepLinkedVerseId] = React.useState<string | null>(null);
   const [draftText, setDraftText] = React.useState<string>('');
   const [reasonText, setReasonText] = React.useState<string>('');
   const [missingDeepLinkId, setMissingDeepLinkId] = React.useState<string | null>(null);
+  const [pendingIssuesMap, setPendingIssuesMap] = React.useState<
+    ReadonlyMap<string, PendingIssueInfo>
+  >(() => new Map());
+  const [locallySubmittedIds, setLocallySubmittedIds] = React.useState<ReadonlySet<string>>(
+    () => new Set()
+  );
+  const [hidePendingVerses, setHidePendingVerses] = React.useState<boolean>(true);
+  const [isRefreshingPending, setIsRefreshingPending] = React.useState<boolean>(false);
+  const [manualReport, setManualReport] = React.useState<{
+    verseId: string;
+    text: string;
+    report: ShastraEngineReport;
+    checkCount: number;
+  } | null>(null);
 
   const editorRef = React.useRef<HTMLDivElement>(null);
+  const diagnosticRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     let cancelled = false;
     const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
     const auditUrl = `${basePath}/prosody-audits.json`;
 
-    fetch(auditUrl)
-      .then(async (res) => {
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        return (await res.json()) as StaticAuditBundle;
-      })
-      .then((data) => {
-        if (cancelled) return;
-        setBundle(data);
-        setIsLoading(false);
+    setLocallySubmittedIds(getLocallySubmittedIds());
 
-        const requestedId = new URLSearchParams(window.location.search).get('verseId');
-        if (requestedId) {
-          const foundIndex = data.flaggedVerses.findIndex(
-            (item) => item.verseId === requestedId
-          );
-          if (foundIndex >= 0) {
-            const match = data.flaggedVerses[foundIndex];
-            setActiveVerseId(match.verseId);
-            setDraftText(match.rawText);
-            setReasonText('');
-            setCurrentPage(Math.floor(foundIndex / ITEMS_PER_PAGE) + 1);
-            setMissingDeepLinkId(null);
-            window.requestAnimationFrame(() => {
-              editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            });
-          } else {
-            setMissingDeepLinkId(requestedId);
-          }
-        }
-      })
-      .catch(() => {
-        if (cancelled) return;
+    const auditPromise = fetch(auditUrl).then(async (res) => {
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      return (await res.json()) as StaticAuditBundle;
+    });
+
+    const pendingPromise = fetchPendingShodhanIssues();
+
+    void Promise.allSettled([auditPromise, pendingPromise]).then(([auditResult, pendingResult]) => {
+      if (cancelled) return;
+
+      if (pendingResult.status === 'fulfilled') {
+        setPendingIssuesMap(pendingResult.value);
+      }
+
+      if (auditResult.status === 'rejected') {
         setLoadError('श्लोक-परीक्षण सूची लोड करने में कठिनाई हुई। कृपया पृष्ठ पुनः लोड करें।');
         setIsLoading(false);
-      });
+        return;
+      }
+
+      const data = auditResult.value;
+      setBundle(data);
+      setIsLoading(false);
+
+      const requestedId = new URLSearchParams(window.location.search).get('verseId');
+      if (requestedId) {
+        const foundIndex = data.flaggedVerses.findIndex((item) => item.verseId === requestedId);
+        if (foundIndex >= 0) {
+          const match = data.flaggedVerses[foundIndex];
+          setDeepLinkedVerseId(match.verseId);
+          setActiveVerseId(match.verseId);
+          setDraftText(match.rawText);
+          setReasonText('');
+          setCurrentPage(1);
+          setMissingDeepLinkId(null);
+          window.requestAnimationFrame(() => {
+            editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          });
+        } else {
+          setMissingDeepLinkId(requestedId);
+        }
+      }
+    });
 
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  const handleRefreshPendingIssues = React.useCallback(() => {
+    setIsRefreshingPending(true);
+    setLocallySubmittedIds(getLocallySubmittedIds());
+    void fetchPendingShodhanIssues({ forceRefresh: true })
+      .then((map) => {
+        setPendingIssuesMap(map);
+      })
+      .finally(() => {
+        setIsRefreshingPending(false);
+      });
   }, []);
 
   const datasetBuckets = React.useMemo(() => {
@@ -186,11 +234,27 @@ export function ScholarCorrectionBoard() {
     return Array.from(counts.entries()).sort(([a], [b]) => a.localeCompare(b));
   }, [bundle]);
 
+  const underReviewCount = React.useMemo(() => {
+    if (!bundle) return 0;
+    let count = 0;
+    for (const item of bundle.flaggedVerses) {
+      if (pendingIssuesMap.has(item.verseId) || locallySubmittedIds.has(item.verseId)) {
+        count++;
+      }
+    }
+    return count;
+  }, [bundle, pendingIssuesMap, locallySubmittedIds]);
+
   const filteredVerses = React.useMemo(() => {
     if (!bundle) return [];
     const q = searchQuery.trim().toLowerCase();
 
     return bundle.flaggedVerses.filter((item) => {
+      const isUnderReview =
+        pendingIssuesMap.has(item.verseId) || locallySubmittedIds.has(item.verseId);
+      if (hidePendingVerses && isUnderReview && item.verseId !== deepLinkedVerseId) {
+        return false;
+      }
       if (severityFilter !== 'ALL' && item.severity !== severityFilter) {
         return false;
       }
@@ -205,7 +269,16 @@ export function ScholarCorrectionBoard() {
         item.explanation.toLowerCase().includes(q)
       );
     });
-  }, [bundle, severityFilter, datasetFilter, searchQuery]);
+  }, [
+    bundle,
+    severityFilter,
+    datasetFilter,
+    searchQuery,
+    hidePendingVerses,
+    pendingIssuesMap,
+    locallySubmittedIds,
+    deepLinkedVerseId,
+  ]);
 
   const totalPages = Math.max(1, Math.ceil(filteredVerses.length / ITEMS_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
@@ -222,8 +295,27 @@ export function ScholarCorrectionBoard() {
 
   const liveReport = React.useMemo<ShastraEngineReport | null>(() => {
     if (!activeVerse) return null;
+    if (
+      manualReport &&
+      manualReport.verseId === activeVerse.verseId &&
+      manualReport.text === draftText
+    ) {
+      return manualReport.report;
+    }
     return shastraProsodyEngine.analyze(draftText, { domain: activeVerse.domain });
-  }, [activeVerse, draftText]);
+  }, [activeVerse, draftText, manualReport]);
+
+  const handleManualReverify = () => {
+    if (!activeVerse) return;
+    const report = shastraProsodyEngine.analyze(draftText, { domain: activeVerse.domain });
+    setManualReport((prev) => ({
+      verseId: activeVerse.verseId,
+      text: draftText,
+      report,
+      checkCount: prev && prev.verseId === activeVerse.verseId ? prev.checkCount + 1 : 1,
+    }));
+    diagnosticRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
 
   const handleSelectVerse = (item: StaticAuditItem) => {
     if (activeVerseId === item.verseId) {
@@ -233,6 +325,7 @@ export function ScholarCorrectionBoard() {
     setActiveVerseId(item.verseId);
     setDraftText(item.rawText);
     setReasonText('');
+    setManualReport(null);
     setMissingDeepLinkId(null);
   };
 
@@ -252,6 +345,34 @@ export function ScholarCorrectionBoard() {
   };
 
   const renderInlineEditor = (item: StaticAuditItem) => {
+    const pendingInfo = pendingIssuesMap.get(item.verseId);
+    const isLocallySubmitted = locallySubmittedIds.has(item.verseId);
+    if (pendingInfo || isLocallySubmitted) {
+      return (
+        <div
+          ref={activeVerseId === item.verseId ? editorRef : undefined}
+          className="mt-4 pt-4 border-t border-border-subtle"
+        >
+          <div className="rounded-xl border border-border-strong bg-subtle px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm text-textPrimary">
+            <span>
+              इस श्लोक के लिए सुधार प्रस्ताव पहले से ही समीक्षाधीन है; पुनरावृत्ति से बचने हेतु नया प्रस्ताव आवश्यक नहीं है।
+            </span>
+            {pendingInfo && (
+              <a
+                href={pendingInfo.htmlUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-medium text-accent hover:bg-accent-soft transition-colors shrink-0"
+              >
+                <span>समीक्षाधीन (#{pendingInfo.issueNumber})</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            )}
+          </div>
+        </div>
+      );
+    }
+
     if (!liveReport) return null;
     const isModified = draftText.trim() !== item.rawText.trim();
     const canSubmit = liveReport.isValid && isModified && draftText.trim().length > 0;
@@ -295,6 +416,7 @@ export function ScholarCorrectionBoard() {
 
         {/* Live Shastra Prosody Verification Status */}
         <div
+          ref={activeVerseId === item.verseId ? diagnosticRef : undefined}
           aria-live="polite"
           className={`rounded-xl border p-4 space-y-3 ${
             liveReport.isValid
@@ -320,6 +442,11 @@ export function ScholarCorrectionBoard() {
               </span>
             </div>
             <span className="text-xs text-textMuted tabular-nums">
+              {manualReport &&
+              manualReport.verseId === item.verseId &&
+              manualReport.text === draftText
+                ? `पुनः परीक्षित (#${manualReport.checkCount}) • `
+                : ''}
               कुल पाद: {liveReport.padas.length}
             </span>
           </div>
@@ -408,25 +535,41 @@ export function ScholarCorrectionBoard() {
                 : 'समीक्षा के उपरान्त स्वीकृत संशोधन स्वतः ग्रन्थ-संग्रह में सम्मिलित हो जाएगा।'}
           </p>
 
-          {canSubmit ? (
-            <a
-              href={issueUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-medium text-on-accent hover:bg-accent-hover transition-colors"
-            >
-              <span>सुधार प्रस्ताव भेजें (समीक्षा हेतु)</span>
-              <ExternalLink className="w-4 h-4" />
-            </a>
-          ) : (
+          <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
-              disabled
-              className="inline-flex items-center gap-2 rounded-xl bg-subtle px-5 py-2.5 text-sm font-medium text-textMuted border border-border-subtle cursor-not-allowed"
+              onClick={handleManualReverify}
+              disabled={draftText.trim().length === 0}
+              className="inline-flex items-center gap-2 rounded-xl border border-border-strong bg-canvas px-4 py-2.5 text-sm font-medium text-textPrimary hover:bg-subtle disabled:opacity-40 transition-colors"
             >
-              <span>सुधार प्रस्ताव भेजें (समीक्षा हेतु)</span>
+              <SpellCheck className="w-4 h-4 text-accent" />
+              <span>पुनः छन्द-परीक्षण करें</span>
             </button>
-          )}
+
+            {canSubmit ? (
+              <a
+                href={issueUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => {
+                  markLocallySubmitted(item.verseId);
+                  setLocallySubmittedIds(getLocallySubmittedIds());
+                }}
+                className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-medium text-on-accent hover:bg-accent-hover transition-colors"
+              >
+                <span>सुधार प्रस्ताव भेजें (समीक्षा हेतु)</span>
+                <ExternalLink className="w-4 h-4" />
+              </a>
+            ) : (
+              <button
+                type="button"
+                disabled
+                className="inline-flex items-center gap-2 rounded-xl bg-subtle px-5 py-2.5 text-sm font-medium text-textMuted border border-border-subtle cursor-not-allowed"
+              >
+                <span>सुधार प्रस्ताव भेजें (समीक्षा हेतु)</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
     );
@@ -482,7 +625,8 @@ export function ScholarCorrectionBoard() {
           </div>
           <div className="text-xs text-textSecondary tabular-nums">
             छन्द-दोष: {bundle.summary.errorCount.toLocaleString('en-IN')} • यति-सूचना:{' '}
-            {bundle.summary.yatiWarningCount.toLocaleString('en-IN')}
+            {bundle.summary.yatiWarningCount.toLocaleString('en-IN')} • समीक्षाधीन:{' '}
+            {underReviewCount.toLocaleString('en-IN')}
           </div>
         </div>
       </section>
@@ -563,19 +707,47 @@ export function ScholarCorrectionBoard() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border-subtle text-xs text-textMuted tabular-nums">
-          <span>
-            प्रदर्शित श्लोक: {filteredVerses.length} में से{' '}
-            {filteredVerses.length === 0
-              ? '0'
-              : `${(safePage - 1) * ITEMS_PER_PAGE + 1}–${Math.min(
-                  safePage * ITEMS_PER_PAGE,
-                  filteredVerses.length
-                )}`}
-          </span>
-          <span>
-            पृष्ठ {safePage} / {totalPages}
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border-subtle text-xs text-textMuted tabular-nums">
+          <div className="flex flex-wrap items-center gap-4">
+            <span>
+              प्रदर्शित श्लोक: {filteredVerses.length} में से{' '}
+              {filteredVerses.length === 0
+                ? '0'
+                : `${(safePage - 1) * ITEMS_PER_PAGE + 1}–${Math.min(
+                    safePage * ITEMS_PER_PAGE,
+                    filteredVerses.length
+                  )}`}
+            </span>
+
+            <label className="inline-flex items-center gap-2 text-xs text-textSecondary cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={hidePendingVerses}
+                onChange={(e) => {
+                  setHidePendingVerses(e.target.checked);
+                  setCurrentPage(1);
+                }}
+                className="h-4 w-4 rounded border-border-strong text-accent focus:ring-accent/40"
+              />
+              <span>समीक्षाधीन श्लोक छिपाएँ ({underReviewCount})</span>
+            </label>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handleRefreshPendingIssues}
+              disabled={isRefreshingPending}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 text-xs font-medium text-textPrimary hover:border-border-strong disabled:opacity-50 transition-colors"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingPending ? 'animate-spin' : ''}`} />
+              <span>स्थिति ताज़ा करें</span>
+            </button>
+
+            <span>
+              पृष्ठ {safePage} / {totalPages}
+            </span>
+          </div>
         </div>
       </section>
 
@@ -589,6 +761,9 @@ export function ScholarCorrectionBoard() {
           {pagedVerses.map((item) => {
             const badge = getSeverityBadge(item.severity);
             const isOpen = activeVerseId === item.verseId;
+            const pendingInfo = pendingIssuesMap.get(item.verseId);
+            const isLocallySubmitted = locallySubmittedIds.has(item.verseId);
+            const isUnderReview = Boolean(pendingInfo) || isLocallySubmitted;
 
             return (
               <article
@@ -612,22 +787,43 @@ export function ScholarCorrectionBoard() {
                       <span className="inline-flex items-center rounded-lg border border-border-subtle bg-subtle px-2 py-0.5 text-[11px] text-textSecondary">
                         {item.meterName}
                       </span>
+                      {pendingInfo ? (
+                        <a
+                          href={pendingInfo.htmlUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-accent/30 bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent hover:bg-accent hover:text-on-accent transition-colors"
+                        >
+                          <span>समीक्षाधीन (#{pendingInfo.issueNumber})</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      ) : isLocallySubmitted ? (
+                        <span className="inline-flex items-center rounded-lg border border-accent/30 bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent">
+                          समीक्षाधीन (प्रस्तावित)
+                        </span>
+                      ) : null}
                     </div>
                     <p className="text-xs text-textSecondary">{item.explanation}</p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleSelectVerse(item)}
-                    aria-expanded={isOpen}
-                    className={`rounded-xl px-4 py-2 text-xs font-medium border transition-colors shrink-0 ${
-                      isOpen
-                        ? 'bg-subtle text-textPrimary border-border-strong'
-                        : 'bg-accent text-on-accent border-accent hover:bg-accent-hover'
-                    }`}
-                  >
-                    {isOpen ? 'समीक्षा बन्द करें' : 'त्रुटि सुधारें'}
-                  </button>
+                  {isUnderReview ? (
+                    <span className="rounded-xl border border-border-subtle bg-subtle px-3.5 py-2 text-xs font-medium text-textSecondary shrink-0">
+                      प्रस्ताव समीक्षाधीन
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleSelectVerse(item)}
+                      aria-expanded={isOpen}
+                      className={`rounded-xl px-4 py-2 text-xs font-medium border transition-colors shrink-0 ${
+                        isOpen
+                          ? 'bg-subtle text-textPrimary border-border-strong'
+                          : 'bg-accent text-on-accent border-accent hover:bg-accent-hover'
+                      }`}
+                    >
+                      {isOpen ? 'समीक्षा बन्द करें' : 'त्रुटि सुधारें'}
+                    </button>
+                  )}
                 </div>
 
                 <div className="pt-4 shloka-container">

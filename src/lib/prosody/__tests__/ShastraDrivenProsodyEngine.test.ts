@@ -264,4 +264,116 @@ describe('ShastraDrivenProsodyEngine v6.1', () => {
     expect(detectorArya.meterType).toBe('matra');
     expect(detectorArya.isValid).toBe(true);
   });
+
+  it('ARSHA_HYPERMETRIC_ODD_PADA: validates 9-syllable initial L-L odd pada in ARSHA (Ramayana 3.11.72) while enforcing strict CLASSICAL & negative guards', () => {
+    const RAM_3_11_72 =
+      'अभिवादये त्वां भगवन् सुखमस्म्युषितो निशाम् ।\n' +
+      'आमन्त्रये त्वां गच्छामि गुरुं ते द्रष्टुमग्रजम् ॥ 3.11.72 ॥';
+
+    // 1. Positive (ARSHA): Engine + chandasDetector
+    const arsha = shastraProsodyEngine.analyze(RAM_3_11_72, { domain: 'ARSHA' });
+    expect(arsha.isValid).toBe(true);
+    expect(arsha.severity).toBe('SHASTRA_LICENSE_APPLIED');
+    expect(arsha.padas.map((p) => p.syllables.length)).toEqual([9, 8, 8, 8]);
+    expect(
+      arsha.firedShastraRules.some(
+        (r) =>
+          r.ruleId === 'ARSHA_HYPERMETRIC_ODD_PADA' &&
+          r.outcome === 'SHASTRA_LICENSE_APPLIED' &&
+          r.padaIndex === 0
+      )
+    ).toBe(true);
+
+    const detectorArsha = detectChandas(RAM_3_11_72, { domain: 'ARSHA' });
+    expect(detectorArsha.isValid).toBe(true);
+    expect(detectorArsha.isArshaVariant).toBe(true);
+    expect(detectorArsha.syllablesPerPada).toEqual([9, 8, 8, 8]);
+    expect(detectorArsha.diagnostics.filter((d) => d.severity === 'error')).toHaveLength(0);
+    expect(
+      detectorArsha.firedShastraRules?.some(
+        (r) =>
+          r.ruleId === 'ARSHA_HYPERMETRIC_ODD_PADA' &&
+          r.outcome === 'SHASTRA_LICENSE_APPLIED'
+      )
+    ).toBe(true);
+
+    // 2. Domain Guard (CLASSICAL): same verse MUST fail
+    const classical = shastraProsodyEngine.analyze(RAM_3_11_72, { domain: 'CLASSICAL' });
+    expect(classical.isValid).toBe(false);
+    expect(classical.severity).toBe('ERROR');
+
+    const detectorClassical = detectChandas(RAM_3_11_72, { domain: 'CLASSICAL' });
+    expect(detectorClassical.isValid).toBe(false);
+    expect(detectorClassical.diagnostics.some((d) => d.severity === 'error')).toBe(true);
+
+    // 3. Negative Guard (ARSHA): 9-syllable odd pada NOT starting with L-L ('स' before 'र्व' = G-L) MUST fail
+    const nonLLOddNine =
+      'सर्ववादये त्वां भगवन् सुखमस्म्युषितो निशाम् ।\n' +
+      'आमन्त्रये त्वां गच्छामि गुरुं ते द्रष्टुमग्रजम् ॥';
+    const badStartEngine = shastraProsodyEngine.analyze(nonLLOddNine, { domain: 'ARSHA' });
+    expect(badStartEngine.isValid).toBe(false);
+    expect(badStartEngine.severity).toBe('ERROR');
+    expect(detectChandas(nonLLOddNine, { domain: 'ARSHA' }).isValid).toBe(false);
+
+    // 4. Negative Guard (ARSHA): 9-syllable even pada (Pada 2) MUST fail
+    const nineSylEvenPada =
+      'तपःस्वाध्यायनिरतं अभिवादये भगवन् ।\n' +
+      'नारदं परिपप्रच्छ वाल्मीकिर्मुनिपुङ्गवम् ॥';
+    const badEvenEngine = shastraProsodyEngine.analyze(nineSylEvenPada, { domain: 'ARSHA' });
+    expect(badEvenEngine.isValid).toBe(false);
+    expect(badEvenEngine.severity).toBe('ERROR');
+    expect(detectChandas(nineSylEvenPada, { domain: 'ARSHA' }).isValid).toBe(false);
+
+    // 5. Negative Guards: Ramayana 3.14.1 ([8, 6, 8, 8]) & 3.14.3 (bad even cadence) MUST remain ERROR
+    const RAM_3_14_1 =
+      'पंचवटीं गच्चन्नन्तरा रघुनन्दनः ।\n' +
+      'आससाद महाकायं गृध्रं भीम पराक्रमम् ॥ 3.14.1 ॥';
+    const res3141 = shastraProsodyEngine.analyze(RAM_3_14_1, { domain: 'ARSHA' });
+    expect(res3141.isValid).toBe(false);
+    expect(res3141.severity).toBe('ERROR');
+
+    const RAM_3_14_3 =
+      'स तौ मधुरया वाचा सौम्यया प्रीणयन्निव ।\n' +
+      'उवाच वत्स मां विद्धि वयस्यं पितुर् आत्मनः ॥ 3.14.3 ॥';
+    const res3143 = shastraProsodyEngine.analyze(RAM_3_14_3, { domain: 'ARSHA' });
+    expect(res3143.isValid).toBe(false);
+    expect(res3143.severity).toBe('ERROR');
+
+    // 6. Anti-cheat word-boundary guard: 8+9 line (word break at 8, NOT 9 -> even pada has 9 syls) MUST stay ERROR
+    const RAM_3_14_20 =
+      'चक्रवाकां च भद्रं ते विजज्ञे सा अपि भामिनी ।\n' +
+      'शुकी नतां विजज्ञे तु नताया विनता सुता ॥ 3.14.20 ॥';
+    const res31420 = shastraProsodyEngine.analyze(RAM_3_14_20, { domain: 'ARSHA' });
+    expect(res31420.isValid).toBe(false);
+    expect(res31420.severity).toBe('ERROR');
+    expect(res31420.padas.map((p) => p.syllables.length)).toEqual([8, 9, 8, 8]);
+    expect(detectChandas(RAM_3_14_20, { domain: 'ARSHA' }).isValid).toBe(false);
+
+    // 7. Polysyllabic word guard: prepended 1-syllable word ('स रघुनन्दनः...' / 'च तपःस्वाध्यायनिरतं...') MUST be ERROR
+    const prependedMonosyllable =
+      'च तपःस्वाध्यायनिरतं तपस्वी वाग्विदां वरम् ।\n' +
+      'नारदं परिपप्रच्छ वाल्मीकिर्मुनिपुङ्गवम् ॥';
+    const monoRes = shastraProsodyEngine.analyze(prependedMonosyllable, { domain: 'ARSHA' });
+    expect(monoRes.isValid).toBe(false);
+    expect(monoRes.severity).toBe('ERROR');
+    expect(detectChandas(prependedMonosyllable, { domain: 'ARSHA' }).isValid).toBe(false);
+
+    // Also 2-syllable opening word ('इह आश्रम...') MUST be rejected (requires >= 3 syllables in opening word)
+    const twoSyllableWord =
+      'अयं देशः समः श्रीमान् पुष्पितैर् तरुभिर् वृतः ।\n' +
+      'इह आश्रम पदं सौम्य यथावत् कर्तुमर्हसि ॥ 3.15.10 ॥';
+    const twoWordRes = shastraProsodyEngine.analyze(twoSyllableWord, { domain: 'ARSHA' });
+    expect(twoWordRes.isValid).toBe(false);
+    expect(twoWordRes.severity).toBe('ERROR');
+
+    // 8. Shifted Gana 2-4 guard: indices 2,3,4 === L-G-L (Ja-gana) MUST be ERROR
+    // 'अभिमनासि सा' -> अ(0:L) भि(1:L) म(2:L) ना(3:G) सि(4:L before single स) सा(5:G) भ(6:L) ग(7:L) वन्(8:G)
+    const shiftedJaGana =
+      'अभिमनासि सा भगवन् सुखमस्म्युषितो निशाम् ।\n' +
+      'आमन्त्रये त्वां गच्छामि गुरुं ते द्रष्टुमग्रजम् ॥';
+    const jaRes = shastraProsodyEngine.analyze(shiftedJaGana, { domain: 'ARSHA' });
+    expect(jaRes.isValid).toBe(false);
+    expect(jaRes.severity).toBe('ERROR');
+    expect(detectChandas(shiftedJaGana, { domain: 'ARSHA' }).isValid).toBe(false);
+  });
 });

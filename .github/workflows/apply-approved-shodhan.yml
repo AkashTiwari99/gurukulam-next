@@ -10,6 +10,10 @@ permissions:
   pages: write
   id-token: write
 
+concurrency:
+  group: apply-shodhan-orgin_main
+  cancel-in-progress: false
+
 jobs:
   apply-correction:
     if: >-
@@ -18,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       changed: ${{ steps.commit_push.outputs.changed }}
+      patch_status: ${{ steps.patch.outputs.patch_status }}
+      verse_id: ${{ steps.patch.outputs.verse_id }}
     steps:
       - name: Checkout orgin_main
         uses: actions/checkout@v4
@@ -35,7 +41,7 @@ jobs:
         run: npm ci
 
       - name: Apply & verify shloka correction
-        id: apply
+        id: patch
         env:
           ISSUE_BODY: ${{ github.event.issue.body }}
         run: |
@@ -43,10 +49,12 @@ jobs:
           npx tsx scripts/applyIssueCorrection.ts 2>&1 | tee /tmp/shodhan_apply.log
 
       - name: Regenerate prosody static audit bundle
+        if: steps.patch.outputs.patch_status == 'APPLIED'
         run: npm run audit:prosody
 
       - name: Commit and push correction to orgin_main
         id: commit_push
+        if: steps.patch.outputs.patch_status == 'APPLIED'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -61,7 +69,7 @@ jobs:
           fi
 
       - name: Comment commit and close issue
-        if: success()
+        if: steps.patch.outputs.patch_status == 'APPLIED'
         uses: actions/github-script@v7
         with:
           script: |
@@ -70,7 +78,7 @@ jobs:
             const commitUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/commit/${sha}`;
             const body = changed
               ? `संशोधन सत्यापित होकर \`orgin_main\` शाखा में सम्मिलित कर दिया गया है।\n\nCommit: ${commitUrl}`
-              : 'प्रस्तावित पाठ पहले से ही संचिका में उपस्थित है; किसी अतिरिक्त परिवर्तन की आवश्यकता नहीं रही।';
+              : 'संशोधन सत्यापित हुआ, किन्तु संचिका में कोई अतिरिक्त अन्तर नहीं पाया गया।';
             await github.rest.issues.createComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -84,6 +92,133 @@ jobs:
               state: 'closed',
               state_reason: 'completed',
             });
+
+      - name: Auto-close duplicate open issues
+        if: steps.patch.outputs.patch_status == 'APPLIED'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const targetVerseId = '${{ steps.patch.outputs.verse_id }}';
+            if (!targetVerseId) return;
+
+            const sha = '${{ steps.commit_push.outputs.sha }}';
+            const commitUrl = sha
+              ? `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/commit/${sha}`
+              : '';
+            const payloadRe =
+              /<!--\s*SHODHAN_PAYLOAD_START\s*-->\s*(?:```json\s*)?([\s\S]*?)(?:\s*```)?\s*<!--\s*SHODHAN_PAYLOAD_END\s*-->/;
+            const titleRe = /\[पाठ-शोधन\]\s*([A-Za-z0-9_.-]+)/;
+
+            function extractVerseIdFromIssue(body, title) {
+              if (typeof body === 'string') {
+                const m = payloadRe.exec(body);
+                if (m && m[1]) {
+                  try {
+                    const parsed = JSON.parse(m[1].trim());
+                    if (parsed && typeof parsed.verseId === 'string' && parsed.verseId.trim()) {
+                      return parsed.verseId.trim();
+                    }
+                  } catch (_) {}
+                }
+              }
+              if (typeof title === 'string') {
+                const tm = titleRe.exec(title);
+                if (tm && tm[1]) {
+                  return tm[1].trim();
+                }
+              }
+              return null;
+            }
+
+            const openIssues = await github.paginate(github.rest.issues.listForRepo, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              labels: 'shodhan',
+              state: 'open',
+              per_page: 100,
+            });
+
+            for (const issue of openIssues) {
+              if (issue.pull_request) continue;
+              if (issue.number === context.issue.number) continue;
+
+              const issueVerseId = extractVerseIdFromIssue(issue.body, issue.title);
+              if (issueVerseId !== targetVerseId) continue;
+
+              const commitLine = commitUrl ? `\n\nCommit: ${commitUrl}` : '';
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                body: `योगदान हेतु धन्यवाद! श्लोक \`${targetVerseId}\` का पाठ-संशोधन पहले ही अनुमोदित प्रस्ताव #${context.issue.number} के माध्यम से \`orgin_main\` में सम्मिलित किया जा चुका है। अतः यह अनुलिपि (duplicate) प्रस्ताव स्वतः बन्द किया जा रहा है।${commitLine}`,
+              });
+
+              try {
+                await github.rest.issues.addLabels({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: issue.number,
+                  labels: ['duplicate'],
+                });
+              } catch (_) {}
+
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                state: 'closed',
+                state_reason: 'not_planned',
+              });
+            }
+
+      - name: Handle already applied duplicate
+        if: steps.patch.outputs.patch_status == 'ALREADY_APPLIED'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const verseId = '${{ steps.patch.outputs.verse_id }}';
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: `श्लोक \`${verseId}\` के लिए यह प्रस्तावित संशोधन पहले से ही \`orgin_main\` शाखा में उपस्थित है। अतः कोई परिवर्तन नहीं किया गया और यह अनुलिपि (duplicate) प्रस्ताव स्वतः बन्द किया जा रहा है।`,
+            });
+            try {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                labels: ['duplicate'],
+              });
+            } catch (_) {}
+            await github.rest.issues.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              state: 'closed',
+              state_reason: 'not_planned',
+            });
+
+      - name: Handle stale conflict without overwriting
+        if: steps.patch.outputs.patch_status == 'STALE_CONFLICT'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const verseId = '${{ steps.patch.outputs.verse_id }}';
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: `सावधानी (Stale Conflict): \`orgin_main\` शाखा पर श्लोक \`${verseId}\` पहले ही किसी अन्य संशोधन द्वारा अद्यतन/शुद्ध किया जा चुका है। पूर्व स्वीकृत पाठ सुरक्षित रखने हेतु इस प्रस्ताव को स्वतः लागू नहीं किया गया है।\n\nकृपया प्रबन्धक वर्तमान पाठ से इसकी प्रत्यक्ष तुलना (manual comparison) कर के निर्णय लें। \`approved\` लेबल स्वतः हटाया जा रहा है।`,
+            });
+            try {
+              await github.rest.issues.removeLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                name: 'approved',
+              });
+            } catch (_) {}
 
       - name: Report failure on issue
         if: failure()
@@ -107,13 +242,12 @@ jobs:
 
   deploy-pages:
     needs: apply-correction
-    if: needs.apply-correction.outputs.changed == 'true'
+    if: >-
+      needs.apply-correction.outputs.patch_status == 'APPLIED' &&
+      needs.apply-correction.outputs.changed == 'true'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    concurrency:
-      group: 'pages'
-      cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
       - name: Checkout orgin_main

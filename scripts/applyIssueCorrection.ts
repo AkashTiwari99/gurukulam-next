@@ -2,7 +2,8 @@
  * scripts/applyIssueCorrection.ts
  *
  * Parses a structured scholar correction payload from a GitHub Issue body (`process.env.ISSUE_BODY`),
- * enforces strict content path allowlisting (blocking any path traversal), re-validates
+ * enforces strict content path allowlisting (blocking any path traversal), protects against
+ * duplicate approvals (`ALREADY_APPLIED`) and stale overwrites (`STALE_CONFLICT`), re-validates
  * `proposedText` with `ShastraDrivenProsodyEngine`, and patches ONLY the targeted verse field
  * inside `content/<relativePath>` while preserving original JSON indentation & UTF-8 Devanagari.
  */
@@ -15,29 +16,37 @@ import {
 } from '../src/lib/prosody/ShastraDrivenProsodyEngine';
 import {
   ALLOWED_CONTENT_RELATIVE_PATH_RE,
+  extractVerseIdFromIssue,
+  SHODHAN_PAYLOAD_BLOCK_RE,
   type CorpusDomain,
   type DatasetSchemaKind,
   type ShodhanIssuePayload,
 } from '../src/lib/prosody/shodhanTypes';
 
+export { extractVerseIdFromIssue };
+
+export type ApplyCorrectionStatus = 'APPLIED' | 'ALREADY_APPLIED' | 'STALE_CONFLICT';
+
 export interface ApplyCorrectionResult {
+  status: ApplyCorrectionStatus;
   relativePath: string;
   verseId: string;
   textField: 'text' | 'sanskrit';
   meterName: string;
+  detectedMeter?: string;
+  currentText?: string;
   validationReport: ShastraEngineReport;
 }
-
-const PAYLOAD_BLOCK_RE =
-  /<!--\s*SHODHAN_PAYLOAD_START\s*-->\s*(?:```json\s*)?([\s\S]*?)(?:\s*```)?\s*<!--\s*SHODHAN_PAYLOAD_END\s*-->/;
 
 export function parseShodhanIssueBody(issueBody: string): ShodhanIssuePayload {
   if (!issueBody || typeof issueBody !== 'string') {
     throw new Error('Missing or empty ISSUE_BODY.');
   }
-  const match = PAYLOAD_BLOCK_RE.exec(issueBody);
+  const match = SHODHAN_PAYLOAD_BLOCK_RE.exec(issueBody);
   if (!match || !match[1]) {
-    throw new Error('Could not find <!-- SHODHAN_PAYLOAD_START --> ... <!-- SHODHAN_PAYLOAD_END --> block in ISSUE_BODY.');
+    throw new Error(
+      'Could not find <!-- SHODHAN_PAYLOAD_START --> ... <!-- SHODHAN_PAYLOAD_END --> block in ISSUE_BODY.'
+    );
   }
 
   let parsed: unknown;
@@ -58,6 +67,8 @@ export function parseShodhanIssueBody(issueBody: string): ShodhanIssuePayload {
   const relativePath = obj.relativePath;
   const textField = obj.textField;
   const proposedText = obj.proposedText;
+  const originalText = obj.originalText;
+  const domain = obj.domain;
   const schemaKind = obj.schemaKind;
   const reason = obj.reason;
 
@@ -81,11 +92,20 @@ export function parseShodhanIssueBody(issueBody: string): ShodhanIssuePayload {
       ? schemaKind
       : undefined;
 
+  const validatedDomain: CorpusDomain | undefined =
+    domain === 'ARSHA' || domain === 'CLASSICAL' || domain === 'VEDIC'
+      ? domain
+      : undefined;
+
   return {
     verseId: verseId.trim(),
     relativePath: relativePath.trim(),
     textField,
     proposedText,
+    ...(typeof originalText === 'string' && originalText.trim()
+      ? { originalText }
+      : {}),
+    ...(validatedDomain ? { domain: validatedDomain } : {}),
     ...(validatedSchema ? { schemaKind: validatedSchema } : {}),
     ...(typeof reason === 'string' && reason.trim() ? { reason: reason.trim() } : {}),
   };
@@ -134,11 +154,14 @@ function detectJsonIndent(rawJson: string): string | number {
   return 2;
 }
 
-export function applyCorrectionFromIssueBody(
-  issueBody: string,
+function normalizeTextForComparison(text: string): string {
+  return text.trim().normalize('NFC');
+}
+
+export function applyCorrectionToFile(
+  payload: ShodhanIssuePayload,
   repoRoot = process.cwd()
 ): ApplyCorrectionResult {
-  const payload = parseShodhanIssueBody(issueBody);
   const { absPath, schemaKind, expectedTextField } = validateAndResolveTargetPath(
     payload.relativePath,
     repoRoot
@@ -153,10 +176,9 @@ export function applyCorrectionFromIssueBody(
     throw new Error(`Target content file does not exist: ${payload.relativePath}`);
   }
 
-  // Re-validate proposedText with ShastraDrivenProsodyEngine before writing
   const engine = new ShastraDrivenProsodyEngine();
   const domainHint: CorpusDomain | undefined =
-    schemaKind === 'ramayana_sarga' ? 'ARSHA' : undefined;
+    payload.domain ?? (schemaKind === 'ramayana_sarga' ? 'ARSHA' : undefined);
   const validationReport = engine.analyze(
     payload.proposedText,
     domainHint ? { domain: domainHint } : undefined
@@ -185,7 +207,7 @@ export function applyCorrectionFromIssueBody(
     throw new Error(`Missing "${arrayKey}" array in ${payload.relativePath}`);
   }
 
-  let updated = false;
+  let targetRec: Record<string, unknown> | null = null;
   for (const entry of list) {
     if (typeof entry !== 'object' || entry === null) continue;
     const rec = entry as Record<string, unknown>;
@@ -193,15 +215,61 @@ export function applyCorrectionFromIssueBody(
       if (schemaKind === 'ramayana_sarga' && rec.type !== 'shloka') {
         throw new Error(`Target entry "${payload.verseId}" is not of type "shloka".`);
       }
-      rec[expectedTextField] = payload.proposedText;
-      updated = true;
+      targetRec = rec;
       break;
     }
   }
 
-  if (!updated) {
+  if (!targetRec) {
     throw new Error(`Verse ID "${payload.verseId}" not found in ${payload.relativePath}`);
   }
+
+  const currentRaw = targetRec[expectedTextField];
+  const currentText = typeof currentRaw === 'string' ? currentRaw : '';
+  const normCurrent = normalizeTextForComparison(currentText);
+  const normProposed = normalizeTextForComparison(payload.proposedText);
+
+  // Case 1: Identical correction already present on target branch
+  if (normCurrent === normProposed) {
+    return {
+      status: 'ALREADY_APPLIED',
+      relativePath: payload.relativePath,
+      verseId: payload.verseId,
+      textField: expectedTextField,
+      meterName: validationReport.meterName,
+      validationReport,
+    };
+  }
+
+  // Case 2: Stale conflict guard unless explicitly overridden
+  if (process.env.ALLOW_OVERWRITE_VALID !== 'true') {
+    const staleByOriginal =
+      typeof payload.originalText === 'string' &&
+      normCurrent !== normalizeTextForComparison(payload.originalText);
+
+    const currentReport = currentText.trim()
+      ? engine.analyze(currentText, domainHint ? { domain: domainHint } : undefined)
+      : null;
+    const alreadyValidOnBase =
+      currentReport !== null &&
+      currentReport.isValid === true &&
+      currentReport.severity !== 'YATI_WARNING';
+
+    if (staleByOriginal || alreadyValidOnBase) {
+      return {
+        status: 'STALE_CONFLICT',
+        relativePath: payload.relativePath,
+        verseId: payload.verseId,
+        textField: expectedTextField,
+        meterName: validationReport.meterName,
+        currentText,
+        validationReport,
+      };
+    }
+  }
+
+  // Case 3: Apply verified correction
+  targetRec[expectedTextField] = payload.proposedText;
 
   let serialized = JSON.stringify(rootObj, null, indent);
   if (lineEnding === '\r\n') {
@@ -214,19 +282,48 @@ export function applyCorrectionFromIssueBody(
   fs.writeFileSync(absPath, serialized, 'utf8');
 
   return {
+    status: 'APPLIED',
     relativePath: payload.relativePath,
     verseId: payload.verseId,
     textField: expectedTextField,
     meterName: validationReport.meterName,
+    detectedMeter: validationReport.meterSanskrit || validationReport.meterName,
     validationReport,
   };
+}
+
+export function applyCorrectionFromIssueBody(
+  issueBody: string,
+  repoRoot = process.cwd()
+): ApplyCorrectionResult {
+  const payload = parseShodhanIssueBody(issueBody);
+  return applyCorrectionToFile(payload, repoRoot);
+}
+
+function writeGithubOutputs(result: ApplyCorrectionResult): void {
+  const outputPath = process.env.GITHUB_OUTPUT;
+  if (!outputPath) return;
+  const lines = [
+    `patch_status=${result.status}`,
+    `verse_id=${result.verseId}`,
+    `relative_path=${result.relativePath}`,
+  ];
+  fs.appendFileSync(outputPath, `${lines.join('\n')}\n`, 'utf8');
 }
 
 function main(): void {
   const issueBody = process.env.ISSUE_BODY ?? '';
   const result = applyCorrectionFromIssueBody(issueBody, process.cwd());
+  writeGithubOutputs(result);
+
   console.log(
-    `Patched ${result.verseId} (${result.textField}) in ${result.relativePath} [meter=${result.meterName}]`
+    JSON.stringify({
+      status: result.status,
+      verseId: result.verseId,
+      relativePath: result.relativePath,
+      ...(result.detectedMeter ? { detectedMeter: result.detectedMeter } : {}),
+      ...(result.currentText !== undefined ? { currentText: result.currentText } : {}),
+    })
   );
 }
 

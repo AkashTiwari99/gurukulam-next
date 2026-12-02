@@ -14,6 +14,7 @@ import {
   analyzeVedicMeter,
   analyzeYatiBoundaries,
   evaluateAnushtubhCadence,
+  evaluateHypermetricArshaOddPada,
   matchesSamavrittaPattern,
   resolvePadaWithBacktracking,
   scanShikshaSyllables,
@@ -23,6 +24,7 @@ import {
   splitIntoShastraPadas,
   validateUpajatiPadaShastra,
   type CorpusGenre,
+  type EngineReportSeverity,
   type ProsodyDomain,
   type RuleOutcome,
   type ShastraRuleId,
@@ -38,6 +40,7 @@ export {
   ShastraDrivenProsodyEngine,
   shastraProsodyEngine,
   type CorpusGenre,
+  type EngineReportSeverity,
   type ProsodyDomain,
   type RuleOutcome,
   type ShastraRuleId,
@@ -455,7 +458,8 @@ function splitOddHemistichIntoTwo(
   lines: string[],
   ls: SyllableSpan[],
   targetHalf: number,
-  isSecondHemistich: boolean
+  isSecondHemistich: boolean,
+  domain: ProsodyDomain = 'ARSHA'
 ): SyllableSpan[][] {
   if (ls.length <= 1) return [ls];
   if (ls.length === 2 * targetHalf) {
@@ -472,10 +476,22 @@ function splitOddHemistichIntoTwo(
     const first = ls.slice(0, splitIdx);
     const second = ls.slice(splitIdx);
     let score = 0;
-    if (hasWordBoundaryBefore(lines, ls[splitIdx])) score += 3;
-    if (targetHalf === 8) {
-      if (first.length === 8 && isValidAnushtubhCadence(patternOf(first), false)) score += 4;
-      if (second.length === 8 && isValidAnushtubhCadence(patternOf(second), true)) score += 4;
+    if (hasWordBoundaryBefore(lines, ls[splitIdx])) score += 20;
+    if (targetHalf === 8 || targetHalf === 9) {
+      if (first.length === 8 && isValidAnushtubhCadence(patternOf(first), false, domain)) {
+        score += 4;
+      } else if (
+        domain === 'ARSHA' &&
+        first.length === 9 &&
+        second.length === 8 &&
+        evaluateHypermetricArshaOddPada(first.map(toShikshaSyllable), lines).valid
+      ) {
+        score += 5;
+      }
+      if (second.length === 8 && isValidAnushtubhCadence(patternOf(second), true, domain)) {
+        score += 4;
+      }
+      if (second.length === 8) score += 0.2;
     } else {
       // Find best Samavritta meter of length targetHalf
       let bestFirst = 99;
@@ -585,7 +601,11 @@ function splitSingleLineNoDanda(lines: string[], syls: SyllableSpan[]): Syllable
   return [syls.slice(0, b1), syls.slice(b1, b2), syls.slice(b2, b3), syls.slice(b3)];
 }
 
-function splitIntoPadas(lines: string[], allSpans: SyllableSpan[]): SyllableSpan[][] {
+function splitIntoPadas(
+  lines: string[],
+  allSpans: SyllableSpan[],
+  domain: ProsodyDomain = 'ARSHA'
+): SyllableSpan[][] {
   const byLine: SyllableSpan[][] = lines.map(() => []);
   for (const sp of allSpans) {
     if (sp.lineIndex >= 0 && sp.lineIndex < byLine.length) {
@@ -641,8 +661,8 @@ function splitIntoPadas(lines: string[], allSpans: SyllableSpan[]): SyllableSpan
       l2.length % 2 === 0 ? l2.length / 2 : Math.round(l1.length / 2);
     const targetHalf2 =
       l1.length % 2 === 0 ? l1.length / 2 : Math.round(l2.length / 2);
-    const s1 = splitOddHemistichIntoTwo(lines, l1, targetHalf1, false);
-    const s2 = splitOddHemistichIntoTwo(lines, l2, targetHalf2, true);
+    const s1 = splitOddHemistichIntoTwo(lines, l1, targetHalf1, false, domain);
+    const s2 = splitOddHemistichIntoTwo(lines, l2, targetHalf2, true, domain);
     return [...s1, ...s2];
   }
 
@@ -1477,7 +1497,7 @@ export function detectChandas(
     }
   }
 
-  const rawPadas = splitIntoPadas(lines, allSpans);
+  const rawPadas = splitIntoPadas(lines, allSpans, domain);
   const match = classifyMeter(lines, rawPadas, nonEmptyLineCount);
 
   const diagnostics: ShlokaDiagnostic[] = [];
@@ -1487,6 +1507,19 @@ export function detectChandas(
     match.meterName === 'Upendravajra' ||
     (match.meterName === 'Upajati' && match.upajatiExpectedLen === 11);
   let hasArshaUpajatiVariant = false;
+  let hasArshaAnushtubhHypermetric = false;
+  const anushtubhEvenPadasValid =
+    match.meterType === 'anushtubh' &&
+    rawPadas.length === 4 &&
+    [1, 3].every((evenIdx) => {
+      const evenSyls = rawPadas[evenIdx];
+      if (!evenSyls || evenSyls.length !== 8) return false;
+      return resolvePadaWithBacktracking(
+        evenSyls.map(toShikshaSyllable),
+        (candPat) => evaluateAnushtubhCadence(candPat, true, domain).valid,
+        false
+      ).matched;
+    });
 
   for (let pIdx = 0; pIdx < rawPadas.length; pIdx++) {
     const syls = rawPadas[pIdx];
@@ -1550,6 +1583,50 @@ export function detectChandas(
             suggestion: isEven
               ? `5वाँ लघु, 6वाँ गुरु और 7वाँ लघु (L-G-L) होना चाहिए।`
               : `विषम पाद में 5–7 अक्षर L-G-G (पथ्या) अथवा मान्य विपुला रूप में होने चाहिए।`,
+          });
+        }
+      } else if (
+        domain === 'ARSHA' &&
+        anushtubhEvenPadasValid &&
+        !isEven &&
+        syls.length === 9
+      ) {
+        const hyper = evaluateHypermetricArshaOddPada(shikshaSyls, lines);
+        if (hyper.valid) {
+          pat = hyper.resolved.resolvedPattern;
+          flippedGOptLIndices = hyper.resolved.flippedGOptLIndices;
+          hasArshaAnushtubhHypermetric = true;
+          if (flippedGOptLIndices.length > 0) {
+            pushUniqueRule(
+              firedShastraRules,
+              seenRules,
+              'PINGALA_SAMYOGA_APAVADA',
+              'APPLIED',
+              `परेण लघौ वा: ${flippedGOptLIndices.map((idx) => syls[idx]?.text ?? '').join(', ')} लघु।`,
+              pIdx,
+              flippedGOptLIndices[0]
+            );
+          }
+          pushUniqueRule(
+            firedShastraRules,
+            seenRules,
+            'ARSHA_HYPERMETRIC_ODD_PADA',
+            'SHASTRA_LICENSE_APPLIED',
+            `पाद ${pIdx + 1}: आर्ष-अतिपादः (नवाक्षर विषमपाद, आदि-द्विलघु '${hyper.initialPairText ?? ''}' [L-L], ${hyper.cadenceName ?? ''})।`,
+            pIdx
+          );
+        } else {
+          padaValid = false;
+          const target = syls[syls.length - 1];
+          diagnostics.push({
+            code: 'EXTRA_SYLLABLE',
+            severity: 'error',
+            lineIndex: target.lineIndex,
+            charStart: target.charStart,
+            charEnd: target.charEnd,
+            snippet: target.text,
+            message: `पाद ${pIdx + 1} में ${syls.length - 8} अतिरिक्त अक्षर हैं (${syls.length}/8 अक्षर)।`,
+            suggestion: `अनुष्टुप् के विषम पाद में 9 अक्षर केवल आर्ष आदि-द्विलघु (L-L) और 6–8 शुद्ध क्रम होने पर मान्य हैं।`,
           });
         }
       } else {
@@ -1846,15 +1923,20 @@ export function detectChandas(
     }
   }
 
+  const isArshaVariant = hasArshaUpajatiVariant || hasArshaAnushtubhHypermetric;
+  const arshaNote = hasArshaUpajatiVariant
+    ? ARSHA_UPAJATI_NOTE
+    : hasArshaAnushtubhHypermetric
+      ? 'आर्ष-अतिपादः (नवाक्षर विषमपाद, आदि-द्विलघु-संकोचः)'
+      : undefined;
+
   return {
     meterName,
     meterSanskrit,
     meterType: match.meterType,
     confidence: match.confidence,
     isValid,
-    ...(hasArshaUpajatiVariant
-      ? { isArshaVariant: true, arshaNote: ARSHA_UPAJATI_NOTE }
-      : {}),
+    ...(isArshaVariant && arshaNote ? { isArshaVariant: true, arshaNote } : {}),
     shastraDomain: domain,
     firedShastraRules,
     ...(yati.warnings.length > 0 ? { yatiWarnings: yati.warnings } : {}),

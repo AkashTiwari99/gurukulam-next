@@ -34,6 +34,7 @@ export type ShastraRuleId =
   | 'PINGALA_ANUSHTUBH_PATHYA'
   | 'PINGALA_ANUSHTUBH_VIPULA'
   | 'ARSHA_ANUSHTUBH_LICENSE'
+  | 'ARSHA_HYPERMETRIC_ODD_PADA'
   | 'VEDIC_CHANDAS_TOLERANCE'
   | 'VEDIC_YAN_VYUHA'
   | 'PINGALA_MATRA_ARYA_GITI'
@@ -148,6 +149,16 @@ export const SHASTRA_RULE_REGISTRY: Readonly<Record<ShastraRuleId, ShastraRuleDe
     source: 'आर्ष-महाकाव्य-छन्दःशास्त्रम्',
     category: 'ARSHA',
     description: 'वाल्मीकि-रामायण एवं महाभारत में विषम पाद के अन्य आर्ष विपुला प्रयोग (यथा LLG/GGL) मान्य हैं।',
+  },
+  ARSHA_HYPERMETRIC_ODD_PADA: {
+    id: 'ARSHA_HYPERMETRIC_ODD_PADA',
+    title: 'Arsha Hypermetric Odd Pada (9-Syllable Initial L-L)',
+    sanskritSutra:
+      'आर्षे विषमपादे आदि-द्विलघु-संकोचेन नवाक्षर-अतिपादः (यथा रामायणम् ३.११.७२ अभिवादये त्वां भगवन्...)',
+    source: 'आर्ष-छन्दः-परम्परा (वाल्मीकिरामायणम् / महाभारतम्)',
+    category: 'ARSHA',
+    description:
+      'domain === ARSHA होने पर विषमपाद (१/३) में ९ अक्षर, आदि में L-L तथा अक्षर ६-७-८ (0-based 5-7) पर शुद्ध पथ्या/विपुला मान्य।',
   },
   VEDIC_CHANDAS_TOLERANCE: {
     id: 'VEDIC_CHANDAS_TOLERANCE',
@@ -1218,6 +1229,82 @@ export function evaluateAnushtubhCadence(
   return { valid: false, outcome: 'WARNING', cadenceKind: cad };
 }
 
+const CLASSICAL_ODD_VALID_CADENCES: ReadonlySet<string> = new Set([
+  'LGG',
+  'LLL',
+  'GLL',
+  'GGG',
+  'GLG',
+]);
+
+export function isHypermetricArshaOddPattern(pattern: string): boolean {
+  if (pattern.length !== 9) return false;
+  if (pattern[0] !== 'L' || pattern[1] !== 'L') return false;
+  // Shifted 2nd-4th syllables (indices 2, 3, 4) must not be Ja-gana (L-G-L)
+  if (pattern.slice(2, 5) === 'LGL') return false;
+  return CLASSICAL_ODD_VALID_CADENCES.has(pattern.slice(5, 8));
+}
+
+function areSyllablesInSameWord(
+  a: ShikshaSyllable | undefined,
+  b: ShikshaSyllable | undefined,
+  lines?: readonly string[]
+): boolean {
+  if (!a || !b || a.lineIndex !== b.lineIndex) return false;
+  if (a.charEnd === b.charStart) return true;
+  if (!lines) return false;
+  const between = (lines[a.lineIndex] ?? '').slice(a.charEnd, b.charStart);
+  return !/[\s।॥,;:.!?'"()[\]-]/.test(between);
+}
+
+export interface HypermetricArshaOddCheck {
+  valid: boolean;
+  resolved: ResolvedPadaMatch;
+  cadenceName?: string;
+  initialPairText?: string;
+}
+
+export function evaluateHypermetricArshaOddPada(
+  syls: readonly ShikshaSyllable[],
+  lines?: readonly string[]
+): HypermetricArshaOddCheck {
+  const unresolved: ResolvedPadaMatch = {
+    matched: false,
+    resolvedPattern: patternOfSyllables(syls),
+    usedPadantaGuru: false,
+    flippedGOptLIndices: [],
+  };
+  if (syls.length !== 9) {
+    return { valid: false, resolved: unresolved };
+  }
+  // Guard 1: Syllables 1 & 2 (indices 0 & 1) must belong to the same >=3-syllable word
+  if (
+    !areSyllablesInSameWord(syls[0], syls[1], lines) ||
+    !areSyllablesInSameWord(syls[1], syls[2], lines)
+  ) {
+    return { valid: false, resolved: unresolved };
+  }
+  // Guard 2 & Cadence: Initial L-L, shifted indices 2..4 !== LGL, shifted 5..7 valid Pathya/Vipula
+  const resolved = resolvePadaWithBacktracking(syls, isHypermetricArshaOddPattern, false);
+  if (!resolved.matched) {
+    return { valid: false, resolved };
+  }
+  const cad = resolved.resolvedPattern.slice(5, 8);
+  const names: Readonly<Record<string, string>> = {
+    LGG: 'Pathya Odd (पथ्या)',
+    LLL: 'Na-Vipula (न-विपुला)',
+    GLL: 'Bha-Vipula (भ-विपुला)',
+    GGG: 'Ma-Vipula (म-विपुला)',
+    GLG: 'Ra-Vipula (र-विपुला)',
+  };
+  return {
+    valid: true,
+    resolved,
+    cadenceName: names[cad] ?? cad,
+    initialPairText: `${syls[0]?.text ?? ''}-${syls[1]?.text ?? ''}`,
+  };
+}
+
 // --- Auto-Pada Splitter ---
 
 export function hasWordBoundaryBefore(lines: readonly string[], syl: ShikshaSyllable): boolean {
@@ -1280,7 +1367,8 @@ function splitHemistichInTwo(
   lines: readonly string[],
   ls: readonly ShikshaSyllable[],
   targetHalf: number,
-  isSecondHalf: boolean
+  isSecondHalf: boolean,
+  domain: ProsodyDomain = 'ARSHA'
 ): ShikshaSyllable[][] {
   if (ls.length <= 1) return [ls.slice()];
   if (ls.length === 2 * targetHalf) {
@@ -1293,8 +1381,41 @@ function splitHemistichInTwo(
     return [ls.slice(0, mid), ls.slice(mid)];
   }
   const score = (idx: number): number => {
-    let sc = hasWordBoundaryBefore(lines, ls[idx]) ? 4 : 0;
-    if (isSecondHalf && ls.length - idx === targetHalf) sc += 0.2;
+    const first = ls.slice(0, idx);
+    const second = ls.slice(idx);
+    let sc = hasWordBoundaryBefore(lines, ls[idx]) ? 20 : 0;
+    if (targetHalf === 8 || targetHalf === 9) {
+      if (
+        first.length === 8 &&
+        resolvePadaWithBacktracking(
+          first,
+          (pat) => evaluateAnushtubhCadence(pat, false, domain).valid,
+          false
+        ).matched
+      ) {
+        sc += 3;
+      } else if (
+        domain === 'ARSHA' &&
+        first.length === 9 &&
+        second.length === 8 &&
+        evaluateHypermetricArshaOddPada(first, lines).valid
+      ) {
+        sc += 5;
+      }
+      if (
+        second.length === 8 &&
+        resolvePadaWithBacktracking(
+          second,
+          (pat) => evaluateAnushtubhCadence(pat, true, domain).valid,
+          false
+        ).matched
+      ) {
+        sc += 4;
+      }
+      if (second.length === 8) sc += 0.2;
+    } else if (isSecondHalf && second.length === targetHalf) {
+      sc += 0.2;
+    }
     return sc;
   };
   const cut = score(candA) >= score(candB) ? candA : candB;
@@ -1390,8 +1511,8 @@ export function splitIntoShastraPadas(
       Math.abs(l1.length - l2.length) <= 4
         ? Math.round((l1.length + l2.length) / 4)
         : Math.round(Math.min(l1.length, l2.length) / 2);
-    const p12 = splitHemistichInTwo(lines, l1, targetHalf, false);
-    const p34 = splitHemistichInTwo(lines, l2, targetHalf, true);
+    const p12 = splitHemistichInTwo(lines, l1, targetHalf, false, domain);
+    const p34 = splitHemistichInTwo(lines, l2, targetHalf, true, domain);
     return [...p12, ...p34];
   }
 
@@ -1827,6 +1948,12 @@ export interface ShastraPadaSummary {
   note?: string;
 }
 
+export type EngineReportSeverity =
+  | 'NONE'
+  | 'SHASTRA_LICENSE_APPLIED'
+  | 'YATI_WARNING'
+  | 'ERROR';
+
 export interface ShastraEngineReport {
   version: '6.1';
   domain: ProsodyDomain;
@@ -1834,6 +1961,7 @@ export interface ShastraEngineReport {
   meterSanskrit?: string;
   meterCategory: 'samavritta' | 'upajati' | 'anushtubh' | 'matra' | 'vedic' | 'unknown' | 'prose';
   isValid: boolean;
+  severity: EngineReportSeverity;
   padas: ShastraPadaSummary[];
   firedShastraRules: ShastraRuleTrace[];
   yatiEvaluations: YatiEvaluation[];
@@ -1842,6 +1970,17 @@ export interface ShastraEngineReport {
   kramaDvitvaCount: number;
   avagrahaCount: number;
   plutaCount: number;
+}
+
+function deriveReportSeverity(
+  report: Omit<ShastraEngineReport, 'severity'>
+): EngineReportSeverity {
+  if (!report.isValid) return 'ERROR';
+  if (report.yatiWarnings.length > 0) return 'YATI_WARNING';
+  if (report.firedShastraRules.some((r) => r.outcome === 'SHASTRA_LICENSE_APPLIED')) {
+    return 'SHASTRA_LICENSE_APPLIED';
+  }
+  return 'NONE';
 }
 
 function resolveEffectiveDomain(
@@ -1904,7 +2043,21 @@ export class ShastraDrivenProsodyEngine {
     return validateUpajatiPadaShastra(syllables, domain);
   }
 
-  analyze(input: string | readonly string[], options?: { domain?: ProsodyDomain; genre?: CorpusGenre }): ShastraEngineReport {
+  analyze(
+    input: string | readonly string[],
+    options?: { domain?: ProsodyDomain; genre?: CorpusGenre }
+  ): ShastraEngineReport {
+    const core = this.analyzeCore(input, options);
+    return {
+      ...core,
+      severity: deriveReportSeverity(core),
+    };
+  }
+
+  private analyzeCore(
+    input: string | readonly string[],
+    options?: { domain?: ProsodyDomain; genre?: CorpusGenre }
+  ): Omit<ShastraEngineReport, 'severity'> {
     const joined = typeof input === 'string' ? input : input.join('\n');
     const lines = typeof input === 'string' ? input.split('\n') : input.slice();
     const scan = scanShikshaSyllables(joined);
@@ -2345,6 +2498,55 @@ export class ShastraDrivenProsodyEngine {
           note: check.cadenceKind,
         };
       });
+
+      // Strict ARSHA_HYPERMETRIC_ODD_PADA: only when domain === 'ARSHA', 4 padas,
+      // both even padas strictly have 8 syllables & valid L-G-L cadence, and odd pada has 9 syllables with initial L-L.
+      const bothEvenPadasValid =
+        domain === 'ARSHA' &&
+        rawPadas.length === 4 &&
+        rawPadas[1].length === 8 &&
+        rawPadas[3].length === 8 &&
+        padaSummaries[1].isValid &&
+        padaSummaries[3].isValid;
+
+      if (bothEvenPadasValid) {
+        for (const oddIdx of [0, 2] as const) {
+          const oddSyls = rawPadas[oddIdx];
+          if (!padaSummaries[oddIdx].isValid && oddSyls.length === 9) {
+            const hyper = evaluateHypermetricArshaOddPada(oddSyls, lines);
+            if (hyper.valid) {
+              if (hyper.resolved.flippedGOptLIndices.length > 0) {
+                addUniqueRuleTrace(
+                  traces,
+                  seen,
+                  'PINGALA_SAMYOGA_APAVADA',
+                  'APPLIED',
+                  `परेण लघौ वा: ${hyper.resolved.flippedGOptLIndices
+                    .map((idx) => oddSyls[idx]?.text ?? '')
+                    .join(', ')} लघु।`,
+                  oddIdx,
+                  hyper.resolved.flippedGOptLIndices[0]
+                );
+              }
+              addUniqueRuleTrace(
+                traces,
+                seen,
+                'ARSHA_HYPERMETRIC_ODD_PADA',
+                'SHASTRA_LICENSE_APPLIED',
+                `पाद ${oddIdx + 1}: आर्ष-अतिपादः (नवाक्षर विषमपाद, आदि-द्विलघु '${hyper.initialPairText ?? ''}' [L-L], ${hyper.cadenceName ?? ''})।`,
+                oddIdx
+              );
+              padaSummaries[oddIdx] = {
+                ...padaSummaries[oddIdx],
+                resolvedPattern: hyper.resolved.resolvedPattern,
+                flippedGOptLIndices: hyper.resolved.flippedGOptLIndices,
+                isValid: true,
+                note: 'आर्ष-अतिपादः (नवाक्षर विषमपाद, आदि-द्विलघु-संकोचः)',
+              };
+            }
+          }
+        }
+      }
 
       return {
         version: '6.1',

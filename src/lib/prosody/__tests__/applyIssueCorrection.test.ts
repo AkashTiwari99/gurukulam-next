@@ -4,6 +4,8 @@ import * as path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   applyCorrectionFromIssueBody,
+  applyCorrectionToFile,
+  extractVerseIdFromIssue,
   parseShodhanIssueBody,
   validateAndResolveTargetPath,
 } from '../../../../scripts/applyIssueCorrection';
@@ -176,7 +178,155 @@ describe('applyIssueCorrection', () => {
     })}\n<!-- SHODHAN_PAYLOAD_END -->`;
 
     const res = applyCorrectionFromIssueBody(validIssueBody, root);
+    expect(res.status).toBe('APPLIED');
     expect(res.textField).toBe('sanskrit');
     expect(JSON.parse(fs.readFileSync(smFile, 'utf8')).shlokas[0].sanskrit).toBe(validSanskrit);
+  });
+
+  it('returns ALREADY_APPLIED without modifying file when repo already holds exact proposed text', () => {
+    const root = createTempRepo();
+    const sargaDir = path.join(root, 'content', 'ramayana', 'balakanda');
+    fs.mkdirSync(sargaDir, { recursive: true });
+    const sargaFile = path.join(sargaDir, 'sarga_1.json');
+
+    const alreadyValidText =
+      'तपःस्वाध्यायनिरतं तपस्वी वाग्विदां वरम् ।\nनारदं परिपप्रच्छ वाल्मीकिर्मुनिपुङ्गवम् ॥ 1.1.1 ॥';
+    const rawBefore =
+      JSON.stringify(
+        {
+          kanda: 'balakanda',
+          sarga: 1,
+          verses: [
+            {
+              id: 'RAM_k01_S001_V001',
+              type: 'shloka',
+              number: '1.1.1',
+              text: alreadyValidText,
+            },
+          ],
+        },
+        null,
+        2
+      ) + '\n';
+    fs.writeFileSync(sargaFile, rawBefore, 'utf8');
+
+    const res = applyCorrectionToFile(
+      {
+        verseId: 'RAM_k01_S001_V001',
+        relativePath: 'ramayana/balakanda/sarga_1.json',
+        textField: 'text',
+        proposedText: `  ${alreadyValidText}  `,
+      },
+      root
+    );
+
+    expect(res.status).toBe('ALREADY_APPLIED');
+    expect(res.verseId).toBe('RAM_k01_S001_V001');
+    expect(fs.readFileSync(sargaFile, 'utf8')).toBe(rawBefore);
+  });
+
+  it('returns STALE_CONFLICT without overwriting when repo verse is already fixed to a different valid verse', () => {
+    const root = createTempRepo();
+    const sargaDir = path.join(root, 'content', 'ramayana', 'balakanda');
+    fs.mkdirSync(sargaDir, { recursive: true });
+    const sargaFile = path.join(sargaDir, 'sarga_1.json');
+
+    const firstScholarFix =
+      'तपःस्वाध्यायनिरतं तपस्वी वाग्विदां वरम् ।\nनारदं परिपप्रच्छ वाल्मीकिर्मुनिपुङ्गवम् ॥ 1.1.1 ॥';
+    const secondScholarFix =
+      'कोऽन्वस्मिन् साम्प्रतं लोके गुणवान् कश्च वीर्यवान् ।\nधर्मज्ञश्च कृतज्ञश्च सत्यवाक्यो दृढव्रतः ॥ 1.1.1 ॥';
+
+    const rawBefore =
+      JSON.stringify(
+        {
+          kanda: 'balakanda',
+          sarga: 1,
+          verses: [
+            {
+              id: 'RAM_k01_S001_V001',
+              type: 'shloka',
+              number: '1.1.1',
+              text: firstScholarFix,
+            },
+          ],
+        },
+        null,
+        2
+      ) + '\n';
+    fs.writeFileSync(sargaFile, rawBefore, 'utf8');
+
+    const res = applyCorrectionToFile(
+      {
+        verseId: 'RAM_k01_S001_V001',
+        relativePath: 'ramayana/balakanda/sarga_1.json',
+        textField: 'text',
+        proposedText: secondScholarFix,
+      },
+      root
+    );
+
+    expect(res.status).toBe('STALE_CONFLICT');
+    expect(res.currentText).toBe(firstScholarFix);
+    expect(fs.readFileSync(sargaFile, 'utf8')).toBe(rawBefore);
+  });
+
+  it('returns STALE_CONFLICT when payload originalText mismatches current repo text', () => {
+    const root = createTempRepo();
+    const sargaDir = path.join(root, 'content', 'ramayana', 'balakanda');
+    fs.mkdirSync(sargaDir, { recursive: true });
+    const sargaFile = path.join(sargaDir, 'sarga_1.json');
+
+    const currentRepoText = 'अद्यतन अशुद्ध पाठः ॥ 1.1.1 ॥';
+    const rawBefore =
+      JSON.stringify(
+        {
+          kanda: 'balakanda',
+          sarga: 1,
+          verses: [
+            {
+              id: 'RAM_k01_S001_V001',
+              type: 'shloka',
+              number: '1.1.1',
+              text: currentRepoText,
+            },
+          ],
+        },
+        null,
+        2
+      ) + '\n';
+    fs.writeFileSync(sargaFile, rawBefore, 'utf8');
+
+    const res = applyCorrectionToFile(
+      {
+        verseId: 'RAM_k01_S001_V001',
+        relativePath: 'ramayana/balakanda/sarga_1.json',
+        textField: 'text',
+        originalText: 'पुरातन अशुद्ध पाठः ॥ 1.1.1 ॥',
+        proposedText:
+          'तपःस्वाध्यायनिरतं तपस्वी वाग्विदां वरम् ।\nनारदं परिपप्रच्छ वाल्मीकिर्मुनिपुङ्गवम् ॥ 1.1.1 ॥',
+      },
+      root
+    );
+
+    expect(res.status).toBe('STALE_CONFLICT');
+    expect(res.currentText).toBe(currentRepoText);
+    expect(fs.readFileSync(sargaFile, 'utf8')).toBe(rawBefore);
+  });
+
+  it('extractVerseIdFromIssue parses SHODHAN_PAYLOAD and [पाठ-शोधन] title fallbacks cleanly', () => {
+    const bodyWithPayload = [
+      '### सुधार अनुरोध',
+      '<!-- SHODHAN_PAYLOAD_START -->',
+      '```json',
+      JSON.stringify({ verseId: 'RAM_k03_S014_V001', other: true }),
+      '```',
+      '<!-- SHODHAN_PAYLOAD_END -->',
+    ].join('\n');
+
+    expect(extractVerseIdFromIssue(bodyWithPayload, 'अन्य शीर्षक')).toBe('RAM_k03_S014_V001');
+    expect(extractVerseIdFromIssue('कोई पेलोड नहीं', '[पाठ-शोधन] RAM_k03_S014_V003 (3.14.3)')).toBe(
+      'RAM_k03_S014_V003'
+    );
+    expect(extractVerseIdFromIssue('plain text', 'plain title')).toBeNull();
   });
 });
