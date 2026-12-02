@@ -114,7 +114,7 @@ function devanagariToIast(text: string): string {
       // Stray virama
       i += 1;
     } else {
-      // Dandas ('।', '॥'), punctuation, whitespace, Vedic accents pass through intact
+      // Dandas ('।', '॥ '), punctuation, whitespace, Vedic accents pass through intact
       result += char;
       i += 1;
     }
@@ -136,7 +136,7 @@ function devanagariToIndic(text: string, script: Script): string {
     const code = char.charCodeAt(0);
 
     // Dandás MUST remain unshifted common punctuation
-    if (char === '।' || char === '॥') {
+    if (char === '।' || char === '॥ ') {
       result += char;
       continue;
     }

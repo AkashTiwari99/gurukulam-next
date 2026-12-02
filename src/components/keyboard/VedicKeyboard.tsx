@@ -85,7 +85,7 @@ const SAMA_SVARA = [
 
 const SPECIALS = [
   { roman: 'danda', char: '।' },
-  { roman: 'double danda', char: '॥' },
+  { roman: 'double danda', char: '॥ ' },
   { roman: 'om', char: 'ॐ' },
   { roman: 'nukta', char: '़' },
   { roman: 'abbreviation', char: '॰' }
@@ -231,7 +231,7 @@ export function VedicKeyboard() {
           {/* Quick Frequent Marks */}
           <div className="flex items-center space-x-1">
             <span className="text-[11px] text-textMuted hidden sm:inline mr-1">Quick:</span>
-            {['।', '॥', 'ॐ', '्', 'ऽ'].map((sym) => (
+            {['।', '॥ ', 'ॐ', '्', 'ऽ'].map((sym) => (
               <button
                 key={sym}
                 type="button"

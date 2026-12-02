@@ -39,7 +39,7 @@ const ROUTINE_PHASES: RoutinePhase[] = [
       'The day begins at Brahma Muhurta (approx. 96 minutes before sunrise) when natural sattva peaks. Disciples perform ceremonial ablutions, Yogic surya namaskar, pranayama, and the morning Agnihotra havan invoking solar energy.',
     descriptionHindi:
       'दिन का आरम्भ सूर्योदय से ९६ मिनट पूर्व ब्रह्म मुहूर्त में होता है जब सात्त्विक ऊर्जा सर्वोच्च होती है। शिष्य शौच-स्नान, सूर्य नमस्कार, प्राणायाम और सौर ऊर्जा का आह्वान करने वाले दैनिक अग्निहोत्र में भाग लेते हैं।',
-    mantra: 'ॐ भूर्भुवः स्वः तत्सवितुर्वरेण्यं भर्गो देवस्य धीमहि धियो यो नः प्रचोदयात् ॥',
+    mantra: 'ॐ भूर्भुवः स्वः तत्सवितुर्वरेण्यं भर्गो देवस्य धीमहि धियो यो नः प्रचोदयात् ॥ ',
     activities: [
       'ब्रह्म मुहूर्त जागरण (Pre-dawn rise)',
       'योग, प्राणायाम एवं सूर्य नमस्कार',
@@ -58,7 +58,7 @@ const ROUTINE_PHASES: RoutinePhase[] = [
       'The highest cognitive learning window. Disciples engage in the oral memorization of the Samhitas with rigorous phonetic accuracy (Udatta, Anudatta, Svarita), Paninian grammar sutras, and Upanishadic inquiry.',
     descriptionHindi:
       'गहन बौद्धिक अध्ययन की वेला। शिष्य शुद्ध वैदिक स्वर-उच्चारण (उदात्त, अनुदात्त, स्वरित) के साथ संहिताओं का कण्ठस्थीकरण, पाणिनीय अष्टाध्यायी व्याकरण एवं उपनिषदों का स्वाध्याय करते हैं।',
-    mantra: 'सह नाववतु सह नौ भुनक्तु सह वीर्यं करवावहै । तेजस्वि नावधीतमस्तु मा विद्विषावहै ॥',
+    mantra: 'सह नाववतु सह नौ भुनक्तु सह वीर्यं करवावहै । तेजस्वि नावधीतमस्तु मा विद्विषावहै ॥ ',
     activities: [
       'स्वर-शुद्ध वेद मन्त्रोच्चारण (Oral chanting)',
       'अष्टाध्यायी एवं धातुपाठ अभ्यास',
@@ -77,7 +77,7 @@ const ROUTINE_PHASES: RoutinePhase[] = [
       'Partaking of fresh, satvik organic meals harvested from ashram gardens following traditional Vedic food blessing (Anna Sukta). Followed by brief meditative rest and devoted service at the indigenous goshala.',
     descriptionHindi:
       'आश्रम के बगीचों से प्राप्त अन्न का वैदिक अन्न-सूक्त मन्त्रों के साथ सात्त्विक भोजन। इसके उपरान्त अल्प विश्राम और गौशाला में श्रद्धापूर्वक गोसेवा।',
-    mantra: 'अन्नपतेऽन्नस्य नो देह्यनमीवस्य शुष्मिणः । प्र प्र दातारं तारिष ऊर्जं नो धेहि द्विपदे चतुष्पदे ॥',
+    mantra: 'अन्नपतेऽन्नस्य नो देह्यनमीवस्य शुष्मिणः । प्र प्र दातारं तारिष ऊर्जं नो धेहि द्विपदे चतुष्पदे ॥ ',
     activities: [
       'अन्न-सूक्त सहित सात्त्विक भोजन',
       'गौशाला सेवा (Indigenous Cow Seva)',
@@ -96,7 +96,7 @@ const ROUTINE_PHASES: RoutinePhase[] = [
       'Afternoon is devoted to intense logical debates (Shastrartha) under the guidance of Acharyas. Students learn Nyaya epistemology, Vedic astronomy, Dhanurveda (traditional archery), and classical music.',
     descriptionHindi:
       'आचार्यों के मार्गदर्शन में न्याय तर्कशास्त्र के आधार पर शास्त्रार्थ, वैदिक गणित, खगोल-ज्योतिष, धनुर्वेद एवं शास्त्रीय संगीत का प्रशिक्षण।',
-    mantra: 'विद्ययाऽमृतमश्नुते । विद्या ददाति विनयं विनयाद्याति पात्रताम् ॥',
+    mantra: 'विद्ययाऽमृतमश्नुते । विद्या ददाति विनयं विनयाद्याति पात्रताम् ॥ ',
     activities: [
       'न्याय-वैशेषिक तर्क शास्त्रार्थ (Logical debate)',
       'वैदिक गणित एवं ज्योतिष खगोल विज्ञान',
@@ -115,7 +115,7 @@ const ROUTINE_PHASES: RoutinePhase[] = [
       'As twilight descends, the ashram gathers for evening Sandhya Vandana, Vedic chanting around sacred fire, storytelling from the Ramayana, quiet introspective contemplation, and peaceful rest by 9:30 PM.',
     descriptionHindi:
       'सन्ध्या वेला में सन्ध्या-वन्दन, पवित्र अग्नि के समक्ष सामूहिक मन्त्रोच्चार, रामायण सत्संग, मौन आत्म-चिन्तन और रात्रि ९:३० बजे तक शान्त शयन।',
-    mantra: 'ॐ असतो मा सद्गमय तमसो मा ज्योतिर्गमय मृत्योर्माऽमृतं गमय ॥ ॐ शान्तिः शान्तिः शान्तिः ॥',
+    mantra: 'ॐ असतो मा सद्गमय तमसो मा ज्योतिर्गमय मृत्योर्माऽमृतं गमय ॥  ॐ शान्तिः शान्तिः शान्तिः ॥ ',
     activities: [
       'सायंकालीन सन्ध्या व दीप प्रज्वलन',
       'रामायण सत्संग एवं कीर्तन',
