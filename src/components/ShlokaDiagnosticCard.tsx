@@ -85,6 +85,7 @@ export function ShlokaDiagnosticCard({
   const { script, t } = useScript();
   const fontClass = getScriptFontClass(script);
   const [prastaraOpen, setPrastaraOpen] = React.useState(false);
+  const [shastraOpen, setShastraOpen] = React.useState(false);
   const lines = formatShlokaLines(text);
   const displayLines =
     script === 'devanagari' ? lines : lines.map((line) => transliterate(line, script));
@@ -187,6 +188,51 @@ export function ShlokaDiagnosticCard({
 
         {result.arshaNote && (
           <p className="diagnostic-suggestion">{result.arshaNote}</p>
+        )}
+
+        {(result.firedShastraRules?.length || result.yatiWarnings?.length) ? (
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+            {result.firedShastraRules?.some((r) => r.outcome === 'SHASTRA_LICENSE_APPLIED') && (
+              <span className="inline-flex items-center rounded border border-black/10 px-2 py-0.5 text-textSecondary dark:border-white/10">
+                शास्त्र-स्वीकृतिः ({result.shastraDomain ?? 'ARSHA'})
+              </span>
+            )}
+            {(result.yatiWarnings?.length ?? 0) > 0 && (
+              <span className="inline-flex items-center rounded border border-black/10 px-2 py-0.5 text-textSecondary dark:border-white/10">
+                यति-सूचना ({result.yatiWarnings?.length})
+              </span>
+            )}
+            {(result.firedShastraRules?.length ?? 0) > 0 && (
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 rounded border border-black/10 px-2 py-0.5 text-textSecondary hover:text-textPrimary dark:border-white/10"
+                aria-expanded={shastraOpen}
+                onClick={() => setShastraOpen((prev) => !prev)}
+              >
+                <span>शास्त्र-प्रमाणानि ({result.firedShastraRules?.length})</span>
+                <span aria-hidden="true">{shastraOpen ? '−' : '+'}</span>
+              </button>
+            )}
+          </div>
+        ) : null}
+
+        {shastraOpen && ((result.firedShastraRules?.length ?? 0) > 0 || (result.yatiWarnings?.length ?? 0) > 0) && (
+          <div className="mt-2 space-y-2 rounded-lg border border-black/10 p-3 text-xs dark:border-white/10">
+            {result.firedShastraRules?.map((rule, rIdx) => (
+              <div key={`${rule.ruleId}-${rIdx}`} className="space-y-0.5">
+                <p className="font-medium text-textPrimary">
+                  {rule.source} — {rule.title}
+                </p>
+                <p className="text-textSecondary">{rule.sanskritSutra}</p>
+                <p className="text-textMuted">{rule.detail}</p>
+              </div>
+            ))}
+            {result.yatiWarnings?.map((yw, yIdx) => (
+              <div key={`yati-${yw.padaIndex}-${yw.syllablePos}-${yIdx}`} className="border-t border-black/10 pt-2 dark:border-white/10">
+                <p className="font-medium text-textPrimary">{yw.message}</p>
+              </div>
+            ))}
+          </div>
         )}
 
         {diagnostics.length > 0 && (

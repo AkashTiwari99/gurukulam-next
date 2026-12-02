@@ -2,15 +2,52 @@
  * src/lib/chandasDetector.ts
  *
  * Pure TypeScript Sanskrit Chandas (Prosody) Detector & Paninian Sandhi/Orthography Diagnostics.
+ * Backed by ShastraDrivenProsodyEngine (v6.1).
  * - Zero external dependencies, zero path aliases, ES2020-compatible stdlib only.
  * - Exact UTF-16 `lineIndex`, `charStart`, and `charEnd` spans within `\n`-split lines.
- * - Supports 25 Samavritta meters, Upajati, 4-pada & 6-pada Anushtubh (Pathya + Vipulas),
- *   Arya / Giti, and Prose detection, plus 9 diagnostic codes with whole-syllable `<mark>` anchors.
+ * - Supports 25 Samavritta meters, Upajati (including Arsha variants), 4-pada & 6-pada Anushtubh
+ *   (Pathya + Vipulas + Arsha), Vedic Chandas (Nicrit/Bhurik/Virat/Svarat + Yan-Vyuha),
+ *   Arya / Giti, Paninian Yati analysis, and Prose detection.
  */
 
+import {
+  analyzeVedicMeter,
+  analyzeYatiBoundaries,
+  evaluateAnushtubhCadence,
+  matchesSamavrittaPattern,
+  resolvePadaWithBacktracking,
+  scanShikshaSyllables,
+  SHASTRA_RULE_REGISTRY,
+  ShastraDrivenProsodyEngine,
+  shastraProsodyEngine,
+  splitIntoShastraPadas,
+  validateUpajatiPadaShastra,
+  type CorpusGenre,
+  type ProsodyDomain,
+  type RuleOutcome,
+  type ShastraRuleId,
+  type ShastraRuleTrace,
+  type ShikshaSyllable,
+  type SyllableWeight,
+  type VedicAnalysisResult,
+  type YatiWarning,
+} from './prosody/ShastraDrivenProsodyEngine';
+
+export {
+  SHASTRA_RULE_REGISTRY,
+  ShastraDrivenProsodyEngine,
+  shastraProsodyEngine,
+  type CorpusGenre,
+  type ProsodyDomain,
+  type RuleOutcome,
+  type ShastraRuleId,
+  type ShastraRuleTrace,
+  type SyllableWeight,
+  type VedicAnalysisResult,
+  type YatiWarning,
+};
+
 export type Weight = 'L' | 'G';
-export type SyllableWeight = Weight;
-export type CorpusGenre = 'CLASSICAL' | 'ARSHA';
 export type RecommendedLayout = '2-line' | '3-line' | '4-line' | 'prose';
 export type DiagnosticSeverity = 'error' | 'warning';
 
@@ -19,6 +56,7 @@ export interface MeterValidationResult {
   detectedMeter: string;
   diagnosticLevel: 'NONE' | 'INFO_ARSHA_LICENSE' | 'ERROR';
   message: string;
+  firedRules?: ShastraRuleTrace[];
 }
 export type DiagnosticCode =
   | 'MISSING_ANUSVARA_OR_VISARGA'
@@ -37,6 +75,10 @@ export interface SyllableSpan {
   lineIndex: number;
   charStart: number;
   charEnd: number;
+  matra?: 1 | 2 | 3;
+  isPluta?: boolean;
+  gOptL?: boolean;
+  hasYanVyuhaCandidate?: boolean;
 }
 
 export interface AutoFixPayload {
@@ -66,6 +108,8 @@ export interface PadaAnalysis {
   expectedPattern?: string;
   syllableCount: number;
   isValid: boolean;
+  usedPadantaGuru?: boolean;
+  flippedGOptLIndices?: number[];
 }
 
 export interface ChandasResult {
@@ -83,6 +127,10 @@ export interface ChandasResult {
   isValid: boolean;
   isArshaVariant?: boolean;
   arshaNote?: string;
+  shastraDomain?: ProsodyDomain;
+  firedShastraRules?: ShastraRuleTrace[];
+  yatiWarnings?: YatiWarning[];
+  vedicAnalysis?: VedicAnalysisResult;
   padas: PadaAnalysis[];
   syllablesPerPada: number[];
   recommendedLayout: RecommendedLayout;
@@ -124,23 +172,9 @@ const METER_CATALOG: readonly MeterDefinition[] = [
   { name: 'Sragdhara', sanskrit: 'स्रग्धरा', syllablesPerPada: 21, pattern: 'GGGGLGGLLLLLLGGLGGLGG' },
 ];
 
-const ANUSHTUBH_ODD_VALID: ReadonlySet<string> = new Set([
-  'LGG',
-  'LLL',
-  'GLL',
-  'GGG',
-  'GLG',
-  'GGL',
-]);
+// --- Devanagari Unicode Character Classification (Sandhi & AutoFix Helpers) ---
 
-// --- Devanagari Unicode Character Classification ---
-
-const VIRAMA = '\u094D';
-const NUKTA = '\u093C';
 const ANUSVARA = '\u0902';
-const VISARGA = '\u0903';
-const CANDRABINDU = '\u0901';
-const OM_CHAR = '\u0950';
 
 function isConsonant(ch: string): boolean {
   const code = ch.charCodeAt(0);
@@ -181,283 +215,42 @@ function isIndependentVowel(ch: string): boolean {
   return isShortVowel(ch) || isLongVowel(ch);
 }
 
-function isShortMatra(ch: string): boolean {
-  return (
-    ch === '\u093F' || // ि
-    ch === '\u0941' || // ु
-    ch === '\u0943' || // ृ
-    ch === '\u0962' || // ॢ
-    ch === '\u0946' || // ॆ
-    ch === '\u094A' // ॊ
-  );
+function toShikshaSyllable(s: SyllableSpan): ShikshaSyllable {
+  return {
+    text: s.text,
+    weight: s.weight,
+    matra: s.matra ?? (s.weight === 'G' ? 2 : 1),
+    isPluta: s.isPluta ?? false,
+    hasAvagrahaAdjacent: false,
+    gOptL: s.gOptL ?? false,
+    hasYanVyuhaCandidate: s.hasYanVyuhaCandidate ?? false,
+    lineIndex: s.lineIndex,
+    charStart: s.charStart,
+    charEnd: s.charEnd,
+  };
 }
 
-function isLongMatra(ch: string): boolean {
-  return (
-    ch === '\u093E' || // ा
-    ch === '\u0940' || // ी
-    ch === '\u0942' || // ू
-    ch === '\u0944' || // ॄ
-    ch === '\u0963' || // ॣ
-    ch === '\u0947' || // े
-    ch === '\u0948' || // ै
-    ch === '\u094B' || // ो
-    ch === '\u094C' || // ौ
-    ch === '\u0945' || // ॅ
-    ch === '\u0949' || // ॉ
-    ch === '\u094E' || // ॎ
-    ch === '\u094F' // ॏ
-  );
-}
-
-function isMatra(ch: string): boolean {
-  return isShortMatra(ch) || isLongMatra(ch);
-}
-
-function isZW(ch: string): boolean {
-  return ch === '\u200C' || ch === '\u200D';
-}
-
-function isVedicAccent(ch: string): boolean {
-  const code = ch.charCodeAt(0);
-  return (code >= 0x0951 && code <= 0x0954) || (code >= 0x1cd0 && code <= 0x1cff);
-}
-
-function isSyllableModifier(ch: string): boolean {
-  return (
-    ch === ANUSVARA ||
-    ch === VISARGA ||
-    ch === CANDRABINDU ||
-    ch === '\u0900' ||
-    isVedicAccent(ch) ||
-    isZW(ch)
-  );
-}
-
-function isSpaceOrZW(ch: string): boolean {
-  return ch === ' ' || ch === '\t' || isZW(ch);
-}
-
-function skipNuktaAndZW(line: string, pos: number): number {
-  let p = pos;
-  while (p < line.length && (line[p] === NUKTA || isZW(line[p]))) {
-    p++;
-  }
-  return p;
-}
-
-function skipZW(line: string, pos: number): number {
-  let p = pos;
-  while (p < line.length && isZW(line[p])) {
-    p++;
-  }
-  return p;
+function fromShikshaSyllable(s: ShikshaSyllable): SyllableSpan {
+  return {
+    text: s.text,
+    weight: s.weight,
+    lineIndex: s.lineIndex,
+    charStart: s.charStart,
+    charEnd: s.charEnd,
+    matra: s.matra,
+    isPluta: s.isPluta,
+    gOptL: s.gOptL,
+    hasYanVyuhaCandidate: s.hasYanVyuhaCandidate,
+  };
 }
 
 /**
- * Checks whether `pos` starts one or more terminal halant consonants `(C + [nukta/ZW]* + VIRAMA + [ZW]*)+`
- * whose end is NOT followed by a consonant or matra (i.e. closes the current syllable as a coda).
- */
-function matchTerminalHalantCluster(line: string, pos: number): number {
-  let p = pos;
-  let matched = false;
-  while (p < line.length && isConsonant(line[p])) {
-    let q = skipNuktaAndZW(line, p + 1);
-    if (q < line.length && line[q] === VIRAMA) {
-      q = skipZW(line, q + 1);
-      // If followed by a consonant, this starts a conjunct onset for the NEXT syllable, not a coda.
-      if (q < line.length && isConsonant(line[q])) {
-        return matched ? p : -1;
-      }
-      matched = true;
-      p = q;
-    } else {
-      return matched ? p : -1;
-    }
-  }
-  if (!matched) return -1;
-  if (p < line.length && isMatra(line[p])) return -1;
-  return p;
-}
-
-/**
- * Checks whether `pos` (optionally skipping intra-line spaces/tabs/ZW, stopping at dandas/punctuation)
- * is immediately followed by a Devanagari conjunct `C + [nukta/ZW]* + VIRAMA + [ZW]* + C`.
- */
-function followedByConjunct(line: string, pos: number): boolean {
-  let p = pos;
-  while (p < line.length && isSpaceOrZW(line[p])) {
-    p++;
-  }
-  if (p >= line.length || !isConsonant(line[p])) {
-    return false;
-  }
-  p = skipNuktaAndZW(line, p + 1);
-  if (p >= line.length || line[p] !== VIRAMA) {
-    return false;
-  }
-  p = skipZW(line, p + 1);
-  return p < line.length && isConsonant(line[p]);
-}
-
-/**
- * Scans Sanskrit Devanagari text line-by-line into SyllableSpans with exact UTF-16 offsets.
+ * Scans Sanskrit Devanagari text line-by-line into SyllableSpans with exact UTF-16 offsets
+ * using Shiksha rules (Matra Kala, Naradiya Pluta '३', Repha Krama-Dvitva, Avagraha 'ऽ', G_OPT_L).
  */
 export function scanSyllableSpans(text: string): SyllableSpan[] {
   if (!text) return [];
-  const lines = text.split('\n');
-  const spans: SyllableSpan[] = [];
-
-  for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
-    const line = lines[lineIndex];
-    const len = line.length;
-    let i = 0;
-
-    while (i < len) {
-      const ch = line[i];
-
-      // 1. Sacred syllable Om (ॐ)
-      if (ch === OM_CHAR) {
-        const start = i;
-        i++;
-        while (i < len && (isSyllableModifier(line[i]) || line[i] === NUKTA)) {
-          i++;
-        }
-        spans.push({
-          text: line.slice(start, i),
-          weight: 'G',
-          lineIndex,
-          charStart: start,
-          charEnd: i,
-        });
-        continue;
-      }
-
-      // 2. Independent Vowel
-      if (isIndependentVowel(ch)) {
-        const start = i;
-        let hasLong = isLongVowel(ch);
-        let hasAnusvaraOrVisarga = false;
-        let hasTerminalCoda = false;
-        i++;
-
-        while (i < len && (isSyllableModifier(line[i]) || line[i] === NUKTA)) {
-          if (line[i] === ANUSVARA || line[i] === VISARGA) {
-            hasAnusvaraOrVisarga = true;
-          }
-          i++;
-        }
-
-        const codaEnd = matchTerminalHalantCluster(line, i);
-        if (codaEnd !== -1) {
-          i = codaEnd;
-          hasTerminalCoda = true;
-          while (i < len && isSyllableModifier(line[i])) {
-            if (line[i] === ANUSVARA || line[i] === VISARGA) {
-              hasAnusvaraOrVisarga = true;
-            }
-            i++;
-          }
-        }
-
-        const weight: Weight =
-          hasLong || hasAnusvaraOrVisarga || hasTerminalCoda || followedByConjunct(line, i)
-            ? 'G'
-            : 'L';
-
-        spans.push({
-          text: line.slice(start, i),
-          weight,
-          lineIndex,
-          charStart: start,
-          charEnd: i,
-        });
-        continue;
-      }
-
-      // 3. Consonant (possibly conjunct onset)
-      if (isConsonant(ch)) {
-        const start = i;
-        let pos = i;
-        let isStrayHalant = false;
-
-        while (pos < len && isConsonant(line[pos])) {
-          const afterCons = skipNuktaAndZW(line, pos + 1);
-          if (afterCons < len && line[afterCons] === VIRAMA) {
-            const afterVirama = skipZW(line, afterCons + 1);
-            if (afterVirama < len && isConsonant(line[afterVirama])) {
-              pos = afterVirama;
-              continue;
-            }
-            // Stray consonant + virama with no following consonant and no vowel nucleus
-            pos = afterVirama;
-            isStrayHalant = true;
-            break;
-          }
-          pos = afterCons;
-          break;
-        }
-
-        if (isStrayHalant) {
-          i = pos;
-          continue;
-        }
-
-        let hasLong = false;
-        let hasAnusvaraOrVisarga = false;
-        let hasTerminalCoda = false;
-
-        // Consume all consecutive matras (handles rare double-matra typos) and post-matra nukta
-        while (pos < len && (isMatra(line[pos]) || line[pos] === NUKTA || isZW(line[pos]))) {
-          if (isLongMatra(line[pos])) {
-            hasLong = true;
-          }
-          pos++;
-        }
-
-        // Consume modifiers (anusvara, visarga, candrabindu, vedic accents, ZW)
-        while (pos < len && isSyllableModifier(line[pos])) {
-          if (line[pos] === ANUSVARA || line[pos] === VISARGA) {
-            hasAnusvaraOrVisarga = true;
-          }
-          pos++;
-        }
-
-        // Attach terminal halant coda cluster if present
-        const codaEnd = matchTerminalHalantCluster(line, pos);
-        if (codaEnd !== -1) {
-          pos = codaEnd;
-          hasTerminalCoda = true;
-          while (pos < len && isSyllableModifier(line[pos])) {
-            if (line[pos] === ANUSVARA || line[pos] === VISARGA) {
-              hasAnusvaraOrVisarga = true;
-            }
-            pos++;
-          }
-        }
-
-        const weight: Weight =
-          hasLong || hasAnusvaraOrVisarga || hasTerminalCoda || followedByConjunct(line, pos)
-            ? 'G'
-            : 'L';
-
-        spans.push({
-          text: line.slice(start, pos),
-          weight,
-          lineIndex,
-          charStart: start,
-          charEnd: pos,
-        });
-        i = pos;
-        continue;
-      }
-
-      // 4. Non-syllabic characters (avagraha, dandas, digits, spaces, punctuation, stray marks)
-      i++;
-    }
-  }
-
-  return spans;
+  return scanShikshaSyllables(text).syllables.map(fromShikshaSyllable);
 }
 
 // --- Helper Functions for Pada Splitting & Pattern Scoring ---
@@ -466,10 +259,15 @@ function patternOf(syls: SyllableSpan[]): string {
   return syls.map((s) => s.weight).join('');
 }
 
-function matraOf(syls: SyllableSpan[]): number {
+function matraOf(syls: SyllableSpan[], allowPadanta = false): number {
   let sum = 0;
   for (let i = 0; i < syls.length; i++) {
-    sum += syls[i].weight === 'G' ? 2 : 1;
+    const m = syls[i].matra ?? (syls[i].weight === 'G' ? 2 : 1);
+    if (allowPadanta && i === syls.length - 1 && m === 1) {
+      sum += 2;
+    } else {
+      sum += m;
+    }
   }
   return sum;
 }
@@ -599,45 +397,56 @@ function traceAlignmentGaps(
   return { extraIndices, droppedAfterActualIndices };
 }
 
-function isValidAnushtubhCadence(pattern: string, isEvenPada: boolean): boolean {
-  if (pattern.length !== 8) return false;
-  const cad = pattern.slice(4, 7);
-  if (isEvenPada) {
-    return cad === 'LGL';
-  }
-  return ANUSHTUBH_ODD_VALID.has(cad);
+function isValidAnushtubhCadence(
+  pattern: string,
+  isEvenPada: boolean,
+  domain: ProsodyDomain = 'ARSHA'
+): boolean {
+  return evaluateAnushtubhCadence(pattern, isEvenPada, domain).valid;
 }
 
-function splitAtMatraTarget(syls: SyllableSpan[], targetMatra: number): number | null {
+function splitAtMatraTarget(
+  syls: SyllableSpan[],
+  targetMatra: number,
+  allowPadanta = true
+): number | null {
   let sum = 0;
+  let padantaFallback: number | null = null;
   for (let i = 0; i < syls.length - 1; i++) {
-    sum += syls[i].weight === 'G' ? 2 : 1;
+    const m = syls[i].matra ?? (syls[i].weight === 'G' ? 2 : 1);
+    sum += m;
     if (sum === targetMatra) {
       return i + 1;
     }
+    if (allowPadanta && sum + 1 === targetMatra && m === 1 && padantaFallback === null) {
+      padantaFallback = i + 1;
+    }
     if (sum > targetMatra) {
-      return null;
+      return padantaFallback;
     }
   }
-  return null;
+  return padantaFallback;
 }
 
 function trySplitAryaOrGiti(
   line1: SyllableSpan[],
   line2: SyllableSpan[]
 ): { name: 'Arya' | 'Giti'; sanskrit: string; padas: SyllableSpan[][] } | null {
-  const m1 = matraOf(line1);
-  const m2 = matraOf(line2);
-  if (m1 !== 30) return null;
-  if (m2 !== 27 && m2 !== 30) return null;
+  const m1 = matraOf(line1, false);
+  const m1Pad = matraOf(line1, true);
+  const m2 = matraOf(line2, false);
+  const m2Pad = matraOf(line2, true);
+  if (m1 !== 30 && m1Pad !== 30) return null;
+  if (m2 !== 27 && m2 !== 30 && m2Pad !== 27 && m2Pad !== 30) return null;
 
-  const s1 = splitAtMatraTarget(line1, 12);
-  const s2 = splitAtMatraTarget(line2, 12);
+  const s1 = splitAtMatraTarget(line1, 12, true);
+  const s2 = splitAtMatraTarget(line2, 12, true);
   if (s1 === null || s2 === null) return null;
 
+  const isArya = m2 === 27 || (m2 !== 30 && m2Pad === 27);
   return {
-    name: m2 === 27 ? 'Arya' : 'Giti',
-    sanskrit: m2 === 27 ? 'आर्या' : 'गीतिः',
+    name: isArya ? 'Arya' : 'Giti',
+    sanskrit: isArya ? 'आर्या' : 'गीतिः',
     padas: [line1.slice(0, s1), line1.slice(s1), line2.slice(0, s2), line2.slice(s2)],
   };
 }
@@ -929,14 +738,20 @@ function classifyMeter(
   if (padas.length === 4) {
     const patterns = padas.map(patternOf);
 
-    // 2a. Check exact or closest Samavritta meter
+    // 2a. Check exact or closest Samavritta meter (honoring G_OPT_L and Padanta Guru)
     let bestMeter: MeterDefinition | null = null;
     let bestDist = Infinity;
 
     for (const m of METER_CATALOG) {
       let dist = 0;
       for (let i = 0; i < 4; i++) {
-        dist += dpAlignmentDistance(patterns[i], m.pattern, false);
+        const res = resolvePadaWithBacktracking(
+          padas[i].map(toShikshaSyllable),
+          (pat) => matchesSamavrittaPattern(pat, m.pattern),
+          true
+        );
+        const candPat = res.matched ? res.resolvedPattern : patterns[i];
+        dist += dpAlignmentDistance(candPat, m.pattern, false);
       }
       if (dist < bestDist) {
         bestDist = dist;
@@ -956,10 +771,18 @@ function classifyMeter(
       let hasGStart = false;
       let hasLStart = false;
       for (let i = 0; i < 4; i++) {
-        dist += dpAlignmentDistance(patterns[i], pair.base, true);
-        if (patterns[i].length >= pair.len - 1) {
-          if (patterns[i][0] === 'G') hasGStart = true;
-          if (patterns[i][0] === 'L') hasLStart = true;
+        const res = resolvePadaWithBacktracking(
+          padas[i].map(toShikshaSyllable),
+          (pat) =>
+            pat.length === pair.len &&
+            matchesSamavrittaPattern('G' + pat.slice(1), pair.base),
+          true
+        );
+        const candPat = res.matched ? res.resolvedPattern : patterns[i];
+        dist += dpAlignmentDistance(candPat, pair.base, true);
+        if (candPat.length >= pair.len - 1) {
+          if (candPat[0] === 'G') hasGStart = true;
+          if (candPat[0] === 'L') hasLStart = true;
         }
       }
       // Upajati requires an actual mix of G and L openings among padas
@@ -995,14 +818,15 @@ function classifyMeter(
 
     // Check Arya / Giti when 2-line matra matches (and no exact Samavritta match)
     if (bestDist > 0 && nonEmptyLineCount <= 2) {
-      const m0 = matraOf(padas[0]);
-      const m1 = matraOf(padas[1]);
-      const m2 = matraOf(padas[2]);
-      const m3 = matraOf(padas[3]);
-      if (m0 === 12 && m1 === 18 && m2 === 12 && (m3 === 15 || m3 === 18)) {
+      const m0 = matraOf(padas[0], false) === 12 || matraOf(padas[0], true) === 12;
+      const m1 = matraOf(padas[1], false) === 18 || matraOf(padas[1], true) === 18;
+      const m2 = matraOf(padas[2], false) === 12 || matraOf(padas[2], true) === 12;
+      const m3Arya = matraOf(padas[3], false) === 15 || matraOf(padas[3], true) === 15;
+      const m3Giti = matraOf(padas[3], false) === 18 || matraOf(padas[3], true) === 18;
+      if (m0 && m1 && m2 && (m3Arya || m3Giti)) {
         return {
-          meterName: m3 === 15 ? 'Arya' : 'Giti',
-          meterSanskrit: m3 === 15 ? 'आर्या' : 'गीतिः',
+          meterName: m3Arya ? 'Arya' : 'Giti',
+          meterSanskrit: m3Arya ? 'आर्या' : 'गीतिः',
           meterType: 'matra',
           recommendedLayout: '2-line',
           confidence: 0.95,
@@ -1055,15 +879,16 @@ function classifyMeter(
       };
     }
 
-    // Check Arya / Giti on 4-line input too if matras match
-    const m0 = matraOf(padas[0]);
-    const m1 = matraOf(padas[1]);
-    const m2 = matraOf(padas[2]);
-    const m3 = matraOf(padas[3]);
-    if (m0 === 12 && m1 === 18 && m2 === 12 && (m3 === 15 || m3 === 18)) {
+    // Check Arya / Giti on 4-line input too if matras match (with Padanta option)
+    const m0 = matraOf(padas[0], false) === 12 || matraOf(padas[0], true) === 12;
+    const m1 = matraOf(padas[1], false) === 18 || matraOf(padas[1], true) === 18;
+    const m2 = matraOf(padas[2], false) === 12 || matraOf(padas[2], true) === 12;
+    const m3Arya = matraOf(padas[3], false) === 15 || matraOf(padas[3], true) === 15;
+    const m3Giti = matraOf(padas[3], false) === 18 || matraOf(padas[3], true) === 18;
+    if (m0 && m1 && m2 && (m3Arya || m3Giti)) {
       return {
-        meterName: m3 === 15 ? 'Arya' : 'Giti',
-        meterSanskrit: m3 === 15 ? 'आर्या' : 'गीतिः',
+        meterName: m3Arya ? 'Arya' : 'Giti',
+        meterSanskrit: m3Arya ? 'आर्या' : 'गीतिः',
         meterType: 'matra',
         recommendedLayout: '2-line',
         confidence: 0.92,
@@ -1423,16 +1248,56 @@ function collectPunctuationDiagnostics(lines: string[]): ShlokaDiagnostic[] {
   return diags;
 }
 
-const ARSHA_UPAJATI_CORE_CADENCE = 'GGLLGLGG'; // 1-indexed positions 4..11 (0-indexed 3..10)
 const ARSHA_UPAJATI_NOTE =
-  'शुद्धः आर्ष-प्रयोगः: तृतीयाक्षरे गुरुत्वम् आर्ष-काव्येषु छन्दःशास्त्रसम्मतम् अस्ति।';
+  'शुद्धः आर्ष-प्रयोगः: तृतीयाक्षरे/पञ्चमाक्षरे गुरुत्व-विकल्पः आर्ष-काव्येषु छन्दःशास्त्रसम्मतम् अस्ति।';
 
-function hasArshaUpajatiCoreCadence(pattern: string): boolean {
+function isPadaPatternCompatible(
+  actual: string,
+  expected: string,
+  allowPos0Free: boolean
+): boolean {
+  if (actual.length !== expected.length) return false;
+  for (let i = 0; i < expected.length; i++) {
+    if (allowPos0Free && i === 0) continue;
+    if (actual[i] !== expected[i]) return false;
+  }
+  return true;
+}
+
+function isArshaUpajatiResolvedPattern(pattern: string): boolean {
   return (
     pattern.length === 11 &&
     pattern[1] === 'G' &&
-    pattern.slice(3, 11) === ARSHA_UPAJATI_CORE_CADENCE
+    pattern[3] === 'G' &&
+    pattern.slice(5, 10) === 'LLGLG' &&
+    pattern[10] === 'G'
   );
+}
+
+function pushUniqueRule(
+  traces: ShastraRuleTrace[],
+  seen: Set<string>,
+  ruleId: ShastraRuleId,
+  outcome: RuleOutcome,
+  detail: string,
+  padaIndex?: number,
+  syllableIndex?: number
+): void {
+  const key = `${ruleId}:${outcome}:${padaIndex ?? -1}:${syllableIndex ?? -1}`;
+  if (seen.has(key)) return;
+  seen.add(key);
+  const reg = SHASTRA_RULE_REGISTRY[ruleId];
+  traces.push({
+    ruleId: reg.id,
+    title: reg.title,
+    sanskritSutra: reg.sanskritSutra,
+    source: reg.source,
+    category: reg.category,
+    outcome,
+    detail,
+    ...(padaIndex !== undefined ? { padaIndex } : {}),
+    ...(syllableIndex !== undefined ? { syllableIndex } : {}),
+  });
 }
 
 /**
@@ -1444,62 +1309,15 @@ export function validateUpajatiPada(
   syllables: readonly SyllableWeight[],
   genre: CorpusGenre = 'ARSHA'
 ): MeterValidationResult {
-  if (syllables.length !== 11) {
-    return {
-      isValid: false,
-      detectedMeter: 'Unknown',
-      diagnosticLevel: 'ERROR',
-      message: `अक्षरसंख्या-दोषः: ११ अक्षराणि अपेक्षितानि, परं ${syllables.length} प्राप्तानि।`,
-    };
-  }
-
-  const pat = syllables.join('');
-  if (!hasArshaUpajatiCoreCadence(pat)) {
-    return {
-      isValid: false,
-      detectedMeter: 'Non-Upajati',
-      diagnosticLevel: 'ERROR',
-      message: 'छन्दोभङ्गः: मुख्य-गण-विन्यासः (त-ज-ग-ग) न मिलति।',
-    };
-  }
-
-  const first = syllables[0];
-  const third = syllables[2];
-
-  if (third === 'L') {
-    const subMeter =
-      first === 'G' ? 'इन्द्रवज्रा (Indravajra)' : 'उपेन्द्रवज्रा (Upendravajra)';
-    return {
-      isValid: true,
-      detectedMeter: `उपजातिः - ${subMeter}`,
-      diagnosticLevel: 'NONE',
-      message: 'सर्वथा शुद्धः पादः।',
-    };
-  }
-
-  if (third === 'G' && genre === 'ARSHA') {
-    return {
-      isValid: true,
-      detectedMeter: 'आर्ष-उपजातिः (Arsha Upajati Variant)',
-      diagnosticLevel: 'INFO_ARSHA_LICENSE',
-      message: ARSHA_UPAJATI_NOTE,
-    };
-  }
-
-  return {
-    isValid: false,
-    detectedMeter: 'Upajati (Flawed)',
-    diagnosticLevel: 'ERROR',
-    message: 'लौकिक-काव्य-दोषः: तृतीयाक्षरे लघु (L) अपेक्षितम्, परं गुरु (G) प्राप्तम्।',
-  };
+  return validateUpajatiPadaShastra(syllables, genre);
 }
 
 /**
- * Analyzes Sanskrit shloka text for Chandas meter, Laghu/Guru Prastara, and Sandhi/prosody diagnostics.
+ * Analyzes Sanskrit shloka text for Chandas meter, Laghu/Guru Prastara, Sandhi, Yati, and Shastra rules.
  */
 export function detectChandas(
   text: string,
-  options?: { genre?: CorpusGenre }
+  options?: { genre?: CorpusGenre; domain?: ProsodyDomain }
 ): ChandasResult {
   const genre: CorpusGenre = options?.genre ?? 'ARSHA';
   if (!text || !text.trim()) {
@@ -1508,6 +1326,8 @@ export function detectChandas(
       meterType: 'unknown',
       confidence: 0,
       isValid: false,
+      shastraDomain: options?.domain ?? genre,
+      firedShastraRules: [],
       padas: [],
       syllablesPerPada: [],
       recommendedLayout: '2-line',
@@ -1516,8 +1336,60 @@ export function detectChandas(
   }
 
   const lines = text.split('\n');
-  const allSpans = scanSyllableSpans(text);
+  const scan = scanShikshaSyllables(text);
+  const allSpans: SyllableSpan[] = scan.syllables.map(fromShikshaSyllable);
   const dandaCount = (text.match(/[।॥]/g) || []).length;
+  const nonEmptyLineCount = lines.filter((l) => l.trim().length > 0).length;
+
+  const domain: ProsodyDomain =
+    options?.domain ??
+    (options?.genre === 'CLASSICAL'
+      ? 'CLASSICAL'
+      : scan.hasVedicAccents ||
+        scan.plutaCount > 0 ||
+        (nonEmptyLineCount === 3 && allSpans.length >= 21 && allSpans.length <= 26)
+      ? 'VEDIC'
+      : 'ARSHA');
+
+  const firedShastraRules: ShastraRuleTrace[] = [];
+  const seenRules = new Set<string>();
+
+  if (scan.syllables.length > 0) {
+    pushUniqueRule(
+      firedShastraRules,
+      seenRules,
+      'SHIKSHA_MATRA_KALA',
+      'APPLIED',
+      `${scan.syllables.length} अक्षराणि (${scan.halantaMergedCount} हलन्त-संयोग सहित)।`
+    );
+  }
+  if (scan.kramaDvitvaCount > 0) {
+    pushUniqueRule(
+      firedShastraRules,
+      seenRules,
+      'SHIKSHA_REPHA_KRAMA_DVITVA',
+      'APPLIED',
+      `${scan.kramaDvitvaCount} रेफ-द्वित्व मानकीकरण।`
+    );
+  }
+  if (scan.avagrahaCount > 0) {
+    pushUniqueRule(
+      firedShastraRules,
+      seenRules,
+      'SHIKSHA_AVAGRAHA_ZERO',
+      'APPLIED',
+      `${scan.avagrahaCount} अवग्रह 'ऽ' (0 मात्रा / 0 अक्षर)।`
+    );
+  }
+  if (scan.plutaCount > 0) {
+    pushUniqueRule(
+      firedShastraRules,
+      seenRules,
+      'SHIKSHA_PLUTA_NARADIYA',
+      'APPLIED',
+      `${scan.plutaCount} प्लुत '३' स्वर (3 मात्रा Guru)।`
+    );
+  }
 
   // Prose guard (e.g. Mangala #17 preface; never misclassify 1-line Sragdhara <= 84 syl)
   if (allSpans.length > 100 || (text.length > 400 && dandaCount < 6)) {
@@ -1527,6 +1399,8 @@ export function detectChandas(
       meterType: 'prose',
       confidence: 0.9,
       isValid: true,
+      shastraDomain: domain,
+      firedShastraRules,
       padas: [],
       syllablesPerPada: [],
       recommendedLayout: 'prose',
@@ -1540,6 +1414,8 @@ export function detectChandas(
       meterType: 'unknown',
       confidence: 0,
       isValid: false,
+      shastraDomain: domain,
+      firedShastraRules,
       padas: [],
       syllablesPerPada: [],
       recommendedLayout: '2-line',
@@ -1547,7 +1423,60 @@ export function detectChandas(
     };
   }
 
-  const nonEmptyLineCount = lines.filter((l) => l.trim().length > 0).length;
+  // Vedic Mantra Handling (Gayatri 24..Jagati 48 with Nicrit/Bhurik/Virat/Svarat + Yan-Vyuha)
+  if (domain === 'VEDIC') {
+    const vedicRawPadas = splitIntoShastraPadas(lines, scan.syllables, 'VEDIC');
+    const vedic = analyzeVedicMeter(vedicRawPadas);
+    if (vedic) {
+      pushUniqueRule(
+        firedShastraRules,
+        seenRules,
+        'VEDIC_CHANDAS_TOLERANCE',
+        vedic.delta === 0 ? 'APPLIED' : 'SHASTRA_LICENSE_APPLIED',
+        vedic.delta === 0
+          ? `शुद्ध ${vedic.meterSanskrit}: ${vedic.actualSyllables} अक्षराणि।`
+          : `${vedic.vikritiSanskrit} (${vedic.delta > 0 ? '+' : ''}${vedic.delta}): ${vedic.actualSyllables}/${vedic.baseSyllables} अक्षराणि।`
+      );
+      if (vedic.vyuhaCandidates.length > 0) {
+        pushUniqueRule(
+          firedShastraRules,
+          seenRules,
+          'VEDIC_YAN_VYUHA',
+          vedic.resolvedByVyuha ? 'SHASTRA_LICENSE_APPLIED' : 'INFO',
+          `यण्-व्यूह सम्भावना: ${vedic.vyuhaCandidates.map((v) => v.text).join(', ')}।`
+        );
+      }
+      const vedicPadas: PadaAnalysis[] = vedicRawPadas.map((syls, idx) => {
+        const mapped = syls.map(fromShikshaSyllable);
+        return {
+          padaIndex: idx,
+          syllables: mapped,
+          pattern: patternOf(mapped),
+          syllableCount: mapped.length,
+          isValid: true,
+        };
+      });
+      const punctDiags = collectPunctuationDiagnostics(lines);
+      const uniformLen =
+        vedicPadas.length > 0 &&
+        vedicPadas.every((p) => p.syllableCount === vedicPadas[0].syllableCount);
+      return {
+        meterName: vedic.meterName,
+        meterSanskrit: vedic.meterSanskrit,
+        meterType: uniformLen ? 'samavritta' : 'vishamavritta',
+        confidence: 0.94,
+        isValid: !punctDiags.some((d) => d.severity === 'error'),
+        shastraDomain: 'VEDIC',
+        firedShastraRules,
+        vedicAnalysis: vedic,
+        padas: vedicPadas,
+        syllablesPerPada: vedicPadas.map((p) => p.syllableCount),
+        recommendedLayout: vedicPadas.length === 3 ? '3-line' : '4-line',
+        diagnostics: punctDiags,
+      };
+    }
+  }
+
   const rawPadas = splitIntoPadas(lines, allSpans);
   const match = classifyMeter(lines, rawPadas, nonEmptyLineCount);
 
@@ -1561,14 +1490,47 @@ export function detectChandas(
 
   for (let pIdx = 0; pIdx < rawPadas.length; pIdx++) {
     const syls = rawPadas[pIdx];
-    const pat = patternOf(syls);
+    const shikshaSyls = syls.map(toShikshaSyllable);
+    let pat = patternOf(syls);
     const expected = match.expectedPatterns[pIdx];
     let padaValid = true;
+    let usedPadantaGuru = false;
+    let flippedGOptLIndices: number[] = [];
 
     if (match.meterType === 'anushtubh') {
       const isEven = pIdx % 2 === 1;
       if (syls.length === 8) {
-        if (!isValidAnushtubhCadence(pat, isEven)) {
+        const res = resolvePadaWithBacktracking(
+          shikshaSyls,
+          (candPat) => evaluateAnushtubhCadence(candPat, isEven, domain).valid,
+          false
+        );
+        if (res.matched) {
+          pat = res.resolvedPattern;
+          flippedGOptLIndices = res.flippedGOptLIndices;
+          if (flippedGOptLIndices.length > 0) {
+            pushUniqueRule(
+              firedShastraRules,
+              seenRules,
+              'PINGALA_SAMYOGA_APAVADA',
+              'APPLIED',
+              `परेण लघौ वा: ${flippedGOptLIndices.map((idx) => syls[idx]?.text ?? '').join(', ')} लघु।`,
+              pIdx,
+              flippedGOptLIndices[0]
+            );
+          }
+          const cadCheck = evaluateAnushtubhCadence(pat, isEven, domain);
+          if (cadCheck.ruleId) {
+            pushUniqueRule(
+              firedShastraRules,
+              seenRules,
+              cadCheck.ruleId,
+              cadCheck.outcome,
+              `पाद ${pIdx + 1}: ${cadCheck.cadenceKind}`,
+              pIdx
+            );
+          }
+        } else {
           padaValid = false;
           const anchorStart = syls[4];
           const anchorEnd =
@@ -1635,57 +1597,118 @@ export function detectChandas(
     ) {
       const expLen = expected.length;
       if (syls.length === expLen) {
-        const isArshaPos3Variant =
-          genre === 'ARSHA' &&
-          isTrishtupUpajatiFamily &&
-          pat[2] === 'G' &&
-          hasArshaUpajatiCoreCadence(pat);
-        if (isArshaPos3Variant) {
-          hasArshaUpajatiVariant = true;
-        }
+        const res = resolvePadaWithBacktracking(
+          shikshaSyls,
+          (candPat) => {
+            if (isPadaPatternCompatible(candPat, expected, match.isUpajati)) {
+              return true;
+            }
+            if (
+              domain === 'ARSHA' &&
+              isTrishtupUpajatiFamily &&
+              isArshaUpajatiResolvedPattern(candPat)
+            ) {
+              return true;
+            }
+            return false;
+          },
+          true
+        );
 
-        for (let pos = 0; pos < expLen; pos++) {
-          if (match.isUpajati && pos === 0) continue;
-          if (isArshaPos3Variant && pos === 2) continue;
-          if (pos === expLen - 1 && expected[pos] === 'G') continue; // पादान्ते गुरुर्वा
+        if (res.matched) {
+          pat = res.resolvedPattern;
+          usedPadantaGuru = res.usedPadantaGuru;
+          flippedGOptLIndices = res.flippedGOptLIndices;
+          if (usedPadantaGuru) {
+            pushUniqueRule(
+              firedShastraRules,
+              seenRules,
+              'PINGALA_PADANTA_GURU',
+              'APPLIED',
+              `पाद ${pIdx + 1} पादान्त-गुरु विकल्पः (${syls[syls.length - 1]?.text ?? ''})।`,
+              pIdx
+            );
+          }
+          if (flippedGOptLIndices.length > 0) {
+            pushUniqueRule(
+              firedShastraRules,
+              seenRules,
+              'PINGALA_SAMYOGA_APAVADA',
+              'APPLIED',
+              `परेण लघौ वा: ${flippedGOptLIndices.map((idx) => syls[idx]?.text ?? '').join(', ')} लघु।`,
+              pIdx,
+              flippedGOptLIndices[0]
+            );
+          }
+          if (
+            domain === 'ARSHA' &&
+            isTrishtupUpajatiFamily &&
+            !isPadaPatternCompatible(pat, expected, true) &&
+            isArshaUpajatiResolvedPattern(pat)
+          ) {
+            hasArshaUpajatiVariant = true;
+            pushUniqueRule(
+              firedShastraRules,
+              seenRules,
+              'ARSHA_UPAJATI_LICENSE',
+              'SHASTRA_LICENSE_APPLIED',
+              `पाद ${pIdx + 1}: तृतीयाक्षरे/पञ्चमाक्षरे आर्ष-गुरुत्वम् स्वीकृतम्।`,
+              pIdx
+            );
+          }
+        } else {
+          const isArshaPos3Variant =
+            domain === 'ARSHA' &&
+            isTrishtupUpajatiFamily &&
+            pat[2] === 'G' &&
+            isArshaUpajatiResolvedPattern(pat);
+          if (isArshaPos3Variant) {
+            hasArshaUpajatiVariant = true;
+          }
 
-          const expW = expected[pos];
-          const actW = pat[pos];
-          if (expW === 'G' && actW === 'L') {
-            padaValid = false;
-            const syl = syls[pos];
-            const cleanText = syl.text.replace(/[\u200C\u200D]+$/g, '');
-            const fixedText = cleanText + ANUSVARA;
-            diagnostics.push({
-              code: 'MISSING_ANUSVARA_OR_VISARGA',
-              severity: 'error',
-              lineIndex: syl.lineIndex,
-              charStart: syl.charStart,
-              charEnd: syl.charEnd,
-              snippet: syl.text,
-              message: `पाद ${pIdx + 1}, अक्षर ${pos + 1} ('${syl.text}') पर गुरु (G) अपेक्षित है, पर लघु (L) मिला (संभवतः अनुस्वार 'ं' या विसर्ग 'ः' छूटा है)।`,
-              suggestion: `यहाँ गुरु (G) मात्रा अपेक्षित है; अनुस्वार (ं), विसर्ग (ः) या दीर्घ मात्रा की जाँच करें।`,
-              autoFix: {
+          for (let pos = 0; pos < expLen; pos++) {
+            if (match.isUpajati && pos === 0) continue;
+            if (isArshaPos3Variant && pos === 2) continue;
+            if (pos === expLen - 1 && expected[pos] === 'G') continue; // पादान्ते गुरुर्वा
+
+            const expW = expected[pos];
+            const actW = pat[pos];
+            if (expW === 'G' && actW === 'L') {
+              padaValid = false;
+              const syl = syls[pos];
+              const cleanText = syl.text.replace(/[\u200C\u200D]+$/g, '');
+              const fixedText = cleanText + ANUSVARA;
+              diagnostics.push({
+                code: 'MISSING_ANUSVARA_OR_VISARGA',
+                severity: 'error',
                 lineIndex: syl.lineIndex,
                 charStart: syl.charStart,
                 charEnd: syl.charEnd,
-                replacement: fixedText,
-                label: `अनुस्वार जोड़ें (${syl.text} → ${fixedText})`,
-              },
-            });
-          } else if (expW === 'L' && actW === 'G') {
-            padaValid = false;
-            const syl = syls[pos];
-            diagnostics.push({
-              code: 'UNEXPECTED_GURU_WEIGHT',
-              severity: 'error',
-              lineIndex: syl.lineIndex,
-              charStart: syl.charStart,
-              charEnd: syl.charEnd,
-              snippet: syl.text,
-              message: `पाद ${pIdx + 1}, अक्षर ${pos + 1} ('${syl.text}') पर लघु (L) अपेक्षित है, पर गुरु (G) मिला।`,
-              suggestion: `यहाँ लघु (L) मात्रा अपेक्षित है; अनावश्यक दीर्घ मात्रा, अनुस्वार, विसर्ग या संयुक्ताक्षर की जाँच करें।`,
-            });
+                snippet: syl.text,
+                message: `पाद ${pIdx + 1}, अक्षर ${pos + 1} ('${syl.text}') पर गुरु (G) अपेक्षित है, पर लघु (L) मिला (संभवतः अनुस्वार 'ं' या विसर्ग 'ः' छूटा है)।`,
+                suggestion: `यहाँ गुरु (G) मात्रा अपेक्षित है; अनुस्वार (ं), विसर्ग (ः) या दीर्घ मात्रा की जाँच करें।`,
+                autoFix: {
+                  lineIndex: syl.lineIndex,
+                  charStart: syl.charStart,
+                  charEnd: syl.charEnd,
+                  replacement: fixedText,
+                  label: `अनुस्वार जोड़ें (${syl.text} → ${fixedText})`,
+                },
+              });
+            } else if (expW === 'L' && actW === 'G') {
+              padaValid = false;
+              const syl = syls[pos];
+              diagnostics.push({
+                code: 'UNEXPECTED_GURU_WEIGHT',
+                severity: 'error',
+                lineIndex: syl.lineIndex,
+                charStart: syl.charStart,
+                charEnd: syl.charEnd,
+                snippet: syl.text,
+                message: `पाद ${pIdx + 1}, अक्षर ${pos + 1} ('${syl.text}') पर लघु (L) अपेक्षित है, पर गुरु (G) मिला।`,
+                suggestion: `यहाँ लघु (L) मात्रा अपेक्षित है; अनावश्यक दीर्घ मात्रा, अनुस्वार, विसर्ग या संयुक्ताक्षर की जाँच करें।`,
+              });
+            }
           }
         }
       } else {
@@ -1737,9 +1760,32 @@ export function detectChandas(
         }
       }
     } else if (match.meterType === 'matra') {
-      const m = matraOf(syls);
+      const mDirect = matraOf(syls, false);
+      const mPad = matraOf(syls, true);
       const targetM = pIdx === 0 || pIdx === 2 ? 12 : pIdx === 1 ? 18 : match.meterName === 'Arya' ? 15 : 18;
-      padaValid = m === targetM;
+      if (mDirect === targetM) {
+        padaValid = true;
+      } else if (mPad === targetM) {
+        padaValid = true;
+        usedPadantaGuru = true;
+        pushUniqueRule(
+          firedShastraRules,
+          seenRules,
+          'PINGALA_PADANTA_GURU',
+          'APPLIED',
+          `मात्रिक पाद ${pIdx + 1} पादान्त-गुरु विकल्पः।`,
+          pIdx
+        );
+      } else {
+        padaValid = false;
+      }
+      pushUniqueRule(
+        firedShastraRules,
+        seenRules,
+        'PINGALA_MATRA_ARYA_GITI',
+        'APPLIED',
+        `${match.meterSanskrit ?? match.meterName} (${targetM} मात्रा)`
+      );
     } else if (match.meterType === 'unknown') {
       padaValid = false;
     }
@@ -1751,7 +1797,27 @@ export function detectChandas(
       expectedPattern: expected,
       syllableCount: syls.length,
       isValid: padaValid,
+      ...(usedPadantaGuru ? { usedPadantaGuru: true } : {}),
+      ...(flippedGOptLIndices.length > 0 ? { flippedGOptLIndices } : {}),
     });
+  }
+
+  // Paninian Sandhi/Samasa Yati Analysis (advisory yatiWarnings; preserves ALL_DIAGNOSTIC_CODES)
+  const yati = analyzeYatiBoundaries(
+    lines,
+    rawPadas.map((p) => p.map(toShikshaSyllable)),
+    match.meterName
+  );
+  if (yati.evaluations.length > 0) {
+    pushUniqueRule(
+      firedShastraRules,
+      seenRules,
+      'PANINI_YATI_SANDHI_SAMASA',
+      yati.warnings.length > 0 ? 'WARNING' : 'APPLIED',
+      yati.warnings.length > 0
+        ? `${yati.warnings.length} यति-सूचना (YATI_WARNING) प्राप्त।`
+        : `यति-परीक्षणम् शुद्धम् (${yati.evaluations.map((e) => e.boundaryKind).join(', ')})।`
+    );
   }
 
   // Append Sandhi & Punctuation warnings
@@ -1789,6 +1855,9 @@ export function detectChandas(
     ...(hasArshaUpajatiVariant
       ? { isArshaVariant: true, arshaNote: ARSHA_UPAJATI_NOTE }
       : {}),
+    shastraDomain: domain,
+    firedShastraRules,
+    ...(yati.warnings.length > 0 ? { yatiWarnings: yati.warnings } : {}),
     padas,
     syllablesPerPada: padas.map((p) => p.syllableCount),
     recommendedLayout: match.recommendedLayout,
@@ -1801,7 +1870,7 @@ export function detectChandas(
  */
 export function analyzeShloka(
   text: string,
-  options?: { genre?: CorpusGenre }
+  options?: { genre?: CorpusGenre; domain?: ProsodyDomain }
 ): ChandasResult {
   return detectChandas(text, options);
 }
