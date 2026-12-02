@@ -17,6 +17,7 @@ import {
   Maximize2,
   ZoomIn,
   ZoomOut,
+  PenLine,
 } from 'lucide-react';
 import { ShlokaLineRenderer } from './ShlokaLineRenderer';
 import { FocusModeShell } from './FocusModeShell';
@@ -435,6 +436,16 @@ export function ShlokMalaClient({ data, malaNum, proofreadMode: initialProofread
                     <Copy className="w-4 h-4" />
                   )}
                 </button>
+
+                <Link
+                  href={`/shodhan/?verseId=${encodeURIComponent(shlokKey)}`}
+                  className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium text-textMuted hover:text-accent hover:bg-subtle transition-colors min-h-[34px]"
+                  title={t('reader.suggestCorrection')}
+                  aria-label={t('reader.suggestCorrection')}
+                >
+                  <PenLine className="w-3.5 h-3.5 shrink-0" />
+                  <span className={`hidden sm:inline ${fontClass}`}>{t('reader.suggestCorrection')}</span>
+                </Link>
               </div>
             </div>
 

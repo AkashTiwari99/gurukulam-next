@@ -37,6 +37,7 @@ export function Navbar() {
       { href: '/campus', label: t('nav.campus') },
       { href: '/gallery', label: t('nav.gallery') },
       { href: '/keyboard', label: t('nav.keyboard') },
+      { href: '/shodhan/', label: t('nav.shodhan') },
       { href: '/contact', label: t('nav.contact') },
     ],
     [t]
@@ -136,7 +137,10 @@ export function Navbar() {
 
             {/* Direct Links */}
             {directNavLinks.map((link) => {
-              const isActive = pathname === link.href;
+              const isActive =
+                link.href === '/shodhan/'
+                  ? pathname.startsWith('/shodhan')
+                  : pathname === link.href;
               return (
                 <Link
                   key={link.href}
@@ -325,7 +329,10 @@ export function Navbar() {
                   </Link>
 
                   {directNavLinks.map((link) => {
-                    const isActive = pathname === link.href;
+                    const isActive =
+                      link.href === '/shodhan/'
+                        ? pathname.startsWith('/shodhan')
+                        : pathname === link.href;
                     return (
                       <Link
                         key={link.href}

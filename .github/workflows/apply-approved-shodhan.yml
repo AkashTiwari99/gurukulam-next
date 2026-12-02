@@ -1,0 +1,148 @@
+name: Apply Approved Shodhan Correction
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+
+jobs:
+  apply-correction:
+    if: >-
+      github.event.label.name == 'approved' &&
+      contains(github.event.issue.labels.*.name, 'shodhan')
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit_push.outputs.changed }}
+    steps:
+      - name: Checkout orgin_main
+        uses: actions/checkout@v4
+        with:
+          ref: orgin_main
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Apply & verify shloka correction
+        id: apply
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          set -o pipefail
+          npx tsx scripts/applyIssueCorrection.ts 2>&1 | tee /tmp/shodhan_apply.log
+
+      - name: Regenerate prosody static audit bundle
+        run: npm run audit:prosody
+
+      - name: Commit and push correction to orgin_main
+        id: commit_push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$(git status --porcelain content/ public/prosody-audits.json)" ]; then
+            git add content/ public/prosody-audits.json
+            git commit -m "fix(shodhan): apply verified verse correction (#${{ github.event.issue.number }})"
+            git push origin HEAD:orgin_main
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Comment commit and close issue
+        if: success()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const changed = '${{ steps.commit_push.outputs.changed }}' === 'true';
+            const sha = '${{ steps.commit_push.outputs.sha }}';
+            const commitUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/commit/${sha}`;
+            const body = changed
+              ? `संशोधन सत्यापित होकर \`orgin_main\` शाखा में सम्मिलित कर दिया गया है।\n\nCommit: ${commitUrl}`
+              : 'प्रस्तावित पाठ पहले से ही संचिका में उपस्थित है; किसी अतिरिक्त परिवर्तन की आवश्यकता नहीं रही।';
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body,
+            });
+            await github.rest.issues.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              state: 'closed',
+              state_reason: 'completed',
+            });
+
+      - name: Report failure on issue
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs');
+            let detail = 'Workflow execution failed before completing patch.';
+            try {
+              const raw = fs.readFileSync('/tmp/shodhan_apply.log', 'utf8').trim();
+              if (raw) {
+                detail = raw.slice(-2000);
+              }
+            } catch (_) {}
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: `स्वचालित पाठ-शोधन सत्यापन असफल रहा; संचिका में कोई परिवर्तन नहीं किया गया।\n\n\`\`\`\n${detail}\n\`\`\``,
+            });
+
+  deploy-pages:
+    needs: apply-correction
+    if: needs.apply-correction.outputs.changed == 'true'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: 'pages'
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout orgin_main
+        uses: actions/checkout@v4
+        with:
+          ref: orgin_main
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build static export
+        env:
+          NEXT_PUBLIC_BASE_PATH: /gurukulam-next
+        run: npm run build
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./out
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

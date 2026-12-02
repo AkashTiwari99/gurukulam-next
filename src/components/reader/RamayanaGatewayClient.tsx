@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Sparkles, ChevronRight, SpellCheck, Bookmark, Maximize2 } from 'lucide-react';
+import { Sparkles, ChevronRight, SpellCheck, Bookmark, Maximize2, PenLine } from 'lucide-react';
 import { ShlokaLineRenderer } from '@/components/reader/ShlokaLineRenderer';
 import { FocusModeShell } from '@/components/reader/FocusModeShell';
 import { ScriptSwitcher } from '@/components/theme/ScriptSwitcher';
@@ -115,20 +115,32 @@ export function RamayanaGatewayClient({ mangala, kandas }: RamayanaGatewayClient
                 {script === 'english' ? `Verse #${v.number}` : transliterate(`मङ्गल #${v.number}`, script)}
               </span>
 
-              <button
-                type="button"
-                onClick={() => toggleMangalaBookmark(v)}
-                aria-pressed={isBookmarked}
-                aria-label={isBookmarked ? t('reader.bookmarked') : t('reader.bookmark')}
-                title={isBookmarked ? t('reader.bookmarked') : t('reader.bookmark')}
-                className={`p-2 rounded-xl transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center ${
-                  isBookmarked
-                    ? 'text-accent bg-accent-soft'
-                    : 'text-textMuted hover:text-accent hover:bg-subtle'
-                }`}
-              >
-                <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-current' : ''}`} />
-              </button>
+              <div className="flex items-center space-x-1">
+                <button
+                  type="button"
+                  onClick={() => toggleMangalaBookmark(v)}
+                  aria-pressed={isBookmarked}
+                  aria-label={isBookmarked ? t('reader.bookmarked') : t('reader.bookmark')}
+                  title={isBookmarked ? t('reader.bookmarked') : t('reader.bookmark')}
+                  className={`p-2 rounded-xl transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center ${
+                    isBookmarked
+                      ? 'text-accent bg-accent-soft'
+                      : 'text-textMuted hover:text-accent hover:bg-subtle'
+                  }`}
+                >
+                  <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-current' : ''}`} />
+                </button>
+
+                <Link
+                  href={`/shodhan/?verseId=${encodeURIComponent(v.id)}`}
+                  className="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl text-xs font-medium text-textMuted hover:text-accent hover:bg-subtle transition-colors min-h-[36px]"
+                  title={t('reader.suggestCorrection')}
+                  aria-label={t('reader.suggestCorrection')}
+                >
+                  <PenLine className="w-3.5 h-3.5 shrink-0" />
+                  <span className={`hidden sm:inline ${fontClass}`}>{t('reader.suggestCorrection')}</span>
+                </Link>
+              </div>
             </div>
             <div className="py-2">
               {proofreadMode ? (

@@ -1,0 +1,56 @@
+name: Prosody Static Audit
+
+on:
+  push:
+    branches: ['orgin_main']
+    paths:
+      - 'content/**/*.json'
+      - 'src/lib/prosody/**'
+      - 'scripts/generateProsodyAuditsJson.ts'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: 'prosody-static-audit'
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: orgin_main
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run TypeScript Check
+        run: npx tsc --noEmit
+
+      - name: Run Unit Tests
+        run: npm run test
+
+      - name: Regenerate prosody-audits.json
+        run: npm run audit:prosody
+
+      - name: Commit updated prosody-audits.json if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$(git status --porcelain public/prosody-audits.json)" ]; then
+            git add public/prosody-audits.json
+            git commit -m "chore(prosody): regenerate static prosody-audits.json"
+            git push origin HEAD:orgin_main
+          else
+            echo "No changes to public/prosody-audits.json"
+          fi

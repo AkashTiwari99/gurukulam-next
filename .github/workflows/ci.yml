@@ -23,6 +23,12 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
+      - name: Run TypeScript Check
+        run: npx tsc --noEmit
+
+      - name: Run Unit Tests
+        run: npm run test
+
       - name: Run Next.js Build
         env:
           NEXT_PUBLIC_BASE_PATH: /gurukulam-next

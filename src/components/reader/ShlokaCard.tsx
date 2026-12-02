@@ -1,7 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { Copy, Check, ChevronDown, ChevronUp, BookOpen, Bookmark, Share2 } from 'lucide-react';
+import Link from 'next/link';
+import { Copy, Check, ChevronDown, ChevronUp, BookOpen, Bookmark, Share2, PenLine } from 'lucide-react';
 import { ShlokaLineRenderer } from './ShlokaLineRenderer';
 import { ShlokaDiagnosticCard } from '@/components/ShlokaDiagnosticCard';
 import type { AutoFixPayload } from '@/lib/chandasDetector';
@@ -189,6 +190,17 @@ export function ShlokaCard({
               <Copy className="w-4 h-4" />
             )}
           </button>
+
+          {/* Suggest Correction Link */}
+          <Link
+            href={`/shodhan/?verseId=${encodeURIComponent(verse.id)}`}
+            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl text-xs font-medium text-textMuted hover:text-accent hover:bg-subtle transition-colors min-h-[36px]"
+            title={t('reader.suggestCorrection')}
+            aria-label={t('reader.suggestCorrection')}
+          >
+            <PenLine className="w-3.5 h-3.5 shrink-0" />
+            <span className={`hidden sm:inline ${fontClass}`}>{t('reader.suggestCorrection')}</span>
+          </Link>
         </div>
       </div>
 

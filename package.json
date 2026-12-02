@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "audit:prosody": "tsx scripts/generateProsodyAuditsJson.ts"
   },
   "dependencies": {
     "clsx": "^2.1.1",
