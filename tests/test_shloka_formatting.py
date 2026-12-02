@@ -312,7 +312,7 @@ class TestShlokaFormatting(unittest.TestCase):
                 [
                     "पुण्यं पापहरं सदा शिवकरं विज्ञानभक्तिप्रदं",
                     "मायामोहमलापहं सुविमलं प्रेमाम्बुपूरं शुभम् ।",
-                    "श्रीमद्रामचरित्रमानसममिदं भक्त्याऽवगाहन्ति ये",
+                    "श्रीमद्रामचरित्रमानसमिदं भक्त्याऽवगाहन्ति ये",
                     "ते संसारपतङ्गघोरकिरणैर्दह्यन्ति नो मानवाः ॥ १ ॥",
                 ],
                 "makaranda-shlok-62",
@@ -615,7 +615,9 @@ class TestShlokaFormatting(unittest.TestCase):
         const cases = {json.dumps(cases)};
         const report = {{}};
         for (const [k, txt] of Object.entries(cases)) {{
-            const res = detectChandas(txt);
+            const res = k === "unexpected_guru"
+                ? detectChandas(txt, {{ genre: "CLASSICAL" }})
+                : detectChandas(txt);
             const lines = txt.split("\\n");
             const spans = scanSyllableSpans(txt);
             const spanOk = spans.every(s => lines[s.lineIndex].slice(s.charStart, s.charEnd) === s.text);
@@ -710,6 +712,44 @@ class TestShlokaFormatting(unittest.TestCase):
         pu_diags = [d for d in rep["punct_err"]["diagSlices"] if d["code"] == "PUNCTUATION_OR_SPACING_ERROR"]
         self.assertEqual(len(pu_diags), 3)
         self.assertEqual({d["sliced"] for d in pu_diags}, {"  ", "।", "॥"})
+
+    def test_arsha_upajati_license_and_validate_upajati_pada(self):
+        with open("content/shlok_mala/shlok_mala_3.json", "r", encoding="utf-8") as f:
+            sm3 = {s["id"]: s["sanskrit"] for s in json.load(f)["shlokas"]}
+        gita_2_5 = sm3["gita-shlok-4"]
+
+        code = f"""
+        const {{ validateUpajatiPada }} = require({json.dumps(self.compiled_chandas_js)});
+        const gitaArsha = detectChandas({json.dumps(gita_2_5)});
+        const gitaClassical = detectChandas({json.dumps(gita_2_5)}, {{ genre: 'CLASSICAL' }});
+        const padaArsha = validateUpajatiPada('GGGGGLLGLGG'.split(''), 'ARSHA');
+        const padaClassical = validateUpajatiPada('GGGGGLLGLGG'.split(''), 'CLASSICAL');
+        const padaIndra = validateUpajatiPada('GGLGGLLGLGG'.split(''), 'CLASSICAL');
+        const padaBadLen = validateUpajatiPada('GGLGGLLGLG'.split(''));
+        const padaBadCadence = validateUpajatiPada('GGGGGGGGGGG'.split(''), 'ARSHA');
+        console.log(JSON.stringify({{ gitaArsha, gitaClassical, padaArsha, padaClassical, padaIndra, padaBadLen, padaBadCadence }}));
+        """
+        res = json.loads(self.run_chandas_node(code))
+
+        self.assertTrue(res["gitaArsha"]["isValid"])
+        self.assertTrue(res["gitaArsha"]["isArshaVariant"])
+        self.assertEqual(res["gitaArsha"]["diagnostics"], [])
+        self.assertIn("आर्ष-उपजातिः", res["gitaArsha"]["meterSanskrit"])
+
+        self.assertFalse(res["gitaClassical"]["isValid"])
+        self.assertEqual(
+            [d["code"] for d in res["gitaClassical"]["diagnostics"]],
+            ["UNEXPECTED_GURU_WEIGHT"],
+        )
+
+        self.assertTrue(res["padaArsha"]["isValid"])
+        self.assertEqual(res["padaArsha"]["diagnosticLevel"], "INFO_ARSHA_LICENSE")
+        self.assertFalse(res["padaClassical"]["isValid"])
+        self.assertEqual(res["padaClassical"]["diagnosticLevel"], "ERROR")
+        self.assertTrue(res["padaIndra"]["isValid"])
+        self.assertEqual(res["padaIndra"]["diagnosticLevel"], "NONE")
+        self.assertFalse(res["padaBadLen"]["isValid"])
+        self.assertFalse(res["padaBadCadence"]["isValid"])
 
 
 if __name__ == "__main__":

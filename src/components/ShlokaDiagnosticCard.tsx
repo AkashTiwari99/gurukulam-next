@@ -185,6 +185,10 @@ export function ShlokaDiagnosticCard({
           </button>
         </div>
 
+        {result.arshaNote && (
+          <p className="diagnostic-suggestion">{result.arshaNote}</p>
+        )}
+
         {diagnostics.length > 0 && (
           <ul className="diagnostic-list">
             {diagnostics.map((d, idx) => (

@@ -2710,9 +2710,8 @@ class TestTier4Scenarios(unittest.TestCase):
 
         m1_text, m1 = by_id["makaranda-shlok-1"]
         self.assertRegex(m1["analysis"]["meterName"], METER_REGEX["shardulavikridita"])
-        self.assertFalse(m1["analysis"]["isValid"])
-        m1_codes = {d["code"] for d in m1["analysis"]["diagnostics"]}
-        self.assertIn("EXTRA_SYLLABLE", m1_codes)
+        self.assertTrue(m1["analysis"]["isValid"])
+        self.assertEqual(m1["analysis"]["syllablesPerPada"], [19, 19, 19, 19])
 
         _, m2 = by_id["makaranda-shlok-2"]
         self.assertRegex(m2["analysis"]["meterName"], METER_REGEX["shardulavikridita"])

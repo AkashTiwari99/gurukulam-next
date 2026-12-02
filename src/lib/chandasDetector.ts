@@ -9,8 +9,17 @@
  */
 
 export type Weight = 'L' | 'G';
+export type SyllableWeight = Weight;
+export type CorpusGenre = 'CLASSICAL' | 'ARSHA';
 export type RecommendedLayout = '2-line' | '3-line' | '4-line' | 'prose';
 export type DiagnosticSeverity = 'error' | 'warning';
+
+export interface MeterValidationResult {
+  isValid: boolean;
+  detectedMeter: string;
+  diagnosticLevel: 'NONE' | 'INFO_ARSHA_LICENSE' | 'ERROR';
+  message: string;
+}
 export type DiagnosticCode =
   | 'MISSING_ANUSVARA_OR_VISARGA'
   | 'UNEXPECTED_GURU_WEIGHT'
@@ -72,6 +81,8 @@ export interface ChandasResult {
     | 'prose';
   confidence: number;
   isValid: boolean;
+  isArshaVariant?: boolean;
+  arshaNote?: string;
   padas: PadaAnalysis[];
   syllablesPerPada: number[];
   recommendedLayout: RecommendedLayout;
@@ -1412,10 +1423,85 @@ function collectPunctuationDiagnostics(lines: string[]): ShlokaDiagnostic[] {
   return diags;
 }
 
+const ARSHA_UPAJATI_CORE_CADENCE = 'GGLLGLGG'; // 1-indexed positions 4..11 (0-indexed 3..10)
+const ARSHA_UPAJATI_NOTE =
+  'शुद्धः आर्ष-प्रयोगः: तृतीयाक्षरे गुरुत्वम् आर्ष-काव्येषु छन्दःशास्त्रसम्मतम् अस्ति।';
+
+function hasArshaUpajatiCoreCadence(pattern: string): boolean {
+  return (
+    pattern.length === 11 &&
+    pattern[1] === 'G' &&
+    pattern.slice(3, 11) === ARSHA_UPAJATI_CORE_CADENCE
+  );
+}
+
+/**
+ * उपजाति-छन्दसः पाद-परीक्षणम् (Upajati Pada Validator)
+ * समय-जटिलता (Time Complexity): O(1) — नियत ११ अक्षराणां परीक्षणम्
+ * स्थान-जटिलता (Space Complexity): O(1)
+ */
+export function validateUpajatiPada(
+  syllables: readonly SyllableWeight[],
+  genre: CorpusGenre = 'ARSHA'
+): MeterValidationResult {
+  if (syllables.length !== 11) {
+    return {
+      isValid: false,
+      detectedMeter: 'Unknown',
+      diagnosticLevel: 'ERROR',
+      message: `अक्षरसंख्या-दोषः: ११ अक्षराणि अपेक्षितानि, परं ${syllables.length} प्राप्तानि।`,
+    };
+  }
+
+  const pat = syllables.join('');
+  if (!hasArshaUpajatiCoreCadence(pat)) {
+    return {
+      isValid: false,
+      detectedMeter: 'Non-Upajati',
+      diagnosticLevel: 'ERROR',
+      message: 'छन्दोभङ्गः: मुख्य-गण-विन्यासः (त-ज-ग-ग) न मिलति।',
+    };
+  }
+
+  const first = syllables[0];
+  const third = syllables[2];
+
+  if (third === 'L') {
+    const subMeter =
+      first === 'G' ? 'इन्द्रवज्रा (Indravajra)' : 'उपेन्द्रवज्रा (Upendravajra)';
+    return {
+      isValid: true,
+      detectedMeter: `उपजातिः - ${subMeter}`,
+      diagnosticLevel: 'NONE',
+      message: 'सर्वथा शुद्धः पादः।',
+    };
+  }
+
+  if (third === 'G' && genre === 'ARSHA') {
+    return {
+      isValid: true,
+      detectedMeter: 'आर्ष-उपजातिः (Arsha Upajati Variant)',
+      diagnosticLevel: 'INFO_ARSHA_LICENSE',
+      message: ARSHA_UPAJATI_NOTE,
+    };
+  }
+
+  return {
+    isValid: false,
+    detectedMeter: 'Upajati (Flawed)',
+    diagnosticLevel: 'ERROR',
+    message: 'लौकिक-काव्य-दोषः: तृतीयाक्षरे लघु (L) अपेक्षितम्, परं गुरु (G) प्राप्तम्।',
+  };
+}
+
 /**
  * Analyzes Sanskrit shloka text for Chandas meter, Laghu/Guru Prastara, and Sandhi/prosody diagnostics.
  */
-export function detectChandas(text: string): ChandasResult {
+export function detectChandas(
+  text: string,
+  options?: { genre?: CorpusGenre }
+): ChandasResult {
+  const genre: CorpusGenre = options?.genre ?? 'ARSHA';
   if (!text || !text.trim()) {
     return {
       meterName: 'Unknown',
@@ -1467,6 +1553,11 @@ export function detectChandas(text: string): ChandasResult {
 
   const diagnostics: ShlokaDiagnostic[] = [];
   const padas: PadaAnalysis[] = [];
+  const isTrishtupUpajatiFamily =
+    match.meterName === 'Indravajra' ||
+    match.meterName === 'Upendravajra' ||
+    (match.meterName === 'Upajati' && match.upajatiExpectedLen === 11);
+  let hasArshaUpajatiVariant = false;
 
   for (let pIdx = 0; pIdx < rawPadas.length; pIdx++) {
     const syls = rawPadas[pIdx];
@@ -1544,8 +1635,18 @@ export function detectChandas(text: string): ChandasResult {
     ) {
       const expLen = expected.length;
       if (syls.length === expLen) {
+        const isArshaPos3Variant =
+          genre === 'ARSHA' &&
+          isTrishtupUpajatiFamily &&
+          pat[2] === 'G' &&
+          hasArshaUpajatiCoreCadence(pat);
+        if (isArshaPos3Variant) {
+          hasArshaUpajatiVariant = true;
+        }
+
         for (let pos = 0; pos < expLen; pos++) {
           if (match.isUpajati && pos === 0) continue;
+          if (isArshaPos3Variant && pos === 2) continue;
           if (pos === expLen - 1 && expected[pos] === 'G') continue; // पादान्ते गुरुर्वा
 
           const expW = expected[pos];
@@ -1664,12 +1765,30 @@ export function detectChandas(text: string): ChandasResult {
     padas.every((p) => p.isValid) &&
     !hasErrorDiag;
 
+  let meterName = match.meterName;
+  let meterSanskrit = match.meterSanskrit;
+  if (hasArshaUpajatiVariant) {
+    if (match.meterName === 'Upajati') {
+      meterName = 'Upajati (Arsha Variant)';
+      meterSanskrit = 'आर्ष-उपजातिः';
+    } else if (match.meterName === 'Indravajra') {
+      meterName = 'Indravajra (Arsha Variant)';
+      meterSanskrit = 'आर्ष-इन्द्रवज्रा';
+    } else if (match.meterName === 'Upendravajra') {
+      meterName = 'Upendravajra (Arsha Variant)';
+      meterSanskrit = 'आर्ष-उपेन्द्रवज्रा';
+    }
+  }
+
   return {
-    meterName: match.meterName,
-    meterSanskrit: match.meterSanskrit,
+    meterName,
+    meterSanskrit,
     meterType: match.meterType,
     confidence: match.confidence,
     isValid,
+    ...(hasArshaUpajatiVariant
+      ? { isArshaVariant: true, arshaNote: ARSHA_UPAJATI_NOTE }
+      : {}),
     padas,
     syllablesPerPada: padas.map((p) => p.syllableCount),
     recommendedLayout: match.recommendedLayout,
@@ -1680,6 +1799,9 @@ export function detectChandas(text: string): ChandasResult {
 /**
  * Alias of `detectChandas` returning full ChandasResult including diagnostics.
  */
-export function analyzeShloka(text: string): ChandasResult {
-  return detectChandas(text);
+export function analyzeShloka(
+  text: string,
+  options?: { genre?: CorpusGenre }
+): ChandasResult {
+  return detectChandas(text, options);
 }
