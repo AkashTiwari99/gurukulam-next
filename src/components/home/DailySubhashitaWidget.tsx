@@ -72,6 +72,15 @@ export function DailySubhashitaWidget() {
   const [copied, setCopied] = React.useState(false);
   const [showAnvaya, setShowAnvaya] = React.useState(false);
   const [isRotating, setIsRotating] = React.useState(false);
+  const rotateTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (rotateTimerRef.current) clearTimeout(rotateTimerRef.current);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const current = SUBHASHITAS[index];
 
@@ -79,7 +88,8 @@ export function DailySubhashitaWidget() {
     setIsRotating(true);
     setIndex((prev) => (prev + 1) % SUBHASHITAS.length);
     setShowAnvaya(false);
-    setTimeout(() => setIsRotating(false), 300);
+    if (rotateTimerRef.current) clearTimeout(rotateTimerRef.current);
+    rotateTimerRef.current = setTimeout(() => setIsRotating(false), 300);
   };
 
   const handleCopy = () => {
@@ -87,7 +97,8 @@ export function DailySubhashitaWidget() {
     void copyTextToClipboard(textToCopy).then((ok) => {
       if (ok) {
         setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
+        if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
       }
     });
   };

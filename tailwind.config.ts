@@ -17,6 +17,7 @@ const config: Config = {
         textPrimary: 'var(--text-primary)',
         textSecondary: 'var(--text-secondary)',
         textMuted: 'var(--text-muted)',
+        'on-accent': 'var(--text-on-accent)',
         accent: {
           DEFAULT: 'var(--accent-primary)',
           hover: 'var(--accent-hover)',

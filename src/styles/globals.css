@@ -1,6 +1,6 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss/base";
+@import "tailwindcss/components";
+@import "tailwindcss/utilities";
 
 @font-face {
   font-family: 'Adishila SanVedic';
@@ -11,7 +11,7 @@
   font-weight: normal;
   font-style: normal;
   font-display: swap;
-  size-adjust: 128%;
+  size-adjust: 138%;
 }
 
 @font-face {
@@ -23,7 +23,7 @@
   font-weight: normal;
   font-style: normal;
   font-display: swap;
-  size-adjust: 128%;
+  size-adjust: 138%;
 }
 
 @font-face {
@@ -189,14 +189,14 @@ html {
   font-family: 'Adishila SanVedic', 'AdishilaSanVedic', 'Siddhanta', 'Noto Serif Devanagari', serif;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 body {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  line-height: 1.6;
   overflow-wrap: break-word;
 }
 
@@ -276,20 +276,20 @@ button, [role="button"], a, input, select, textarea {
 
 /* Long Meter Verses (e.g. Sārdūlavikrīḍita, Sragdharā) */
 .shloka-meter-long {
-  font-size: clamp(0.85rem, 2.15cqw + 0.35rem, 1.25rem);
-  line-height: 1.85;
+  font-size: clamp(0.9rem, 2.2cqw + 0.38rem, 1.35rem);
+  line-height: 1.9;
 }
 
 /* Medium Meter Verses (e.g. Vasantatilakā, Triṣṭubh) */
 .shloka-meter-medium {
-  font-size: clamp(0.95rem, 2.7cqw + 0.35rem, 1.38rem);
-  line-height: 1.95;
+  font-size: clamp(1rem, 2.75cqw + 0.38rem, 1.48rem);
+  line-height: 2;
 }
 
 /* Standard Meter Verses (Anushṭubh, short pādas) */
 .shloka-meter-standard {
-  font-size: clamp(1.05rem, 3.2cqw + 0.35rem, 1.55rem);
-  line-height: 2.1;
+  font-size: clamp(1.1rem, 3.25cqw + 0.38rem, 1.65rem);
+  line-height: 2.15;
 }
 
 /* Proofread Mode & Chandas Diagnostics (Light, Dark & Bhojpatra Theme-Aware) */

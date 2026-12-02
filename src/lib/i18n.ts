@@ -128,7 +128,12 @@ export type TranslationKey =
   | 'reader.prastara'
   | 'reader.laghu'
   | 'reader.guru'
-  | 'reader.applyFix';
+  | 'reader.applyFix'
+  | 'reader.bookmarksOnly'
+  | 'reader.noBookmarksInView'
+  | 'reader.savedBookmarks'
+  | 'reader.continueReading'
+  | 'reader.clearBookmarks';
 
 const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
   devanagari: {
@@ -260,6 +265,11 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
     'reader.laghu': 'लघु (L)',
     'reader.guru': 'गुरु (G)',
     'reader.applyFix': 'सुधारें',
+    'reader.bookmarksOnly': 'केवल बुकमार्क',
+    'reader.noBookmarksInView': 'इस भाग में कोई बुकमार्क किया गया श्लोक नहीं है। बुकमार्क करने के लिए श्लोक के ऊपर बुकमार्क चिह्न पर क्लिक करें।',
+    'reader.savedBookmarks': 'सहेजे गए बुकमार्क',
+    'reader.continueReading': 'पिछला पठन जारी रखें',
+    'reader.clearBookmarks': 'सभी हटाएं',
   },
 
   english: {
@@ -391,6 +401,11 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
     'reader.laghu': 'Laghu (L)',
     'reader.guru': 'Guru (G)',
     'reader.applyFix': 'Apply Fix',
+    'reader.bookmarksOnly': 'Bookmarked',
+    'reader.noBookmarksInView': 'No bookmarked verses in this section yet. Click the bookmark icon on any shloka to save it.',
+    'reader.savedBookmarks': 'Saved Bookmarks',
+    'reader.continueReading': 'Continue Reading',
+    'reader.clearBookmarks': 'Clear All',
   },
 
   iast: {
@@ -522,6 +537,11 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
     'reader.laghu': 'Laghu (L)',
     'reader.guru': 'Guru (G)',
     'reader.applyFix': 'Apply Fix',
+    'reader.bookmarksOnly': 'Bookmarked',
+    'reader.noBookmarksInView': 'No bookmarked verses in this section yet. Click the bookmark icon on any shloka to save it.',
+    'reader.savedBookmarks': 'Saved Bookmarks',
+    'reader.continueReading': 'Continue Reading',
+    'reader.clearBookmarks': 'Clear All',
   },
 
   telugu: {
@@ -653,6 +673,11 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
     'reader.laghu': 'లఘువు (L)',
     'reader.guru': 'గురువు (G)',
     'reader.applyFix': 'సవరించండి',
+    'reader.bookmarksOnly': 'బుక్‌మార్క్ చేసినవి',
+    'reader.noBookmarksInView': 'ఈ విభాగంలో బుక్‌మార్క్ చేసిన శ్లోకాలు లేవు. సేవ్ చేయడానికి ఏదైనా శ్లోకంపై బుక్‌మార్క్ చిహ్నాన్ని నొక్కండి.',
+    'reader.savedBookmarks': 'సేవ్ చేసిన బుక్‌మార్క్‌లు',
+    'reader.continueReading': 'చదవడం కొనసాగించండి',
+    'reader.clearBookmarks': 'అన్నీ తొలగించు',
   },
 
   kannada: {
@@ -784,6 +809,11 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
     'reader.laghu': 'ಲಘು (L)',
     'reader.guru': 'ಗುರು (G)',
     'reader.applyFix': 'ಸರಿಪಡಿಸಿ',
+    'reader.bookmarksOnly': 'ಬುಕ್‌ಮಾರ್ಕ್ ಮಾಡಿದವು',
+    'reader.noBookmarksInView': 'ಈ ವಿಭಾಗದಲ್ಲಿ ಬುಕ್‌ಮಾರ್ಕ್ ಮಾಡಿದ ಶ್ಲೋಕಗಳಿಲ್ಲ. ಉಳಿಸಲು ಯಾವುದೇ ಶ್ಲೋಕದ ಬುಕ್‌ಮಾರ್ಕ್ ಚಿಹ್ನೆಯನ್ನು ಒತ್ತಿರಿ.',
+    'reader.savedBookmarks': 'ಉಳಿಸಿದ ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳು',
+    'reader.continueReading': 'ಓದುವುದನ್ನು ಮುಂದುವರಿಸಿ',
+    'reader.clearBookmarks': 'ಎಲ್ಲಾ ಅಳಿಸಿ',
   },
 
   gujarati: {
@@ -915,6 +945,11 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
     'reader.laghu': 'લઘુ (L)',
     'reader.guru': 'ગુરુ (G)',
     'reader.applyFix': 'સુધારો',
+    'reader.bookmarksOnly': 'બુકમાર્ક કરેલ',
+    'reader.noBookmarksInView': 'આ વિભાગમાં કોઈ બુકમાર્ક કરેલ શ્લોક નથી. સાચવવા માટે શ્લોક પરના બુકમાર્ક ચિહ્ન પર ક્લિક કરો.',
+    'reader.savedBookmarks': 'સાચવેલા બુકમાર્ક',
+    'reader.continueReading': 'વાંચન ચાલુ રાખો',
+    'reader.clearBookmarks': 'બધું કાઢો',
   },
 
   bengali: {
@@ -1046,6 +1081,11 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
     'reader.laghu': 'লঘু (L)',
     'reader.guru': 'গুরু (G)',
     'reader.applyFix': 'সংশোধন করুন',
+    'reader.bookmarksOnly': 'বুকমার্ক করা',
+    'reader.noBookmarksInView': 'এই অংশে কোনো বুকমার্ক করা শ্লোক নেই। সংরক্ষণ করতে শ্লোকের বুকমার্ক চিহ্নে ক্লিক করুন।',
+    'reader.savedBookmarks': 'সংরক্ষিত বুকমার্ক',
+    'reader.continueReading': 'পড়া চালিয়ে যান',
+    'reader.clearBookmarks': 'সব মুছুন',
   },
 
   malayalam: {
@@ -1177,6 +1217,11 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
     'reader.laghu': 'ലഘു (L)',
     'reader.guru': 'ഗുരു (G)',
     'reader.applyFix': 'തിരുത്തുക',
+    'reader.bookmarksOnly': 'ബുക്ക്മാർക്ക് ചെയ്തവ',
+    'reader.noBookmarksInView': 'ഈ ഭാഗത്ത് ബുക്ക്മാർക്ക് ചെയ്ത ശ്ലോകങ്ങളില്ല. സംരക്ഷിക്കാൻ ശ്ലോകത്തിലെ ബുക്ക്മാർക്ക് ചിഹ്നത്തിൽ ക്ലിക്ക് ചെയ്യുക.',
+    'reader.savedBookmarks': 'സംരക്ഷിച്ച ബുക്ക്മാർക്കുകൾ',
+    'reader.continueReading': 'വായന തുടരുക',
+    'reader.clearBookmarks': 'എല്ലാം നീക്കുക',
   },
 
 };

@@ -104,6 +104,23 @@ export function VedicKeyboard() {
   const [copied, setCopied] = React.useState(false);
   const [deviceKeyboardEnabled, setDeviceKeyboardEnabled] = React.useState(false);
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
+  const cursorTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (cursorTimerRef.current) clearTimeout(cursorTimerRef.current);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const scheduleCursorRestore = (el: HTMLTextAreaElement, pos: number) => {
+    if (cursorTimerRef.current) clearTimeout(cursorTimerRef.current);
+    cursorTimerRef.current = setTimeout(() => {
+      el.focus();
+      el.setSelectionRange(pos, pos);
+    }, 10);
+  };
 
   const insertChar = (char: string) => {
     if (!textareaRef.current) return;
@@ -112,10 +129,7 @@ export function VedicKeyboard() {
     const end = el.selectionEnd;
     const nextText = text.substring(0, start) + char + text.substring(end);
     setText(nextText);
-    setTimeout(() => {
-      el.focus();
-      el.setSelectionRange(start + char.length, start + char.length);
-    }, 10);
+    scheduleCursorRestore(el, start + char.length);
   };
 
   const handleBackspace = () => {
@@ -126,17 +140,11 @@ export function VedicKeyboard() {
     if (start === end && start > 0) {
       const nextText = text.substring(0, start - 1) + text.substring(end);
       setText(nextText);
-      setTimeout(() => {
-        el.focus();
-        el.setSelectionRange(start - 1, start - 1);
-      }, 10);
+      scheduleCursorRestore(el, start - 1);
     } else if (start !== end) {
       const nextText = text.substring(0, start) + text.substring(end);
       setText(nextText);
-      setTimeout(() => {
-        el.focus();
-        el.setSelectionRange(start, start);
-      }, 10);
+      scheduleCursorRestore(el, start);
     }
   };
 
@@ -144,7 +152,8 @@ export function VedicKeyboard() {
     void copyTextToClipboard(text).then((ok) => {
       if (ok) {
         setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
+        if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
       }
     });
   };

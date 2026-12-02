@@ -13,12 +13,19 @@ import {
   SkipBack,
   SkipForward,
   SpellCheck,
+  Bookmark,
+  Maximize2,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import { ShlokaLineRenderer } from './ShlokaLineRenderer';
+import { FocusModeShell } from './FocusModeShell';
+import { ScriptSwitcher } from '../theme/ScriptSwitcher';
 import { ShlokaDiagnosticCard } from '@/components/ShlokaDiagnosticCard';
 import type { AutoFixPayload } from '@/lib/chandasDetector';
 import { applyAutoFixToShlokaText, formatShlokaLines, normalizeShloka } from '@/lib/formatShloka';
 import { copyTextToClipboard } from '@/lib/clipboard';
+import { saveLastReadPosition, useBookmarks } from '@/lib/bookmarks';
 import { useTranslation } from '@/context/ScriptContext';
 import { transliterate, getScriptFontClass } from '@/lib/transliterate';
 
@@ -62,15 +69,39 @@ function isSameShlok(a: ShlokItem | null, b: ShlokItem | null): boolean {
 export function ShlokMalaClient({ data, malaNum, proofreadMode: initialProofreadMode }: ShlokMalaClientProps) {
   const { script, t } = useTranslation();
   const fontClass = getScriptFontClass(script);
+  const { bookmarks, toggle: toggleBookmarkItem } = useBookmarks();
 
   // Proofread mode: hydration-safe initial state, synced from URL query param on mount
   const [proofreadMode, setProofreadMode] = React.useState<boolean>(Boolean(initialProofreadMode));
+  const [isFocusMode, setIsFocusMode] = React.useState<boolean>(false);
+  const [bookmarksOnly, setBookmarksOnly] = React.useState<boolean>(false);
+  const [fontSizeLevel, setFontSizeLevel] = React.useState<number>(1); // 0: Normal, 1: Large, 2: X-Large
 
   React.useEffect(() => {
     if (new URLSearchParams(window.location.search).get('proofread') === '1') {
       setProofreadMode(true);
     }
   }, []);
+
+  React.useEffect(() => {
+    try {
+      const savedFs = localStorage.getItem('gurukulam_reader_font');
+      if (savedFs) {
+        const parsed = parseInt(savedFs, 10);
+        if (!isNaN(parsed) && parsed >= 0 && parsed <= 2) {
+          setFontSizeLevel(parsed);
+        }
+      }
+    } catch (_) {}
+
+    if (typeof window !== 'undefined') {
+      saveLastReadPosition({
+        href: window.location.pathname,
+        title: data.title,
+        subtitle: data.source || t('reader.shlokMala'),
+      });
+    }
+  }, [data.title, data.source, t]);
 
   const [sessionEdits, setSessionEdits] = React.useState<Record<string, string>>({});
 
@@ -83,6 +114,7 @@ export function ShlokMalaClient({ data, malaNum, proofreadMode: initialProofread
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
 
   const audioRef = React.useRef<HTMLAudioElement | null>(null);
+  const copyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const currentIndex = activeShlok
     ? data.shlokas.findIndex((s) => isSameShlok(s, activeShlok))
@@ -95,12 +127,15 @@ export function ShlokMalaClient({ data, malaNum, proofreadMode: initialProofread
   const hasPrev = currentIndex > 0;
   const hasNext = currentIndex !== -1 && currentIndex < data.shlokas.length - 1;
 
-  // Prevent memory leaks / orphaned audio when navigating away
+  // Prevent memory leaks / orphaned audio & timers when navigating away
   React.useEffect(() => {
     const audioEl = audioRef.current;
     return () => {
       if (audioEl) {
         audioEl.pause();
+      }
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
       }
     };
   }, []);
@@ -199,7 +234,8 @@ export function ShlokMalaClient({ data, malaNum, proofreadMode: initialProofread
     void copyTextToClipboard(normalizeShloka(text)).then((ok) => {
       if (ok) {
         setCopiedId(id);
-        setTimeout(() => setCopiedId(null), 2000);
+        if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = setTimeout(() => setCopiedId(null), 2000);
       }
     });
   };
@@ -213,132 +249,139 @@ export function ShlokMalaClient({ data, malaNum, proofreadMode: initialProofread
     setCurrentTime(0);
   };
 
+  const changeFontSize = (delta: number) => {
+    const next = Math.max(0, Math.min(2, fontSizeLevel + delta));
+    setFontSizeLevel(next);
+    try {
+      localStorage.setItem('gurukulam_reader_font', next.toString());
+    } catch (_) {}
+  };
+
+  const activeMalaNum = malaNum ?? data.malaNumber;
+  const getBookmarkId = (shlok: ShlokItem, index: number) =>
+    shlok.id || `mala-${activeMalaNum}-shlok-${index}`;
+
+  const toggleMalaBookmark = (shlok: ShlokItem, index: number) => {
+    const bmId = getBookmarkId(shlok, index);
+    const shlokKey = shlok.id || `shlok-${index}`;
+    const firstLine = formatShlokaLines(shlok.sanskrit)[0] || shlok.sanskrit;
+    toggleBookmarkItem({
+      id: bmId,
+      title: `${data.title} • ${shlok.badge}`,
+      subtitle: shlok.chapter || data.source,
+      href: `/books/shlok-mala/${activeMalaNum}#${shlokKey}`,
+      excerpt: firstLine.slice(0, 120),
+    });
+  };
+
+  const bookmarkedCount = React.useMemo(
+    () => data.shlokas.reduce((acc, s, i) => (bookmarks[getBookmarkId(s, i)] ? acc + 1 : acc), 0),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data.shlokas, bookmarks, activeMalaNum]
+  );
+
+  const overrideVerseFontClass =
+    fontSizeLevel === 1
+      ? undefined
+      : fontSizeLevel === 0
+        ? 'text-base sm:text-lg md:text-xl leading-relaxed'
+        : 'text-xl sm:text-2xl md:text-3xl leading-loose';
+
   const hasAudio = React.useMemo(
     () => data.shlokas.some((s) => Boolean(s.audio)),
     [data.shlokas]
   );
 
-  return (
-    <div className="space-y-6 pb-28">
-      {/* Header with Mala Switcher & Localized Title */}
-      <div className="text-center space-y-4 mb-8">
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <Link
-            href="/books/shlok-mala/1"
-            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all min-h-[38px] flex items-center ${fontClass} ${
-              (malaNum || data.malaNumber) === 1
-                ? 'bg-accent text-on-accent shadow-subtle'
-                : 'bg-surface border border-border-subtle text-textSecondary hover:border-accent'
-            }`}
+  const visibleShlokas = React.useMemo(
+    () =>
+      data.shlokas
+        .map((shlok, index) => ({ shlok, index }))
+        .filter(({ shlok, index }) => !bookmarksOnly || Boolean(bookmarks[getBookmarkId(shlok, index)])),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data.shlokas, bookmarksOnly, bookmarks, activeMalaNum]
+  );
+
+  const renderFontStepper = (compact = false) => (
+    <div className="flex items-center rounded-xl border border-border-subtle bg-subtle/50 p-0.5">
+      <button
+        type="button"
+        onClick={() => changeFontSize(-1)}
+        disabled={fontSizeLevel <= 0}
+        className={`${compact ? 'p-1' : 'p-1.5'} rounded-lg text-textSecondary hover:text-textPrimary disabled:opacity-30 text-xs`}
+        title="अक्षर छोटे करें (A-)"
+        aria-label="Decrease font size"
+      >
+        <ZoomOut className="w-3.5 h-3.5" />
+      </button>
+      <span className={`${compact ? 'px-1.5 text-[10px]' : 'px-2 text-[11px]'} font-semibold text-textMuted font-mono`}>
+        {['A', 'A+', 'A++'][fontSizeLevel]}
+      </span>
+      <button
+        type="button"
+        onClick={() => changeFontSize(1)}
+        disabled={fontSizeLevel >= 2}
+        className={`${compact ? 'p-1' : 'p-1.5'} rounded-lg text-textSecondary hover:text-textPrimary disabled:opacity-30 text-xs`}
+        title="अक्षर बड़े करें (A+)"
+        aria-label="Increase font size"
+      >
+        <ZoomIn className="w-3.5 h-3.5" />
+      </button>
+    </div>
+  );
+
+  const renderShlokaCards = (prefix: string) => {
+    if (visibleShlokas.length === 0) {
+      return (
+        <div className="p-10 sm:p-12 text-center rounded-2xl bg-surface border border-border-subtle text-textMuted space-y-3">
+          <p className={`text-base font-semibold text-textPrimary ${fontClass}`}>
+            {t('reader.noBookmarksInView')}
+          </p>
+          <button
+            type="button"
+            onClick={() => setBookmarksOnly(false)}
+            className={`px-4 py-2 rounded-full bg-accent text-on-accent text-xs font-semibold hover:bg-accent-hover transition-colors ${fontClass}`}
           >
-            {t('reader.shlokMala')} 1
-          </Link>
-          <Link
-            href="/books/shlok-mala/2"
-            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all min-h-[38px] flex items-center ${fontClass} ${
-              (malaNum || data.malaNumber) === 2
-                ? 'bg-accent text-on-accent shadow-subtle'
-                : 'bg-surface border border-border-subtle text-textSecondary hover:border-accent'
-            }`}
-          >
-            {t('reader.shlokMala')} 2
-          </Link>
-          <Link
-            href="/books/shlok-mala/3"
-            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all min-h-[38px] flex items-center ${fontClass} ${
-              (malaNum || data.malaNumber) === 3
-                ? 'bg-accent text-on-accent shadow-subtle'
-                : 'bg-surface border border-border-subtle text-textSecondary hover:border-accent'
-            }`}
-          >
-            {transliterate('गीता के अमूल्य श्लोक', script)}
-          </Link>
-          <Link
-            href="/books/shlok-mala/4"
-            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all min-h-[38px] flex items-center ${fontClass} ${
-              (malaNum || data.malaNumber) === 4
-                ? 'bg-accent text-on-accent shadow-subtle'
-                : 'bg-surface border border-border-subtle text-textSecondary hover:border-accent'
-            }`}
-          >
-            {transliterate('मकरन्दसङ्ग्रहम्', script)}
-          </Link>
+            {t('common.viewAll')}
+          </button>
         </div>
+      );
+    }
 
-        <h1 className={`${fontClass} text-3xl sm:text-4xl font-bold text-textPrimary`}>
-          {transliterate(data.title, script)}
-        </h1>
+    return visibleShlokas.map(({ shlok, index }, listIdx) => {
+      const shlokKey = shlok.id || `shlok-${index}`;
+      const bmId = getBookmarkId(shlok, index);
+      const isBookmarked = Boolean(bookmarks[bmId]);
+      const editKey = `${activeMalaNum}:${shlokKey}`;
+      const currentSanskrit = sessionEdits[editKey] ?? shlok.sanskrit;
+      const isThisActive = isSameShlok(activeShlok, shlok);
+      const isThisPlaying = isThisActive && isPlaying;
+      const prevChapter = listIdx > 0 ? visibleShlokas[listIdx - 1].shlok.chapter : undefined;
+      const showChapterHeader = shlok.chapter && shlok.chapter !== prevChapter;
 
-        {/* Proofread Mode toggle */}
-        <button
-          type="button"
-          onClick={() => setProofreadMode((prev) => !prev)}
-          aria-pressed={proofreadMode}
-          aria-label={t('reader.proofread')}
-          title={t('reader.proofread')}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border ${fontClass} ${
-            proofreadMode
-              ? 'border-accent bg-accent-soft text-accent'
-              : 'border-border-subtle bg-surface hover:bg-subtle text-textSecondary hover:text-accent'
-          }`}
-        >
-          <SpellCheck className="w-3.5 h-3.5 shrink-0" />
-          <span>{t('reader.proofread')}</span>
-        </button>
-
-        <p className={`text-sm text-textSecondary max-w-xl mx-auto ${fontClass}`}>
-          {data.source ? transliterate(data.source, script) : t('reader.ramayana')} •{' '}
-          {data.subtitle
-            ? transliterate(data.subtitle, script)
-            : hasAudio
-              ? `${t('reader.audioRecitation')} (${t('reader.totalVerses')}: ${data.totalShlokas})`
-              : `${t('reader.totalVerses')}: ${data.totalShlokas}`}
-        </p>
-      </div>
-
-      {/* Hidden Audio Element with Native Gapless Looping */}
-      <audio
-        ref={audioRef}
-        loop={isLooping}
-        onTimeUpdate={handleTimeUpdate}
-        onLoadedMetadata={handleTimeUpdate}
-        onEnded={handleEnded}
-      />
-
-      {/* Shloka Cards List */}
-      {data.shlokas.map((shlok, index) => {
-        const shlokKey = shlok.id || `shlok-${index}`;
-        const editKey = `${malaNum ?? data.malaNumber}:${shlokKey}`;
-        const currentSanskrit = sessionEdits[editKey] ?? shlok.sanskrit;
-        const isThisActive = isSameShlok(activeShlok, shlok);
-        const isThisPlaying = isThisActive && isPlaying;
-        const prevChapter = index > 0 ? data.shlokas[index - 1].chapter : undefined;
-        const showChapterHeader = shlok.chapter && shlok.chapter !== prevChapter;
-
-        return (
-          <React.Fragment key={shlokKey}>
-            {showChapterHeader && (
-              <div className="pt-6 pb-2 border-b-2 border-accent/30">
-                <h2 className={`${fontClass} text-xl sm:text-2xl font-bold text-accent`}>
-                  {transliterate(shlok.chapter!, script)}
-                </h2>
-              </div>
-            )}
-            <article
-              id={shlokKey}
-              className={`p-6 sm:p-8 rounded-2xl bg-surface border transition-all duration-200 shadow-subtle ${
-                isThisActive
-                  ? 'border-accent ring-1 ring-accent/30 bg-surface'
-                  : 'border-border-subtle hover:border-border-strong'
-              }`}
-            >
-            {/* Header Badge & Audio Control */}
+      return (
+        <React.Fragment key={`${prefix}-${shlokKey}`}>
+          {showChapterHeader && (
+            <div className="pt-6 pb-2 border-b-2 border-accent/30">
+              <h2 className={`${fontClass} text-xl sm:text-2xl font-bold text-accent`}>
+                {transliterate(shlok.chapter!, script)}
+              </h2>
+            </div>
+          )}
+          <article
+            id={prefix === 'page' ? shlokKey : undefined}
+            className={`p-6 sm:p-8 rounded-2xl bg-surface border transition-all duration-200 shadow-subtle scroll-mt-24 ${
+              isThisActive || isBookmarked
+                ? 'border-accent ring-1 ring-accent/25 bg-surface'
+                : 'border-border-subtle hover:border-border-strong'
+            }`}
+          >
+            {/* Header Badge & Audio / Bookmark / Copy Controls */}
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-border-subtle">
               <span className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap bg-accent-soft text-accent border border-accent/20 ${fontClass}`}>
                 {transliterate(shlok.badge, script)}
               </span>
 
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center space-x-1.5 sm:space-x-2">
                 {shlok.audio && (
                   <button
                     type="button"
@@ -366,9 +409,25 @@ export function ShlokMalaClient({ data, malaNum, proofreadMode: initialProofread
 
                 <button
                   type="button"
+                  onClick={() => toggleMalaBookmark(shlok, index)}
+                  aria-pressed={isBookmarked}
+                  aria-label={isBookmarked ? t('reader.bookmarked') : t('reader.bookmark')}
+                  title={isBookmarked ? t('reader.bookmarked') : t('reader.bookmark')}
+                  className={`p-1.5 rounded-lg transition-colors min-h-[34px] min-w-[34px] flex items-center justify-center ${
+                    isBookmarked
+                      ? 'text-accent bg-accent-soft'
+                      : 'text-textMuted hover:text-accent hover:bg-subtle'
+                  }`}
+                >
+                  <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-current' : ''}`} />
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => handleCopy(shlokKey, currentSanskrit)}
-                  className="p-1.5 rounded-lg text-textMuted hover:text-accent hover:bg-subtle transition-colors"
+                  className="p-1.5 rounded-lg text-textMuted hover:text-accent hover:bg-subtle transition-colors min-h-[34px] min-w-[34px] flex items-center justify-center"
                   title={t('reader.copyVerse')}
+                  aria-label={t('reader.copyVerse')}
                 >
                   {copiedId === shlokKey ? (
                     <Check className="w-4 h-4 text-status-success" />
@@ -388,7 +447,10 @@ export function ShlokMalaClient({ data, malaNum, proofreadMode: initialProofread
                   onApplyFix={(fix) => handleApplyFix(editKey, shlok.sanskrit, fix)}
                 />
               ) : (
-                <ShlokaLineRenderer text={currentSanskrit} />
+                <ShlokaLineRenderer
+                  text={currentSanskrit}
+                  overrideMeterClass={overrideVerseFontClass}
+                />
               )}
             </div>
 
@@ -415,15 +477,192 @@ export function ShlokMalaClient({ data, malaNum, proofreadMode: initialProofread
               </div>
             )}
           </article>
-          </React.Fragment>
-        );
-      })}
+        </React.Fragment>
+      );
+    });
+  };
 
-      {/* Floating Bottom Audio Player Bar with Safe-Area Inset Support */}
+  return (
+    <div className="space-y-6 pb-28">
+      {/* Header with Mala Switcher & Localized Title */}
+      <div className="text-center space-y-4 mb-8">
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <Link
+            href="/books/shlok-mala/1"
+            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all min-h-[38px] flex items-center ${fontClass} ${
+              activeMalaNum === 1
+                ? 'bg-accent text-on-accent shadow-subtle'
+                : 'bg-surface border border-border-subtle text-textSecondary hover:border-accent'
+            }`}
+          >
+            {t('reader.shlokMala')} 1
+          </Link>
+          <Link
+            href="/books/shlok-mala/2"
+            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all min-h-[38px] flex items-center ${fontClass} ${
+              activeMalaNum === 2
+                ? 'bg-accent text-on-accent shadow-subtle'
+                : 'bg-surface border border-border-subtle text-textSecondary hover:border-accent'
+            }`}
+          >
+            {t('reader.shlokMala')} 2
+          </Link>
+          <Link
+            href="/books/shlok-mala/3"
+            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all min-h-[38px] flex items-center ${fontClass} ${
+              activeMalaNum === 3
+                ? 'bg-accent text-on-accent shadow-subtle'
+                : 'bg-surface border border-border-subtle text-textSecondary hover:border-accent'
+            }`}
+          >
+            {transliterate('गीता के अमूल्य श्लोक', script)}
+          </Link>
+          <Link
+            href="/books/shlok-mala/4"
+            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all min-h-[38px] flex items-center ${fontClass} ${
+              activeMalaNum === 4
+                ? 'bg-accent text-on-accent shadow-subtle'
+                : 'bg-surface border border-border-subtle text-textSecondary hover:border-accent'
+            }`}
+          >
+            {transliterate('मकरन्दसङ्ग्रहम्', script)}
+          </Link>
+        </div>
+
+        <h1 className={`${fontClass} text-3xl sm:text-4xl font-bold text-textPrimary`}>
+          {transliterate(data.title, script)}
+        </h1>
+
+        {/* Reader Toolbar: Font Scale, Bookmarks Filter, Focus Mode, Proofread */}
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {renderFontStepper(false)}
+
+          <button
+            type="button"
+            onClick={() => setBookmarksOnly((prev) => !prev)}
+            aria-pressed={bookmarksOnly}
+            aria-label={t('reader.bookmarksOnly')}
+            title={t('reader.bookmarksOnly')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border min-h-[36px] ${fontClass} ${
+              bookmarksOnly
+                ? 'border-accent bg-accent-soft text-accent'
+                : 'border-border-subtle bg-surface hover:bg-subtle text-textSecondary hover:text-accent'
+            }`}
+          >
+            <Bookmark className={`w-3.5 h-3.5 shrink-0 ${bookmarksOnly ? 'fill-current' : ''}`} />
+            <span>{t('reader.bookmarksOnly')}</span>
+            {bookmarkedCount > 0 && (
+              <span className="px-1.5 rounded-full bg-subtle border border-border-subtle text-[10px] font-mono font-bold">
+                {bookmarkedCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsFocusMode(true)}
+            aria-label="Toggle focus reading mode"
+            title={`${t('reader.zenMode')} (Esc)`}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border border-border-subtle bg-surface hover:bg-accent-soft text-textSecondary hover:text-accent hover:border-accent/40 min-h-[36px] ${fontClass}`}
+          >
+            <Maximize2 className="w-3.5 h-3.5 text-accent shrink-0" />
+            <span>{t('reader.zenMode')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setProofreadMode((prev) => !prev)}
+            aria-pressed={proofreadMode}
+            aria-label={t('reader.proofread')}
+            title={t('reader.proofread')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border min-h-[36px] ${fontClass} ${
+              proofreadMode
+                ? 'border-accent bg-accent-soft text-accent'
+                : 'border-border-subtle bg-surface hover:bg-subtle text-textSecondary hover:text-accent'
+            }`}
+          >
+            <SpellCheck className="w-3.5 h-3.5 shrink-0" />
+            <span>{t('reader.proofread')}</span>
+          </button>
+        </div>
+
+        <p className={`text-sm text-textSecondary max-w-xl mx-auto ${fontClass}`}>
+          {data.source ? transliterate(data.source, script) : t('reader.ramayana')} •{' '}
+          {data.subtitle
+            ? transliterate(data.subtitle, script)
+            : hasAudio
+              ? `${t('reader.audioRecitation')} (${t('reader.totalVerses')}: ${data.totalShlokas})`
+              : `${t('reader.totalVerses')}: ${data.totalShlokas}`}
+        </p>
+      </div>
+
+      {/* Hidden Audio Element with Native Gapless Looping */}
+      <audio
+        ref={audioRef}
+        loop={isLooping}
+        onTimeUpdate={handleTimeUpdate}
+        onLoadedMetadata={handleTimeUpdate}
+        onEnded={handleEnded}
+      />
+
+      {/* Shloka Cards List */}
+      {renderShlokaCards('page')}
+
+      {/* Focus Mode (ध्यान मोड) Fullscreen Zen Overlay */}
+      <FocusModeShell
+        isOpen={isFocusMode}
+        onClose={() => setIsFocusMode(false)}
+        badgeLabel={data.source ? transliterate(data.source, script) : t('reader.shlokMala')}
+        title={transliterate(data.title, script)}
+        subtitle={`${t('reader.totalVerses')}: ${data.totalShlokas}`}
+        exitLabel={t('reader.exitZen')}
+        fontClass={fontClass}
+        bottomPaddingClass={activeShlok ? 'pb-40' : 'pb-24'}
+        controls={
+          <>
+            <ScriptSwitcher />
+            {renderFontStepper(true)}
+            <button
+              type="button"
+              onClick={() => setBookmarksOnly((prev) => !prev)}
+              aria-pressed={bookmarksOnly}
+              aria-label={t('reader.bookmarksOnly')}
+              title={t('reader.bookmarksOnly')}
+              className={`p-1.5 rounded-xl border text-xs transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center ${
+                bookmarksOnly
+                  ? 'border-accent bg-accent-soft text-accent'
+                  : 'border-border-subtle bg-subtle/50 text-textSecondary hover:bg-accent-soft hover:text-accent hover:border-accent/40'
+              }`}
+            >
+              <Bookmark className={`w-3.5 h-3.5 ${bookmarksOnly ? 'fill-current' : ''}`} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setProofreadMode((prev) => !prev)}
+              aria-pressed={proofreadMode}
+              aria-label={t('reader.proofread')}
+              title={t('reader.proofread')}
+              className={`p-1.5 rounded-xl border text-xs transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center ${
+                proofreadMode
+                  ? 'border-accent bg-accent-soft text-accent'
+                  : 'border-border-subtle bg-subtle/50 text-textSecondary hover:bg-accent-soft hover:text-accent hover:border-accent/40'
+              }`}
+            >
+              <SpellCheck className="w-3.5 h-3.5" />
+            </button>
+          </>
+        }
+      >
+        {renderShlokaCards('focus')}
+      </FocusModeShell>
+
+      {/* Floating Bottom Audio Player Bar (elevated above Focus Mode when open) */}
       {activeShlok && (
         <div
           style={{ bottom: 'max(1rem, env(safe-area-inset-bottom, 0px))' }}
-          className="fixed left-4 right-4 max-w-2xl mx-auto z-40 bg-surface/95 backdrop-blur-md border border-border-strong rounded-3xl p-3 sm:p-4 shadow-elevated animate-fadeIn"
+          className={`fixed left-4 right-4 max-w-2xl mx-auto ${
+            isFocusMode ? 'z-[60]' : 'z-40'
+          } bg-surface/95 backdrop-blur-md border border-border-strong rounded-3xl p-3 sm:p-4 shadow-elevated animate-fadeIn`}
         >
           <div className="flex items-center justify-between gap-3 mb-2">
             <div className="flex items-center space-x-1.5 sm:space-x-2 overflow-hidden min-w-0">

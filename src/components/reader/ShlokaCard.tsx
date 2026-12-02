@@ -49,6 +49,13 @@ export function ShlokaCard({
   const [showVyakhya, setShowVyakhya] = React.useState(forceExpandVyakhya);
   const [copied, setCopied] = React.useState(false);
   const [sessionText, setSessionText] = React.useState<string>(verse.text);
+  const copyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   // Sync sessionText when parent verse.text changes (no localStorage persistence)
   React.useEffect(() => {
@@ -70,7 +77,8 @@ export function ShlokaCard({
 
   const markCopied = () => {
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
   };
 
   const handleCopy = () => {
@@ -118,20 +126,20 @@ export function ShlokaCard({
       }`}
     >
       {/* Header with Badges & Actions */}
-      <div className="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-border-subtle">
-        <div className="flex items-center space-x-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-border-subtle">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {verse.number ? (
-            <span className={`px-3 py-1 rounded-full text-xs font-semibold bg-accent-soft text-accent border border-accent/20 ${fontClass}`}>
+            <span className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap bg-accent-soft text-accent border border-accent/20 ${fontClass}`}>
               {t('reader.shloka')} {verse.number}
             </span>
           ) : (
-            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-subtle text-textSecondary">
+            <span className="px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap bg-subtle text-textSecondary">
               #{index + 1}
             </span>
           )}
 
           {verse.uvacha && (
-            <span className={`px-3 py-1 rounded-full text-xs font-medium bg-subtle text-textSecondary ${fontClass}`}>
+            <span className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap bg-subtle text-textSecondary ${fontClass}`}>
               {transliterate(getUvachaDisplay(verse.uvacha) || '', script)}
             </span>
           )}
@@ -143,15 +151,16 @@ export function ShlokaCard({
             <button
               type="button"
               onClick={onToggleBookmark}
+              aria-pressed={isBookmarked}
               className={`p-2 rounded-xl transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center ${
                 isBookmarked
                   ? 'text-accent bg-accent-soft'
                   : 'text-textMuted hover:text-accent hover:bg-subtle'
               }`}
               title={isBookmarked ? t('reader.bookmarked') : t('reader.bookmark')}
-              aria-label={t('reader.bookmark')}
+              aria-label={isBookmarked ? t('reader.bookmarked') : t('reader.bookmark')}
             >
-              <Bookmark className="w-4 h-4 fill-current" />
+              <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-current' : ''}`} />
             </button>
           )}
 

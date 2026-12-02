@@ -19,6 +19,7 @@ import {
 import { useTranslation } from '@/context/ScriptContext';
 import { getScriptFontClass, transliterate } from '@/lib/transliterate';
 import { getAssetPath } from '@/lib/assets';
+import { useBookmarks } from '@/lib/bookmarks';
 
 export interface LibraryItem {
   id: string;
@@ -207,10 +208,12 @@ export const LIBRARY_COLLECTION: LibraryItem[] = [
 export function LibraryHub() {
   const { script, t } = useTranslation();
   const fontClass = getScriptFontClass(script);
+  const { sortedItems: savedBookmarks, lastRead, remove: removeBookmark, clearAll: clearBookmarks } = useBookmarks();
 
   const [searchQuery, setSearchQuery] = React.useState('');
   const [activeCategory, setActiveCategory] = React.useState<'all' | 'scripture' | 'pdf'>('all');
   const [selectedPdf, setSelectedPdf] = React.useState<LibraryItem | null>(null);
+  const [bookmarksOpen, setBookmarksOpen] = React.useState(false);
 
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -306,6 +309,96 @@ export function LibraryHub() {
           </p>
         )}
       </div>
+
+      {/* Saved Bookmarks & Resume Reading (shown only when saved state exists) */}
+      {(lastRead || savedBookmarks.length > 0) && (
+        <section id="saved-bookmarks" className="p-5 sm:p-6 rounded-3xl bg-surface border border-border-subtle shadow-subtle space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {lastRead ? (
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="p-2.5 rounded-2xl bg-accent-soft text-accent shrink-0">
+                  <BookOpen className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <span className={`text-[11px] font-bold uppercase tracking-wider text-accent block ${fontClass}`}>
+                    {t('reader.continueReading')}
+                  </span>
+                  <Link
+                    href={lastRead.href}
+                    className={`text-sm font-bold text-textPrimary hover:text-accent transition-colors truncate block ${fontClass}`}
+                  >
+                    {transliterate(lastRead.title, script)}
+                    {lastRead.subtitle ? ` — ${transliterate(lastRead.subtitle, script)}` : ''} →
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Bookmark className="w-4 h-4 text-accent fill-current" />
+                <span className={`text-sm font-bold text-textPrimary ${fontClass}`}>
+                  {t('reader.savedBookmarks')} ({savedBookmarks.length})
+                </span>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2">
+              {savedBookmarks.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setBookmarksOpen((prev) => !prev)}
+                  aria-expanded={bookmarksOpen}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-border-subtle bg-subtle/70 hover:bg-accent-soft hover:text-accent text-xs font-semibold transition-colors min-h-[36px] ${fontClass}`}
+                >
+                  <Bookmark className="w-3.5 h-3.5 text-accent fill-current" />
+                  <span>
+                    {t('reader.savedBookmarks')} ({savedBookmarks.length})
+                  </span>
+                </button>
+              )}
+              {bookmarksOpen && savedBookmarks.length > 0 && (
+                <button
+                  type="button"
+                  onClick={clearBookmarks}
+                  className={`px-3 py-1.5 rounded-full border border-border-subtle text-xs text-textMuted hover:text-status-danger transition-colors min-h-[36px] ${fontClass}`}
+                >
+                  {t('reader.clearBookmarks')}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {bookmarksOpen && savedBookmarks.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-border-subtle">
+              {savedBookmarks.map((bm) => (
+                <div
+                  key={bm.id}
+                  className="p-3.5 rounded-2xl bg-subtle/50 border border-border-subtle flex items-start justify-between gap-3"
+                >
+                  <Link href={bm.href} className="min-w-0 flex-1 group">
+                    <p className={`text-xs font-bold text-accent group-hover:underline truncate ${fontClass}`}>
+                      {transliterate(bm.title, script)}
+                    </p>
+                    {bm.excerpt && (
+                      <p className={`text-xs text-textSecondary mt-1 line-clamp-2 ${fontClass}`}>
+                        {transliterate(bm.excerpt, script)}
+                      </p>
+                    )}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => removeBookmark(bm.id)}
+                    className="p-1.5 rounded-lg text-textMuted hover:text-status-danger hover:bg-surface transition-colors shrink-0"
+                    aria-label={`Remove ${bm.title}`}
+                    title={t('common.close')}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Section 1: Interactive Core Scriptures */}
       {scriptures.length > 0 && (

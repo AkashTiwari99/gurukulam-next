@@ -113,7 +113,7 @@ export function Navbar() {
           <nav className="hidden xl:flex items-center space-x-0.5 2xl:space-x-1 min-w-0" aria-label="Desktop navigation">
             <Link
               href="/"
-              className={`px-1.5 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-[11px] 2xl:text-sm font-medium whitespace-nowrap transition-all duration-150 ${fontClass} ${
+              className={`px-1.5 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-xs 2xl:text-sm font-medium whitespace-nowrap transition-all duration-150 ${fontClass} ${
                 pathname === '/'
                   ? 'bg-accent-soft text-accent font-semibold'
                   : 'text-textSecondary hover:text-textPrimary hover:bg-subtle'
@@ -125,7 +125,7 @@ export function Navbar() {
             {/* Direct Library Link */}
             <Link
               href="/library"
-              className={`px-1.5 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-[11px] 2xl:text-sm font-medium whitespace-nowrap transition-all duration-150 ${fontClass} ${
+              className={`px-1.5 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-xs 2xl:text-sm font-medium whitespace-nowrap transition-all duration-150 ${fontClass} ${
                 isLibraryActive
                   ? 'bg-accent-soft text-accent font-semibold'
                   : 'text-textSecondary hover:text-textPrimary hover:bg-subtle'
@@ -141,7 +141,7 @@ export function Navbar() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`px-1.5 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-[11px] 2xl:text-sm font-medium whitespace-nowrap transition-all duration-150 ${fontClass} ${
+                  className={`px-1.5 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-xs 2xl:text-sm font-medium whitespace-nowrap transition-all duration-150 ${fontClass} ${
                     isActive
                       ? 'bg-accent-soft text-accent font-semibold'
                       : 'text-textSecondary hover:text-textPrimary hover:bg-subtle'
@@ -162,7 +162,7 @@ export function Navbar() {
               <Link
                 href="/about"
                 onClick={() => setAboutDropdownOpen(false)}
-                className={`px-1.5 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-[11px] 2xl:text-sm font-medium whitespace-nowrap flex items-center space-x-1 transition-all duration-150 ${fontClass} ${
+                className={`px-1.5 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-xs 2xl:text-sm font-medium whitespace-nowrap flex items-center space-x-1 transition-all duration-150 ${fontClass} ${
                   isAboutActive
                     ? 'bg-accent-soft text-accent font-semibold'
                     : 'text-textSecondary hover:text-textPrimary hover:bg-subtle'
