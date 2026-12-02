@@ -17,7 +17,8 @@ concurrency:
 jobs:
   apply-correction:
     if: >-
-      github.event.label.name == 'approved' &&
+      (github.event.label.name == 'approved' || github.event.label.name == 'shodhan') &&
+      contains(github.event.issue.labels.*.name, 'approved') &&
       contains(github.event.issue.labels.*.name, 'shodhan')
     runs-on: ubuntu-latest
     outputs:
