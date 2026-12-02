@@ -119,6 +119,13 @@ export function ShlokaCard({
     return map[uvacha.toLowerCase()] || `${uvacha} उवाच`;
   };
 
+  const anchorNum = verse.number
+    ? verse.number.includes('.')
+      ? (verse.number.split('.').pop() ?? String(index + 1))
+      : verse.number
+    : String(index + 1);
+  const shlokaAnchorId = `shloka-${anchorNum}`;
+
   return (
     <article
       id={verse.id}
@@ -126,6 +133,13 @@ export function ShlokaCard({
         isBookmarked ? 'border-accent bg-accent-soft/20' : 'border-border-subtle hover:border-border-strong'
       }`}
     >
+      {shlokaAnchorId !== verse.id && (
+        <span
+          id={shlokaAnchorId}
+          className="block h-0 overflow-hidden scroll-mt-24"
+          aria-hidden="true"
+        />
+      )}
       {/* Header with Badges & Actions */}
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-border-subtle">
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">

@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-02T12:40:58.004Z",
+  "totalVerses": 23982,
+  "shards": [
+    {
+      "id": "bala",
+      "label": "बालकाण्ड एवं मङ्गल",
+      "file": "bala.json",
+      "count": 2276,
+      "byteSize": 1108146
+    },
+    {
+      "id": "ayodhya",
+      "label": "अयोध्याकाण्ड",
+      "file": "ayodhya.json",
+      "count": 4285,
+      "byteSize": 2106976
+    },
+    {
+      "id": "aranya",
+      "label": "आरण्यकाण्ड",
+      "file": "aranya.json",
+      "count": 2446,
+      "byteSize": 1196532
+    },
+    {
+      "id": "kishkindha",
+      "label": "किष्किन्धाकाण्ड",
+      "file": "kishkindha.json",
+      "count": 2460,
+      "byteSize": 1235296
+    },
+    {
+      "id": "sundara",
+      "label": "सुन्दरकाण्ड",
+      "file": "sundara.json",
+      "count": 2828,
+      "byteSize": 1413331
+    },
+    {
+      "id": "yuddha",
+      "label": "युद्धकाण्ड",
+      "file": "yuddha.json",
+      "count": 5702,
+      "byteSize": 2852718
+    },
+    {
+      "id": "uttara",
+      "label": "उत्तरकाण्ड",
+      "file": "uttara.json",
+      "count": 3369,
+      "byteSize": 1649365
+    },
+    {
+      "id": "shlok-mala",
+      "label": "श्लोक-माला",
+      "file": "shlok-mala.json",
+      "count": 616,
+      "byteSize": 359202
+    }
+  ]
+}

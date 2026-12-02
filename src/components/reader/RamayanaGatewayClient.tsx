@@ -99,17 +99,25 @@ export function RamayanaGatewayClient({ mangala, kandas }: RamayanaGatewayClient
         </button>
       </div>
     ) : (
-      visibleVerses.map((v) => {
+      visibleVerses.map((v, idx) => {
         const verseText = sessionEdits[v.id] ?? v.text;
         const isBookmarked = Boolean(bookmarks[v.id]);
+        const shlokaAnchorId = `shloka-${v.number ?? idx + 1}`;
         return (
           <div
             key={`${prefix}-${v.id}`}
             id={prefix === 'page' ? v.id : undefined}
-            className={`p-6 sm:p-8 rounded-3xl bg-surface border shadow-subtle transition-all duration-200 ${
+            className={`p-6 sm:p-8 rounded-3xl bg-surface border shadow-subtle transition-all duration-200 scroll-mt-24 ${
               isBookmarked ? 'border-accent bg-accent-soft/20' : 'border-border-subtle hover:border-accent/40'
             }`}
           >
+            {prefix === 'page' && shlokaAnchorId !== v.id && (
+              <span
+                id={shlokaAnchorId}
+                className="block h-0 overflow-hidden scroll-mt-24"
+                aria-hidden="true"
+              />
+            )}
             <div className="flex items-center justify-between mb-3 gap-2">
               <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold bg-accent-soft text-accent ${fontClass}`}>
                 {script === 'english' ? `Verse #${v.number}` : transliterate(`मङ्गल #${v.number}`, script)}

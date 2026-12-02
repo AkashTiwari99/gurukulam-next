@@ -4,13 +4,15 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "npm run build:search-index",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
     "test": "vitest run",
     "audit:prosody": "tsx scripts/generateProsodyAuditsJson.ts",
     "audit:grammar": "tsx scripts/auditGrammar.ts",
-    "audit:all": "npm run audit:prosody && npm run audit:grammar"
+    "audit:all": "npm run audit:prosody && npm run audit:grammar",
+    "build:search-index": "tsx scripts/buildSearchIndex.ts"
   },
   "dependencies": {
     "clsx": "^2.1.1",

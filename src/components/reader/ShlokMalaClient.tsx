@@ -376,6 +376,13 @@ export function ShlokMalaClient({ data, malaNum, proofreadMode: initialProofread
                 : 'border-border-subtle hover:border-border-strong'
             }`}
           >
+            {prefix === 'page' && (
+              <span
+                id={`shloka-${index + 1}`}
+                className="block h-0 overflow-hidden scroll-mt-24"
+                aria-hidden="true"
+              />
+            )}
             {/* Header Badge & Audio / Bookmark / Copy Controls */}
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-border-subtle">
               <span className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap bg-accent-soft text-accent border border-accent/20 ${fontClass}`}>
