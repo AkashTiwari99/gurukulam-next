@@ -81,9 +81,10 @@ export default function RootLayout({
                   var savedScale = localStorage.getItem('gurukulam_font_scale');
                   if (savedScale) {
                     var parsed = parseInt(savedScale, 10);
-                    if (!isNaN(parsed) && parsed >= 80 && parsed <= 160) {
-                      el.style.fontSize = parsed + '%';
-                      el.setAttribute('data-font-scale', parsed.toString());
+                    if (!isNaN(parsed)) {
+                      var clamped = Math.max(80, Math.min(115, parsed));
+                      el.style.fontSize = clamped + '%';
+                      el.setAttribute('data-font-scale', clamped.toString());
                     }
                   }
 
@@ -101,7 +102,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="bg-canvas text-textPrimary min-h-screen flex flex-col font-siddhanta font-vedic selection:bg-accent-soft selection:text-accent">
+      <body className="bg-canvas text-textPrimary min-h-screen flex flex-col font-adishila font-vedic selection:bg-accent-soft selection:text-accent">
         <ThemeProvider attribute="data-theme" defaultTheme="system" themes={['light', 'dark', 'bhojpatra', 'system']} enableSystem>
           <ScriptProvider>
             <PwaRegister />

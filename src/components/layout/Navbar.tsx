@@ -6,7 +6,6 @@ import { usePathname } from 'next/navigation';
 import { ThemeToggle, SegmentedThemeToggle } from '../theme/ThemeToggle';
 import { FontSizeControl, InlineFontSizeControl } from '../theme/FontSizeControl';
 import { ScriptSwitcher } from '../theme/ScriptSwitcher';
-import { InstallAppButton } from '../pwa/PwaManager';
 import { Menu, X, ChevronDown, Sparkles, Settings } from 'lucide-react';
 import { useTranslation } from '@/context/ScriptContext';
 import { getScriptFontClass, transliterate } from '@/lib/transliterate';
@@ -205,13 +204,8 @@ export function Navbar() {
             </div>
           </nav>
 
-          {/* Right actions: Install App (sm+), Font Size (sm+), Script/Lang Switcher, Theme Toggle, Mobile Menu */}
+          {/* Right actions: Font Size (sm+), Script/Lang Switcher, Theme Toggle, Mobile Menu */}
           <div className="flex items-center space-x-1 sm:space-x-1.5 flex-shrink-0">
-            {/* Install PWA Button on sm+ (also placed prominently inside mobile drawer) */}
-            <div className="hidden sm:flex items-center">
-              <InstallAppButton variant="navbar" />
-            </div>
-
             {/* Global Font Size Scaler: sm+ only (inside drawer on mobile) */}
             <div className="hidden sm:flex items-center">
               <FontSizeControl />
@@ -274,7 +268,7 @@ export function Navbar() {
                 </button>
               </div>
 
-              {/* Upper Quick Settings & Tools Section (Language, Font, Theme, Install) */}
+              {/* Upper Quick Settings & Tools Section (Language, Font, Theme) */}
               <div className="p-3 rounded-2xl bg-subtle/60 border border-border-subtle space-y-3">
                 {/* 1. Language & Script Selector */}
                 <div className="space-y-1">
@@ -298,11 +292,6 @@ export function Navbar() {
                     {script === 'english' ? 'Theme Mode (थीम)' : transliterate('थीम / रूप', script)}
                   </span>
                   <SegmentedThemeToggle />
-                </div>
-
-                {/* 4. PWA Install App Button */}
-                <div className="pt-0.5">
-                  <InstallAppButton variant="drawer" />
                 </div>
               </div>
 

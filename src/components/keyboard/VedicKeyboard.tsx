@@ -100,7 +100,7 @@ export function VedicKeyboard() {
   const [text, setText] = React.useState('');
   const [activeTab, setActiveTab] = React.useState<'vowels' | 'consonants' | 'vedic' | 'sama' | 'specials' | 'numbers'>('vowels');
   const [matraMode, setMatraMode] = React.useState(false);
-  const [selectedFont, setSelectedFont] = React.useState<'siddhanta' | 'adishila'>('siddhanta');
+  const [selectedFont, setSelectedFont] = React.useState<'siddhanta' | 'adishila'>('adishila');
   const [copied, setCopied] = React.useState(false);
   const [deviceKeyboardEnabled, setDeviceKeyboardEnabled] = React.useState(false);
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);

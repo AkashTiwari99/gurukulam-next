@@ -1,34 +1,75 @@
 'use client';
 
 import * as React from 'react';
-import { Type, Minus, Plus, RotateCcw } from 'lucide-react';
+import { Minus, Plus, RotateCcw } from 'lucide-react';
+
+const MIN_FONT_SCALE = 80;
+const MAX_FONT_SCALE = 115;
+const DEFAULT_FONT_SCALE = 100;
+const FONT_SCALE_STORAGE_KEY = 'gurukulam_font_scale';
 
 const FONT_SCALES = [
   { label: 'Compact', value: 90 },
   { label: 'Normal', value: 100 },
   { label: 'Large', value: 115 },
-  { label: 'X-Large', value: 130 },
 ];
 
-export function FontSizeControl() {
-  const [scale, setScale] = React.useState<number>(100);
-  const [menuOpen, setMenuOpen] = React.useState<boolean>(false);
-  const menuRef = React.useRef<HTMLDivElement>(null);
+function clampFontScale(value: number): number {
+  return Math.max(MIN_FONT_SCALE, Math.min(MAX_FONT_SCALE, value));
+}
 
-  // Load persisted font scale on mount
+function applyFontScaleToDocument(newScale: number): number {
+  const clamped = clampFontScale(newScale);
+  document.documentElement.style.fontSize = `${clamped}%`;
+  document.documentElement.setAttribute('data-font-scale', clamped.toString());
+  try {
+    localStorage.setItem(FONT_SCALE_STORAGE_KEY, clamped.toString());
+    window.dispatchEvent(new CustomEvent('font-scale-change', { detail: clamped }));
+  } catch (_) {}
+  return clamped;
+}
+
+function useSyncedFontScale(): [number, (next: number) => void] {
+  const [scale, setScale] = React.useState<number>(DEFAULT_FONT_SCALE);
+
   React.useEffect(() => {
     try {
-      const saved = localStorage.getItem('gurukulam_font_scale');
+      const saved = localStorage.getItem(FONT_SCALE_STORAGE_KEY);
       if (saved) {
         const parsed = parseInt(saved, 10);
-        if (!isNaN(parsed) && parsed >= 80 && parsed <= 160) {
-          setScale(parsed);
-          document.documentElement.style.fontSize = `${parsed}%`;
-          document.documentElement.setAttribute('data-font-scale', parsed.toString());
+        if (!isNaN(parsed)) {
+          const clamped = clampFontScale(parsed);
+          setScale(clamped);
+          document.documentElement.style.fontSize = `${clamped}%`;
+          document.documentElement.setAttribute('data-font-scale', clamped.toString());
+          if (clamped !== parsed) {
+            localStorage.setItem(FONT_SCALE_STORAGE_KEY, clamped.toString());
+          }
         }
       }
     } catch (_) {}
+
+    const handleSync = (e: Event) => {
+      const detail = (e as CustomEvent<number>).detail;
+      if (typeof detail === 'number' && !isNaN(detail)) {
+        setScale(clampFontScale(detail));
+      }
+    };
+    window.addEventListener('font-scale-change', handleSync);
+    return () => window.removeEventListener('font-scale-change', handleSync);
   }, []);
+
+  const updateScale = React.useCallback((newScale: number) => {
+    setScale(applyFontScaleToDocument(newScale));
+  }, []);
+
+  return [scale, updateScale];
+}
+
+export function FontSizeControl() {
+  const [scale, applyScale] = useSyncedFontScale();
+  const [menuOpen, setMenuOpen] = React.useState<boolean>(false);
+  const menuRef = React.useRef<HTMLDivElement>(null);
 
   // Close menu on click outside or escape
   React.useEffect(() => {
@@ -48,17 +89,6 @@ export function FontSizeControl() {
     };
   }, []);
 
-  const applyScale = (newScale: number) => {
-    const clamped = Math.max(80, Math.min(150, newScale));
-    setScale(clamped);
-    document.documentElement.style.fontSize = `${clamped}%`;
-    document.documentElement.setAttribute('data-font-scale', clamped.toString());
-    try {
-      localStorage.setItem('gurukulam_font_scale', clamped.toString());
-      window.dispatchEvent(new CustomEvent('font-scale-change', { detail: clamped }));
-    } catch (_) {}
-  };
-
   const adjustStep = (delta: number) => {
     applyScale(scale + delta);
   };
@@ -69,7 +99,7 @@ export function FontSizeControl() {
         type="button"
         onClick={() => setMenuOpen(!menuOpen)}
         className={`h-9 px-2.5 rounded-full border border-border-subtle bg-surface hover:bg-subtle flex items-center space-x-1 transition-all duration-200 text-xs font-semibold ${
-          scale !== 100
+          scale !== DEFAULT_FONT_SCALE
             ? 'text-accent border-accent/40 bg-accent-soft/30'
             : 'text-textSecondary hover:text-accent'
         } focus:outline-none focus:ring-2 focus:ring-accent min-h-[36px]`}
@@ -78,7 +108,7 @@ export function FontSizeControl() {
         aria-expanded={menuOpen}
       >
         <span className="font-serif font-bold text-sm tracking-tighter">Aa</span>
-        {scale !== 100 && (
+        {scale !== DEFAULT_FONT_SCALE && (
           <span className="text-[10px] font-mono font-medium text-accent">
             {scale}%
           </span>
@@ -91,10 +121,10 @@ export function FontSizeControl() {
             <span className="text-xs font-bold uppercase tracking-wider text-textMuted">
               Text Size (फ़ॉन्ट आकार)
             </span>
-            {scale !== 100 && (
+            {scale !== DEFAULT_FONT_SCALE && (
               <button
                 type="button"
-                onClick={() => applyScale(100)}
+                onClick={() => applyScale(DEFAULT_FONT_SCALE)}
                 className="text-[11px] text-accent hover:underline flex items-center space-x-0.5"
                 title="Reset to 100%"
               >
@@ -109,7 +139,7 @@ export function FontSizeControl() {
             <button
               type="button"
               onClick={() => adjustStep(-5)}
-              disabled={scale <= 80}
+              disabled={scale <= MIN_FONT_SCALE}
               className="w-8 h-8 rounded-lg bg-surface hover:bg-accent-soft hover:text-accent disabled:opacity-40 border border-border-subtle flex items-center justify-center transition-colors"
               title="Decrease size"
               aria-label="Decrease text size"
@@ -124,7 +154,7 @@ export function FontSizeControl() {
             <button
               type="button"
               onClick={() => adjustStep(5)}
-              disabled={scale >= 150}
+              disabled={scale >= MAX_FONT_SCALE}
               className="w-8 h-8 rounded-lg bg-surface hover:bg-accent-soft hover:text-accent disabled:opacity-40 border border-border-subtle flex items-center justify-center transition-colors"
               title="Increase size"
               aria-label="Increase text size"
@@ -134,7 +164,7 @@ export function FontSizeControl() {
           </div>
 
           {/* Preset Buttons */}
-          <div className="grid grid-cols-4 gap-1.5 pt-1">
+          <div className="grid grid-cols-3 gap-1.5 pt-1">
             {FONT_SCALES.map((preset) => (
               <button
                 key={preset.value}
@@ -157,32 +187,10 @@ export function FontSizeControl() {
 }
 
 export function InlineFontSizeControl({ className = '' }: { className?: string }) {
-  const [scale, setScale] = React.useState<number>(100);
-
-  React.useEffect(() => {
-    try {
-      const saved = localStorage.getItem('gurukulam_font_scale');
-      if (saved) {
-        const val = parseInt(saved, 10);
-        if (!isNaN(val) && val >= 80 && val <= 160) {
-          setScale(val);
-        }
-      }
-    } catch (_) {}
-  }, []);
-
-  const applyScale = (newScale: number) => {
-    setScale(newScale);
-    try {
-      localStorage.setItem('gurukulam_font_scale', newScale.toString());
-      document.documentElement.style.fontSize = `${newScale}%`;
-      document.documentElement.setAttribute('data-font-scale', newScale.toString());
-    } catch (_) {}
-  };
+  const [scale, applyScale] = useSyncedFontScale();
 
   const adjustStep = (delta: number) => {
-    const next = Math.min(150, Math.max(80, scale + delta));
-    applyScale(next);
+    applyScale(scale + delta);
   };
 
   return (
@@ -192,7 +200,7 @@ export function InlineFontSizeControl({ className = '' }: { className?: string }
         <button
           type="button"
           onClick={() => adjustStep(-5)}
-          disabled={scale <= 80}
+          disabled={scale <= MIN_FONT_SCALE}
           className="w-7 h-7 rounded-lg bg-surface hover:bg-accent-soft hover:text-accent disabled:opacity-40 border border-border-subtle flex items-center justify-center transition-colors min-w-[28px] min-h-[28px]"
           title="Decrease font size"
           aria-label="Decrease text size"
@@ -207,7 +215,7 @@ export function InlineFontSizeControl({ className = '' }: { className?: string }
         <button
           type="button"
           onClick={() => adjustStep(5)}
-          disabled={scale >= 150}
+          disabled={scale >= MAX_FONT_SCALE}
           className="w-7 h-7 rounded-lg bg-surface hover:bg-accent-soft hover:text-accent disabled:opacity-40 border border-border-subtle flex items-center justify-center transition-colors min-w-[28px] min-h-[28px]"
           title="Increase font size"
           aria-label="Increase text size"
@@ -217,7 +225,7 @@ export function InlineFontSizeControl({ className = '' }: { className?: string }
       </div>
 
       {/* Preset Buttons */}
-      <div className="grid grid-cols-4 gap-1">
+      <div className="grid grid-cols-3 gap-1">
         {FONT_SCALES.map((preset) => (
           <button
             key={preset.value}
