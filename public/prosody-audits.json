@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-02T11:07:51.923Z",
+  "generatedAt": "2026-12-02T11:09:51.415Z",
   "summary": {
     "filesScanned": 650,
     "totalVerses": 23982,
-    "validVerses": 23496,
+    "validVerses": 23497,
     "shastraLicenseCount": 130,
     "yatiWarningCount": 20,
-    "errorCount": 466,
-    "flaggedCount": 486
+    "errorCount": 465,
+    "flaggedCount": 485
   },
   "flaggedVerses": [
     {
@@ -20521,35 +20521,6 @@
           "category": "SHIKSHA",
           "outcome": "APPLIED",
           "detail": "45 अक्षराणि (0 हलन्त-संयोग सहित)।"
-        }
-      ]
-    },
-    {
-      "verseId": "SH2_S147",
-      "relativePath": "shlok_mala/shlok_mala_2.json",
-      "schemaKind": "shlok_mala",
-      "textField": "sanskrit",
-      "displayRef": "श्लोक 147",
-      "domain": "ARSHA",
-      "meterName": "Anushtubh (अनुष्टुप्)",
-      "severity": "ERROR",
-      "rawText": "तस्या हेतोर्विशालाक्ष्याः सागरं वेगवान् प्लुतः ।\nयथावर्णां यथालक्ष्मीञ्च निश्चिताम्॥ 147 ॥",
-      "padas": [
-        "तस्या हेतोर्विशाला",
-        "क्ष्याः सागरं वेगवान् प्लुतः",
-        "यथावर्णां य",
-        "थालक्ष्मीञ्च निश्चिताम्"
-      ],
-      "explanation": "छन्दः 'Anushtubh' (अक्षर-संख्या: [7, 9, 5, 7]) में पाद 1, 2, 3, 4 असङ्गत है। पाद 1: invalid-length; पाद 2: invalid-length; पाद 3: invalid-length; पाद 4: invalid-length",
-      "firedShastraRules": [
-        {
-          "ruleId": "SHIKSHA_MATRA_KALA",
-          "title": "Matra Kala Classification",
-          "sanskritSutra": "एकमात्रो भवेद्ध्रस्वो द्विमात्रो दीर्घ उच्यते । त्रिमात्रस्तु प्लुतो ज्ञेयो व्यञ्जनं चार्धमात्रकम् ॥",
-          "source": "याज्ञवल्क्य-शिक्षा / पाणिनीय-शिक्षा",
-          "category": "SHIKSHA",
-          "outcome": "APPLIED",
-          "detail": "28 अक्षराणि (2 हलन्त-संयोग सहित)।"
         }
       ]
     },
