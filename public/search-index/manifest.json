@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-02T12:40:58.004Z",
+  "generatedAt": "2026-12-04T05:56:13.708Z",
   "totalVerses": 23982,
   "shards": [
     {
@@ -50,7 +50,7 @@
       "label": "उत्तरकाण्ड",
       "file": "uttara.json",
       "count": 3369,
-      "byteSize": 1649365
+      "byteSize": 1649376
     },
     {
       "id": "shlok-mala",
