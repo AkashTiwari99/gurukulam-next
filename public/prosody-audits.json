@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-04T06:04:30.421Z",
+  "generatedAt": "2026-12-04T06:06:46.915Z",
   "summary": {
     "filesScanned": 650,
     "totalVerses": 23982,
-    "validVerses": 23637,
-    "shastraLicenseCount": 192,
+    "validVerses": 23638,
+    "shastraLicenseCount": 191,
     "yatiWarningCount": 20,
-    "errorCount": 325,
-    "flaggedCount": 345
+    "errorCount": 324,
+    "flaggedCount": 344
   },
   "flaggedVerses": [
     {
@@ -9732,74 +9732,6 @@
           "outcome": "APPLIED",
           "detail": "पाद 3: Pathya Odd (LGG)",
           "padaIndex": 2
-        }
-      ]
-    },
-    {
-      "verseId": "RAM_k01_S051_V013",
-      "relativePath": "ramayana/balakanda/sarga_51.json",
-      "schemaKind": "ramayana_sarga",
-      "textField": "text",
-      "displayRef": "1.51.13",
-      "domain": "ARSHA",
-      "meterName": "Anushtubh (अनुष्टुप्)",
-      "severity": "ERROR",
-      "rawText": "स्वागतं ते नरश्रेष्ठ दिष्टया प्राप्तोऽसि राघव ।\nविश्वामित्रं पुरस्कृय महर्षिमपराजितम् ॥ 1.51.13 ॥",
-      "padas": [
-        "स्वागतं ते नरश्रेष्ठ",
-        "दिष्टया प्राप्तोऽसि राघव",
-        "विश्वामित्रं पुरस्कृय",
-        "महर्षिमपराजितम्"
-      ],
-      "explanation": "छन्दः 'Anushtubh' (अक्षर-संख्या: [8, 9, 8, 8]) में पाद 2 असङ्गत है। पाद 2: invalid-length",
-      "firedShastraRules": [
-        {
-          "ruleId": "SHIKSHA_MATRA_KALA",
-          "title": "Matra Kala Classification",
-          "sanskritSutra": "एकमात्रो भवेद्ध्रस्वो द्विमात्रो दीर्घ उच्यते । त्रिमात्रस्तु प्लुतो ज्ञेयो व्यञ्जनं चार्धमात्रकम् ॥",
-          "source": "याज्ञवल्क्य-शिक्षा / पाणिनीय-शिक्षा",
-          "category": "SHIKSHA",
-          "outcome": "APPLIED",
-          "detail": "33 अक्षराणि (1 हलन्त-संयोग सहित)।"
-        },
-        {
-          "ruleId": "SHIKSHA_AVAGRAHA_ZERO",
-          "title": "Avagraha Zero-Matra Rule",
-          "sanskritSutra": "लुप्त-अकार-चिह्नम् \"ऽ\" अमत्रम् अक्षरशून्यं च भवति।",
-          "source": "याज्ञवल्क्य-शिक्षा / पूर्वरूप-सन्धिः",
-          "category": "SHIKSHA",
-          "outcome": "APPLIED",
-          "detail": "1 अवग्रह 'ऽ' (0 मात्रा / 0 अक्षर)।"
-        },
-        {
-          "ruleId": "PINGALA_ANUSHTUBH_PATHYA",
-          "title": "Anushtubh Pathya Cadence",
-          "sanskritSutra": "श्लोके षष्ठं गुरु ज्ञेयं सर्वत्र लघु पञ्चमम् । द्विचतुष्पादयोर्ह्रस्वं सप्तमं दीर्घमन्ययोः ॥",
-          "source": "पिङ्गल-छन्दःशास्त्रम् / वृत्तरत्नाकरः",
-          "category": "PINGALA",
-          "outcome": "APPLIED",
-          "detail": "पाद 1: Pathya Odd (LGG)",
-          "padaIndex": 0
-        },
-        {
-          "ruleId": "ARSHA_ANUSHTUBH_LICENSE",
-          "title": "Arsha Epic Anushtubh Relaxation",
-          "sanskritSutra": "आर्षे अनुष्टुप्छन्दसि वाल्मीकि-व्यास-प्रयोगानुसारेण विषमपाद-सौकर्यम्।",
-          "source": "आर्ष-महाकाव्य-छन्दःशास्त्रम्",
-          "category": "ARSHA",
-          "outcome": "SHASTRA_LICENSE_APPLIED",
-          "detail": "पाद 3: Arsha Odd (LGL)",
-          "padaIndex": 2
-        },
-        {
-          "ruleId": "PINGALA_ANUSHTUBH_PATHYA",
-          "title": "Anushtubh Pathya Cadence",
-          "sanskritSutra": "श्लोके षष्ठं गुरु ज्ञेयं सर्वत्र लघु पञ्चमम् । द्विचतुष्पादयोर्ह्रस्वं सप्तमं दीर्घमन्ययोः ॥",
-          "source": "पिङ्गल-छन्दःशास्त्रम् / वृत्तरत्नाकरः",
-          "category": "PINGALA",
-          "outcome": "APPLIED",
-          "detail": "पाद 4: Pathya Even (LGL)",
-          "padaIndex": 3
         }
       ]
     },

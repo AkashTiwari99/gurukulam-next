@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-04T06:04:33.527Z",
+  "generatedAt": "2026-12-04T06:06:49.662Z",
   "totalVerses": 23982,
   "shards": [
     {
@@ -8,7 +8,7 @@
       "label": "बालकाण्ड एवं मङ्गल",
       "file": "bala.json",
       "count": 2276,
-      "byteSize": 1108146
+      "byteSize": 1108158
     },
     {
       "id": "ayodhya",
