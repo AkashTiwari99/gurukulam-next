@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-04T06:00:31.434Z",
+  "generatedAt": "2026-12-04T06:04:30.421Z",
   "summary": {
     "filesScanned": 650,
     "totalVerses": 23982,
-    "validVerses": 23636,
+    "validVerses": 23637,
     "shastraLicenseCount": 192,
     "yatiWarningCount": 20,
-    "errorCount": 326,
-    "flaggedCount": 346
+    "errorCount": 325,
+    "flaggedCount": 345
   },
   "flaggedVerses": [
     {
@@ -16127,44 +16127,6 @@
           "category": "SHIKSHA",
           "outcome": "APPLIED",
           "detail": "47 अक्षराणि (2 हलन्त-संयोग सहित)।"
-        }
-      ]
-    },
-    {
-      "verseId": "RAM_k06_S073_V070",
-      "relativePath": "ramayana/yuddhakanda/sarga_73.json",
-      "schemaKind": "ramayana_sarga",
-      "textField": "text",
-      "displayRef": "6.73.70",
-      "domain": "ARSHA",
-      "meterName": "Unknown",
-      "severity": "ERROR",
-      "rawText": "ततस्तदा वानरसैन्यमेवंरामं च संख्ये सह लक्ष्मणेन ।\nविषादयित्वा सहसा विवेश पुरीं दशग्रीवभुजाभिगुप्ताम् ।\nसंस्तूयमानः स तु यातुधानैः पित्रे च सर्वं हृषितोऽभ्युवाच ॥ 6.73.70 ॥",
-      "padas": [
-        "ततस्तदा वानरसैन्यमेवं",
-        "रामं च संख्ये सह लक्ष्मणेन",
-        "विषादयित्वा सहसा विवेश पुरीं दशग्रीवभुजाभिगुप्ताम्",
-        "संस्तूयमानः स तु यातुधानैः पित्रे च सर्वं हृषितोऽभ्युवाच"
-      ],
-      "explanation": "छन्दः 'Unknown' (अक्षर-संख्या: [11, 11, 22, 22]) में पाद 1, 2, 3, 4 असङ्गत है।",
-      "firedShastraRules": [
-        {
-          "ruleId": "SHIKSHA_MATRA_KALA",
-          "title": "Matra Kala Classification",
-          "sanskritSutra": "एकमात्रो भवेद्ध्रस्वो द्विमात्रो दीर्घ उच्यते । त्रिमात्रस्तु प्लुतो ज्ञेयो व्यञ्जनं चार्धमात्रकम् ॥",
-          "source": "याज्ञवल्क्य-शिक्षा / पाणिनीय-शिक्षा",
-          "category": "SHIKSHA",
-          "outcome": "APPLIED",
-          "detail": "66 अक्षराणि (1 हलन्त-संयोग सहित)।"
-        },
-        {
-          "ruleId": "SHIKSHA_AVAGRAHA_ZERO",
-          "title": "Avagraha Zero-Matra Rule",
-          "sanskritSutra": "लुप्त-अकार-चिह्नम् \"ऽ\" अमत्रम् अक्षरशून्यं च भवति।",
-          "source": "याज्ञवल्क्य-शिक्षा / पूर्वरूप-सन्धिः",
-          "category": "SHIKSHA",
-          "outcome": "APPLIED",
-          "detail": "1 अवग्रह 'ऽ' (0 मात्रा / 0 अक्षर)।"
         }
       ]
     },
