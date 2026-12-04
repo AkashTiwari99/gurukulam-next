@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-04T05:56:13.708Z",
+  "generatedAt": "2026-12-04T05:58:25.761Z",
   "totalVerses": 23982,
   "shards": [
     {
@@ -22,7 +22,7 @@
       "label": "आरण्यकाण्ड",
       "file": "aranya.json",
       "count": 2446,
-      "byteSize": 1196532
+      "byteSize": 1196525
     },
     {
       "id": "kishkindha",

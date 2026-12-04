@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-04T05:56:11.978Z",
+  "generatedAt": "2026-12-04T05:58:22.668Z",
   "summary": {
     "filesScanned": 650,
     "totalVerses": 23982,
-    "validVerses": 23634,
+    "validVerses": 23635,
     "shastraLicenseCount": 192,
     "yatiWarningCount": 20,
-    "errorCount": 328,
-    "flaggedCount": 348
+    "errorCount": 327,
+    "flaggedCount": 347
   },
   "flaggedVerses": [
     {
@@ -184,35 +184,6 @@
           "outcome": "APPLIED",
           "detail": "पाद 4: Pathya Even (LGL)",
           "padaIndex": 3
-        }
-      ]
-    },
-    {
-      "verseId": "RAM_k03_S014_V014",
-      "relativePath": "ramayana/aranyakanda/sarga_14.json",
-      "schemaKind": "ramayana_sarga",
-      "textField": "text",
-      "displayRef": "3.14.14",
-      "domain": "ARSHA",
-      "meterName": "Anushtubh (अनुष्टुप्)",
-      "severity": "ERROR",
-      "rawText": "कालका च महाबाहो शेषाः तु अमनसो अभवन् ।\nअदित्यां जज्ञिरे देवाः त्रयः त्रिंशत् अरिंदम ॥ 3.14.14 ॥",
-      "padas": [
-        "कालका च महाबाहो शे",
-        "षाः तु अमनसो अभवन्",
-        "अदित्यां जज्ञिरे देवाः त्र",
-        "यः त्रिंशत् अरिंदम"
-      ],
-      "explanation": "छन्दः 'Anushtubh' (अक्षर-संख्या: [9, 9, 9, 7]) में पाद 1, 2, 3, 4 असङ्गत है। पाद 1: invalid-length; पाद 2: invalid-length; पाद 3: invalid-length; पाद 4: invalid-length",
-      "firedShastraRules": [
-        {
-          "ruleId": "SHIKSHA_MATRA_KALA",
-          "title": "Matra Kala Classification",
-          "sanskritSutra": "एकमात्रो भवेद्ध्रस्वो द्विमात्रो दीर्घ उच्यते । त्रिमात्रस्तु प्लुतो ज्ञेयो व्यञ्जनं चार्धमात्रकम् ॥",
-          "source": "याज्ञवल्क्य-शिक्षा / पाणिनीय-शिक्षा",
-          "category": "SHIKSHA",
-          "outcome": "APPLIED",
-          "detail": "34 अक्षराणि (2 हलन्त-संयोग सहित)।"
         }
       ]
     },
