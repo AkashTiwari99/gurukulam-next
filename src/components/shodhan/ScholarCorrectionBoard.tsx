@@ -3,15 +3,22 @@
 import * as React from 'react';
 import {
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
+  Copy,
   ExternalLink,
+  Layers,
+  Plus,
   RotateCcw,
   Search,
   AlertTriangle,
   Info,
   RefreshCw,
   SpellCheck,
+  Trash2,
+  X,
 } from 'lucide-react';
 import { shastraProsodyEngine, type ShastraEngineReport } from '@/lib/prosody/ShastraDrivenProsodyEngine';
 import { ShastraGrammarEngine } from '@/lib/grammar/ShastraGrammarEngine';
@@ -31,8 +38,15 @@ import {
   fetchPendingShodhanIssues,
   getLocallySubmittedIds,
   markLocallySubmitted,
+  markLocallySubmittedMany,
   type PendingIssueInfo,
 } from '@/lib/prosody/pendingIssuesClient';
+import {
+  buildBulkShodhanExportPlan,
+  MAX_GITHUB_ISSUE_URL_CHARS,
+  type StagedShodhanDraft,
+} from '@/lib/shodhan/bulkExportHelpers';
+import { copyTextToClipboard } from '@/lib/clipboard';
 import type {
   AuditSeverity,
   ShodhanIssuePayload,
@@ -43,7 +57,102 @@ import type {
 const GITHUB_OWNER = 'AkashTiwari99';
 const GITHUB_REPO = 'gurukulam-next';
 const ITEMS_PER_PAGE = 20;
+const STAGED_SHODHAN_QUEUE_KEY = 'gurukulam_shodhan_staged_queue_v1';
 const grammarEngine = new ShastraGrammarEngine();
+
+function isValidStagedDraft(value: unknown): value is StagedShodhanDraft {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const rec = value as Record<string, unknown>;
+  if (
+    typeof rec.verseId !== 'string' ||
+    !rec.verseId.trim() ||
+    typeof rec.relativePath !== 'string' ||
+    !rec.relativePath.trim() ||
+    (rec.textField !== 'text' && rec.textField !== 'sanskrit') ||
+    typeof rec.originalText !== 'string' ||
+    typeof rec.proposedText !== 'string' ||
+    !rec.proposedText.trim()
+  ) {
+    return false;
+  }
+  if (
+    rec.schemaKind !== undefined &&
+    rec.schemaKind !== 'ramayana_sarga' &&
+    rec.schemaKind !== 'mangala_shloka' &&
+    rec.schemaKind !== 'shlok_mala'
+  ) {
+    return false;
+  }
+  if (
+    rec.domain !== undefined &&
+    rec.domain !== 'ARSHA' &&
+    rec.domain !== 'CLASSICAL' &&
+    rec.domain !== 'VEDIC'
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function readStagedQueueFromStorage(): StagedShodhanDraft[] {
+  try {
+    if (typeof window === 'undefined' || !window.sessionStorage) return [];
+    const raw = window.sessionStorage.getItem(STAGED_SHODHAN_QUEUE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const result: StagedShodhanDraft[] = [];
+    const seen = new Set<string>();
+    for (const entry of parsed) {
+      if (!isValidStagedDraft(entry)) continue;
+      const id = entry.verseId.trim();
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const ruleIds = Array.isArray(entry.vyakaranaRuleIds)
+        ? entry.vyakaranaRuleIds
+            .filter((r): r is string => typeof r === 'string' && r.trim().length > 0)
+            .map((r) => r.trim())
+        : undefined;
+      result.push({
+        verseId: id,
+        relativePath: entry.relativePath.trim(),
+        ...(entry.schemaKind ? { schemaKind: entry.schemaKind } : {}),
+        textField: entry.textField,
+        originalText: entry.originalText,
+        proposedText: entry.proposedText,
+        ...(typeof entry.displayRef === 'string' && entry.displayRef.trim()
+          ? { displayRef: entry.displayRef.trim() }
+          : {}),
+        ...(entry.domain ? { domain: entry.domain } : {}),
+        ...(typeof entry.meterName === 'string' && entry.meterName.trim()
+          ? { meterName: entry.meterName.trim() }
+          : {}),
+        ...(typeof entry.reason === 'string' && entry.reason.trim()
+          ? { reason: entry.reason.trim() }
+          : {}),
+        ...(ruleIds && ruleIds.length > 0 ? { vyakaranaRuleIds: ruleIds } : {}),
+      });
+    }
+    return result;
+  } catch {
+    return [];
+  }
+}
+
+function writeStagedQueueToStorage(items: readonly StagedShodhanDraft[]): void {
+  try {
+    if (typeof window === 'undefined' || !window.sessionStorage) return;
+    if (items.length === 0) {
+      window.sessionStorage.removeItem(STAGED_SHODHAN_QUEUE_KEY);
+      return;
+    }
+    window.sessionStorage.setItem(STAGED_SHODHAN_QUEUE_KEY, JSON.stringify(items));
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
 
 interface GrammarAuditBundle {
   readonly generatedAt?: string;
@@ -290,6 +399,17 @@ export function ScholarCorrectionBoard() {
     checkCount: number;
   } | null>(null);
 
+  const [stagedQueue, setStagedQueue] = React.useState<readonly StagedShodhanDraft[]>([]);
+  const [hasHydratedStagedQueue, setHasHydratedStagedQueue] = React.useState<boolean>(false);
+  const [batchReason, setBatchReason] = React.useState<string>('');
+  const [isBulkDrawerOpen, setIsBulkDrawerOpen] = React.useState<boolean>(true);
+  const [clipboardStatus, setClipboardStatus] = React.useState<'idle' | 'copied' | 'failed'>('idle');
+  const [exportNotice, setExportNotice] = React.useState<string | null>(null);
+  const [stagingFeedback, setStagingFeedback] = React.useState<{
+    verseId: string;
+    mode: 'added' | 'updated';
+  } | null>(null);
+
   const editorRef = React.useRef<HTMLDivElement>(null);
   const diagnosticRef = React.useRef<HTMLDivElement>(null);
 
@@ -299,7 +419,13 @@ export function ScholarCorrectionBoard() {
     const auditUrl = `${basePath}/prosody-audits.json`;
     const grammarUrl = `${basePath}/grammar-audits.json`;
 
-    setLocallySubmittedIds(getLocallySubmittedIds());
+    const initialLocalIds = getLocallySubmittedIds();
+    setLocallySubmittedIds(initialLocalIds);
+    const storedStaged = readStagedQueueFromStorage().filter(
+      (draft) => !initialLocalIds.has(draft.verseId)
+    );
+    setStagedQueue(storedStaged);
+    setHasHydratedStagedQueue(true);
 
     const auditPromise = fetch(auditUrl).then(async (res) => {
       if (!res.ok) {
@@ -406,6 +532,120 @@ export function ScholarCorrectionBoard() {
         setIsRefreshingPending(false);
       });
   }, []);
+
+  // Mandatory pruning: never retain staged drafts for verses already pending or locally submitted
+  React.useEffect(() => {
+    if (!hasHydratedStagedQueue) return;
+    setStagedQueue((prev) => {
+      const next = prev.filter(
+        (draft) => !pendingIssuesMap.has(draft.verseId) && !locallySubmittedIds.has(draft.verseId)
+      );
+      return next.length === prev.length ? prev : next;
+    });
+  }, [hasHydratedStagedQueue, pendingIssuesMap, locallySubmittedIds]);
+
+  React.useEffect(() => {
+    if (!hasHydratedStagedQueue) return;
+    writeStagedQueueToStorage(stagedQueue);
+  }, [hasHydratedStagedQueue, stagedQueue]);
+
+  const activeStagedItems = React.useMemo<readonly StagedShodhanDraft[]>(
+    () =>
+      stagedQueue.filter(
+        (draft) => !pendingIssuesMap.has(draft.verseId) && !locallySubmittedIds.has(draft.verseId)
+      ),
+    [stagedQueue, pendingIssuesMap, locallySubmittedIds]
+  );
+
+  const activeStagedMap = React.useMemo<ReadonlyMap<string, StagedShodhanDraft>>(() => {
+    const map = new Map<string, StagedShodhanDraft>();
+    for (const draft of activeStagedItems) {
+      map.set(draft.verseId, draft);
+    }
+    return map;
+  }, [activeStagedItems]);
+
+  const bulkExportPlan = React.useMemo(
+    () =>
+      buildBulkShodhanExportPlan(activeStagedItems, {
+        owner: GITHUB_OWNER,
+        repo: GITHUB_REPO,
+        batchNote: batchReason,
+        maxUrlChars: MAX_GITHUB_ISSUE_URL_CHARS,
+      }),
+    [activeStagedItems, batchReason]
+  );
+
+  const handleStageForBulk = React.useCallback(
+    (
+      item: StaticAuditItem,
+      proposedText: string,
+      reason: string,
+      report: ShastraEngineReport,
+      vyakaranaRuleIds: readonly string[]
+    ) => {
+      if (pendingIssuesMap.has(item.verseId) || locallySubmittedIds.has(item.verseId)) {
+        return;
+      }
+      const trimmedReason = reason.trim();
+      const nextDraft: StagedShodhanDraft = {
+        verseId: item.verseId,
+        relativePath: item.relativePath,
+        schemaKind: item.schemaKind,
+        textField: item.textField,
+        originalText: item.rawText,
+        proposedText,
+        displayRef: item.displayRef,
+        domain: item.domain,
+        meterName: report.meterSanskrit || report.meterName || item.meterName,
+        ...(trimmedReason ? { reason: trimmedReason } : {}),
+        ...(vyakaranaRuleIds.length > 0 ? { vyakaranaRuleIds } : {}),
+      };
+      const alreadyExists = activeStagedMap.has(item.verseId);
+      setStagedQueue((prev) => {
+        const filtered = prev.filter((d) => d.verseId !== item.verseId);
+        return [...filtered, nextDraft];
+      });
+      setIsBulkDrawerOpen(true);
+      setClipboardStatus('idle');
+      setExportNotice(null);
+      setStagingFeedback({
+        verseId: item.verseId,
+        mode: alreadyExists ? 'updated' : 'added',
+      });
+    },
+    [pendingIssuesMap, locallySubmittedIds, activeStagedMap]
+  );
+
+  const handleRemoveStagedItem = React.useCallback((verseId: string) => {
+    setStagedQueue((prev) => prev.filter((draft) => draft.verseId !== verseId));
+    setClipboardStatus('idle');
+  }, []);
+
+  const handleClearStagedQueue = React.useCallback(() => {
+    setStagedQueue([]);
+    setClipboardStatus('idle');
+    setStagingFeedback(null);
+  }, []);
+
+  const handleBulkExportClick = React.useCallback((exportedVerseIds: readonly string[]) => {
+    if (exportedVerseIds.length === 0) return;
+    markLocallySubmittedMany(exportedVerseIds);
+    const updatedLocal = getLocallySubmittedIds();
+    setLocallySubmittedIds(updatedLocal);
+    const exportedSet = new Set(exportedVerseIds);
+    setStagedQueue((prev) => prev.filter((draft) => !exportedSet.has(draft.verseId)));
+    setClipboardStatus('idle');
+    setStagingFeedback(null);
+    setExportNotice(
+      `${exportedVerseIds.length} श्लोकों का समूह प्रस्ताव GitHub पर खोला गया और समीक्षाधीन सूची में जोड़ा गया।`
+    );
+  }, []);
+
+  const handleCopyBulkMarkdown = React.useCallback(async () => {
+    const ok = await copyTextToClipboard(bulkExportPlan.markdownBody);
+    setClipboardStatus(ok ? 'copied' : 'failed');
+  }, [bulkExportPlan.markdownBody]);
 
   const datasetBuckets = React.useMemo(() => {
     const counts = new Map<string, number>();
@@ -564,11 +804,13 @@ export function ScholarCorrectionBoard() {
       setActiveVerseId(null);
       return;
     }
+    const existingStaged = activeStagedMap.get(item.verseId);
     setActiveVerseId(item.verseId);
-    setDraftText(item.rawText);
-    setReasonText('');
+    setDraftText(existingStaged ? existingStaged.proposedText : item.rawText);
+    setReasonText(existingStaged?.reason ?? '');
     setManualReport(null);
     setMissingDeepLinkId(null);
+    setStagingFeedback(null);
   };
 
   const handleSeverityChange = (next: SeverityFilter) => {
@@ -640,8 +882,10 @@ export function ScholarCorrectionBoard() {
     }
 
     if (!liveReport) return null;
-    const isModified = draftText.trim() !== item.rawText.trim();
+    const isModified =
+      draftText.trim().normalize('NFC') !== item.rawText.trim().normalize('NFC');
     const canSubmit = liveReport.isValid && isModified && draftText.trim().length > 0;
+    const isAlreadyStaged = activeStagedMap.has(item.verseId);
     const unifiedAudit = unifiedAuditsMap.get(item.verseId);
     const liveProsodyDefects = buildLiveProsodyDefectRefs(liveReport);
     const liveGrammarAudit = grammarEngine.auditVerse(item.verseId, draftText);
@@ -847,30 +1091,72 @@ export function ScholarCorrectionBoard() {
             </button>
 
             {canSubmit ? (
-              <a
-                href={issueUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => {
-                  markLocallySubmitted(item.verseId);
-                  setLocallySubmittedIds(getLocallySubmittedIds());
-                }}
-                className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-medium text-on-accent hover:bg-accent-hover transition-colors"
-              >
-                <span>सुधार प्रस्ताव भेजें (समीक्षा हेतु)</span>
-                <ExternalLink className="w-4 h-4" />
-              </a>
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleStageForBulk(item, draftText, reasonText, liveReport, vyakaranaRuleIds)
+                  }
+                  className="inline-flex items-center gap-2 rounded-xl border border-accent bg-accent-soft px-4 py-2.5 text-sm font-medium text-accent hover:bg-accent hover:text-on-accent transition-colors"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>{isAlreadyStaged ? 'समूह में जोड़ें (अद्यतन)' : 'समूह में जोड़ें'}</span>
+                </button>
+
+                <a
+                  href={issueUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => {
+                    markLocallySubmitted(item.verseId);
+                    setLocallySubmittedIds(getLocallySubmittedIds());
+                    setStagedQueue((prev) => prev.filter((draft) => draft.verseId !== item.verseId));
+                  }}
+                  className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-medium text-on-accent hover:bg-accent-hover transition-colors"
+                >
+                  <span>सुधार प्रस्ताव भेजें (समीक्षा हेतु)</span>
+                  <ExternalLink className="w-4 h-4" />
+                </a>
+              </>
             ) : (
-              <button
-                type="button"
-                disabled
-                className="inline-flex items-center gap-2 rounded-xl bg-subtle px-5 py-2.5 text-sm font-medium text-textMuted border border-border-subtle cursor-not-allowed"
-              >
-                <span>सुधार प्रस्ताव भेजें (समीक्षा हेतु)</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  disabled
+                  className="inline-flex items-center gap-2 rounded-xl bg-subtle px-4 py-2.5 text-sm font-medium text-textMuted border border-border-subtle cursor-not-allowed"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>समूह में जोड़ें</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled
+                  className="inline-flex items-center gap-2 rounded-xl bg-subtle px-5 py-2.5 text-sm font-medium text-textMuted border border-border-subtle cursor-not-allowed"
+                >
+                  <span>सुधार प्रस्ताव भेजें (समीक्षा हेतु)</span>
+                </button>
+              </>
             )}
           </div>
         </div>
+
+        {stagingFeedback && stagingFeedback.verseId === item.verseId && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-xl border border-status-success/30 bg-status-success/5 px-4 py-2.5 text-xs text-status-success flex items-center justify-between gap-2"
+          >
+            <span>
+              {stagingFeedback.mode === 'updated'
+                ? 'इस श्लोक का संशोधन समूह निर्यात सूची में अद्यतन किया गया।'
+                : 'यह श्लोक समूह निर्यात सूची में जोड़ा गया। ऊपर समूह पैनल से एक साथ GitHub प्रस्ताव खोलें।'}
+            </span>
+            <span className="font-medium tabular-nums shrink-0">
+              संचित: {activeStagedItems.length}
+            </span>
+          </div>
+        )}
       </div>
     );
   };
@@ -931,6 +1217,275 @@ export function ScholarCorrectionBoard() {
           </div>
         </div>
       </section>
+
+      {exportNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="rounded-2xl border border-status-success/30 bg-status-success/5 p-4 flex items-center justify-between gap-3 text-sm text-status-success"
+        >
+          <span>{exportNotice}</span>
+          <button
+            type="button"
+            onClick={() => setExportNotice(null)}
+            aria-label="सूचना बन्द करें"
+            className="inline-flex items-center justify-center rounded-lg p-1 text-status-success hover:bg-status-success/10 transition-colors shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Bulk Staged Export Panel */}
+      {activeStagedItems.length > 0 && (
+        <section
+          aria-label="समूह पाठ-शोधन निर्यात"
+          className="rounded-2xl border border-accent/40 bg-surface p-4 sm:p-5 space-y-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Layers className="w-4 h-4 text-accent shrink-0" />
+              <h2 className="text-sm font-semibold text-textPrimary">
+                समूह पाठ-शोधन निर्यात
+              </h2>
+              <span className="inline-flex items-center rounded-lg border border-accent/30 bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent tabular-nums">
+                {activeStagedItems.length} संचित
+              </span>
+              {bulkExportPlan.mode !== 'direct-url' && (
+                <span className="inline-flex items-center rounded-lg border border-status-info/30 bg-status-info/10 px-2 py-0.5 text-[11px] font-medium text-status-info">
+                  {bulkExportPlan.mode === 'chunked-urls'
+                    ? `${bulkExportPlan.chunks.length} भाग / क्लिपबोर्ड विकल्प`
+                    : 'क्लिपबोर्ड-सहायता आवश्यक'}
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleClearStagedQueue}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 text-xs font-medium text-textSecondary hover:text-status-warning hover:border-status-warning/40 transition-colors"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>सभी हटाएँ</span>
+              </button>
+
+              <button
+                type="button"
+                aria-expanded={isBulkDrawerOpen}
+                onClick={() => setIsBulkDrawerOpen((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-canvas px-3 py-1.5 text-xs font-medium text-textPrimary hover:bg-subtle transition-colors"
+              >
+                <span>{isBulkDrawerOpen ? 'समेटें' : 'विस्तारित करें'}</span>
+                {isBulkDrawerOpen ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          {isBulkDrawerOpen && (
+            <div className="space-y-4 pt-2 border-t border-border-subtle">
+              <ul className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                {activeStagedItems.map((draft) => (
+                  <li
+                    key={draft.verseId}
+                    className="rounded-xl border border-border-subtle bg-canvas p-3 space-y-2"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-semibold text-textPrimary">
+                          {draft.displayRef || draft.verseId}
+                        </span>
+                        <span className="font-mono text-textMuted">{draft.verseId}</span>
+                        {draft.meterName && (
+                          <span className="rounded-lg border border-border-subtle bg-subtle px-2 py-0.5 text-[11px] text-textSecondary">
+                            {draft.meterName}
+                          </span>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveStagedItem(draft.verseId)}
+                        aria-label={`${draft.displayRef || draft.verseId} को समूह से हटाएँ`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-surface px-2.5 py-1 text-[11px] font-medium text-textSecondary hover:text-status-warning hover:border-status-warning/40 transition-colors"
+                      >
+                        <X className="w-3 h-3" />
+                        <span>हटाएँ</span>
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+                      <div className="rounded-lg border border-border-subtle bg-surface px-3 py-2">
+                        <div className="text-[11px] text-textMuted mb-1">मूल पाठ</div>
+                        <p className="font-adishila text-textSecondary whitespace-pre-line line-clamp-2">
+                          {draft.originalText}
+                        </p>
+                      </div>
+                      <div className="rounded-lg border border-status-success/30 bg-status-success/5 px-3 py-2">
+                        <div className="text-[11px] text-status-success mb-1">संशोधित पाठ</div>
+                        <p className="font-adishila text-textPrimary whitespace-pre-line line-clamp-2">
+                          {draft.proposedText}
+                        </p>
+                      </div>
+                    </div>
+
+                    {draft.reason && (
+                      <p className="text-[11px] text-textSecondary">
+                        टिप्पणी: {draft.reason}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="bulk-batch-reason"
+                  className="block text-xs font-medium text-textPrimary"
+                >
+                  समूह टिप्पणी (ऐच्छिक — सभी चयनित श्लोकों के साझा प्रस्ताव हेतु)
+                </label>
+                <input
+                  id="bulk-batch-reason"
+                  type="text"
+                  value={batchReason}
+                  onChange={(e) => {
+                    setBatchReason(e.target.value);
+                    setClipboardStatus('idle');
+                  }}
+                  placeholder="यथा: सर्गगत दण्ड, विसर्ग एवं मात्रा-संशोधन समूह"
+                  className="w-full rounded-xl border border-border-subtle bg-canvas px-3.5 py-2 text-xs text-textPrimary placeholder:text-textMuted focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent"
+                />
+              </div>
+
+              {bulkExportPlan.mode === 'direct-url' && bulkExportPlan.directUrl ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <p className="text-xs text-textSecondary tabular-nums">
+                    सभी {bulkExportPlan.verseIds.length} श्लोक एकल GitHub समूह प्रस्ताव में समाहित हैं।
+                  </p>
+                  <a
+                    href={bulkExportPlan.directUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => handleBulkExportClick(bulkExportPlan.verseIds)}
+                    className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-medium text-on-accent hover:bg-accent-hover transition-colors"
+                  >
+                    <span>समूह प्रस्ताव भेजें ({bulkExportPlan.verseIds.length} श्लोक)</span>
+                    <ExternalLink className="w-4 h-4" />
+                  </a>
+                </div>
+              ) : (
+                <div className="space-y-3 rounded-xl border border-border-subtle bg-canvas p-4">
+                  <p className="text-xs text-textSecondary leading-relaxed">
+                    प्रस्ताव का आकार ब्राउज़र URL सीमा ({MAX_GITHUB_ISSUE_URL_CHARS.toLocaleString('en-IN')} अक्षर) से अधिक है।
+                    आप नीचे से क्लिपबोर्ड द्वारा एकल समूह प्रस्ताव खोल सकते हैं
+                    {bulkExportPlan.chunks.length > 0
+                      ? ' अथवा प्रत्येक भाग को अलग-अलग क्लिक करके भेज सकते हैं।'
+                      : '।'}
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyBulkMarkdown()}
+                      className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-medium text-on-accent hover:bg-accent-hover transition-colors"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>क्लिपबोर्ड से एकल समूह प्रस्ताव खोलें</span>
+                    </button>
+
+                    <a
+                      href={bulkExportPlan.clipboardFallbackUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => {
+                        if (clipboardStatus !== 'copied') {
+                          void copyTextToClipboard(bulkExportPlan.markdownBody);
+                        }
+                        handleBulkExportClick(bulkExportPlan.verseIds);
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-medium transition-colors ${
+                        clipboardStatus === 'copied'
+                          ? 'border-status-success bg-status-success/10 text-status-success hover:bg-status-success/20'
+                          : 'border-border-strong bg-surface text-textPrimary hover:bg-subtle'
+                      }`}
+                    >
+                      <span>GitHub एकल प्रस्ताव पृष्ठ खोलें (Ctrl+V से पेस्ट करें)</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+
+                  {clipboardStatus === 'copied' && (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="rounded-lg border border-status-success/30 bg-status-success/5 px-3 py-2 text-xs text-status-success"
+                    >
+                      पूर्ण समूह विवरण ({bulkExportPlan.verseIds.length} श्लोक) क्लिपबोर्ड में कॉपी हो गया है।
+                      अब ऊपर दिए गए &ldquo;GitHub एकल प्रस्ताव पृष्ठ खोलें&rdquo; लिंक पर क्लिक कर विवरण बॉक्स में पेस्ट (Ctrl+V / Cmd+V) करें।
+                    </div>
+                  )}
+
+                  {clipboardStatus === 'failed' && (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="space-y-2 rounded-lg border border-status-warning/40 bg-status-warning/10 p-3 text-xs text-status-warning"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span>
+                          क्लिपबोर्ड में स्वतः कॉपी नहीं हो सका। कृपया नीचे दिए गए पाठ को मैन्युअल कॉपी करें और फिर GitHub लिंक खोलें।
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyBulkMarkdown()}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-status-warning/40 bg-surface px-3 py-1 text-xs font-medium text-textPrimary hover:bg-subtle transition-colors"
+                        >
+                          <Copy className="w-3 h-3" />
+                          <span>पुनः कॉपी करें</span>
+                        </button>
+                      </div>
+
+                      <pre className="rounded-lg border border-border-subtle bg-surface p-3 text-[11px] font-mono text-textPrimary overflow-x-auto max-h-56 whitespace-pre-wrap break-words select-all">
+                        {bulkExportPlan.markdownBody}
+                      </pre>
+                    </div>
+                  )}
+
+                  {bulkExportPlan.chunks.length > 0 && (
+                    <div className="space-y-2 pt-2 border-t border-border-subtle">
+                      <div className="text-xs font-medium text-textPrimary">
+                        अथवा URL-सुरक्षित भागों में भेजें ({bulkExportPlan.chunks.length} भाग):
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {bulkExportPlan.chunks.map((chunk) => (
+                          <a
+                            key={`bulk-chunk-${chunk.index}`}
+                            href={chunk.issueUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => handleBulkExportClick(chunk.verseIds)}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-border-strong bg-surface px-3.5 py-2 text-xs font-medium text-textPrimary hover:border-accent hover:text-accent transition-colors tabular-nums"
+                          >
+                            <span>
+                              भाग {chunk.index + 1}/{chunk.totalChunks} ({chunk.verseIds.length} श्लोक)
+                            </span>
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
 
       {missingDeepLinkId && (
         <div className="rounded-2xl border border-border-subtle bg-surface p-4 flex items-center justify-between gap-3 text-sm text-textSecondary">
@@ -1149,6 +1704,10 @@ export function ScholarCorrectionBoard() {
                       ) : isLocallySubmitted ? (
                         <span className="inline-flex items-center rounded-lg border border-accent/30 bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent">
                           समीक्षाधीन (प्रस्तावित)
+                        </span>
+                      ) : activeStagedMap.has(item.verseId) ? (
+                        <span className="inline-flex items-center rounded-lg border border-border-strong bg-subtle px-2 py-0.5 text-[11px] font-medium text-textPrimary">
+                          समूह में संचित
                         </span>
                       ) : null}
                     </div>

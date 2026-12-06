@@ -1,11 +1,12 @@
 /**
  * scripts/applyIssueCorrection.ts
  *
- * Parses a structured scholar correction payload from a GitHub Issue body (`process.env.ISSUE_BODY`),
- * enforces strict content path allowlisting (blocking any path traversal), protects against
- * duplicate approvals (`ALREADY_APPLIED`) and stale overwrites (`STALE_CONFLICT`), re-validates
- * `proposedText` with `ShastraDrivenProsodyEngine`, and patches ONLY the targeted verse field
- * inside `content/<relativePath>` while preserving original JSON indentation & UTF-8 Devanagari.
+ * Parses structured v1 (single-verse) or v2 (`bulk-shodhan`) scholar correction payloads from a
+ * GitHub Issue body (`ISSUE_BODY_FILE` or `process.env.ISSUE_BODY`), enforces strict content path
+ * allowlisting and symlink-escape guards, protects against duplicate approvals (`ALREADY_APPLIED`)
+ * and Unicode NFC stale overwrites (`STALE_CONFLICT`), re-validates `proposedText` with
+ * `ShastraDrivenProsodyEngine`, and patches ONLY targeted verse fields inside `content/<relativePath>`
+ * while preserving original JSON indentation, line endings, and UTF-8 Devanagari.
  */
 
 import * as fs from 'node:fs';
@@ -15,15 +16,19 @@ import {
   type ShastraEngineReport,
 } from '../src/lib/prosody/ShastraDrivenProsodyEngine';
 import {
-  ALLOWED_CONTENT_RELATIVE_PATH_RE,
   extractVerseIdFromIssue,
+  extractVerseIdsFromIssue,
+  isValidContentRelativePath,
+  parseShodhanPayloadBlock,
   SHODHAN_PAYLOAD_BLOCK_RE,
   type CorpusDomain,
   type DatasetSchemaKind,
   type ShodhanIssuePayload,
+  type ShodhanItemValidationResult,
+  type ShodhanPayloadErrorCode,
 } from '../src/lib/prosody/shodhanTypes';
 
-export { extractVerseIdFromIssue };
+export { extractVerseIdFromIssue, extractVerseIdsFromIssue };
 
 export type ApplyCorrectionStatus = 'APPLIED' | 'ALREADY_APPLIED' | 'STALE_CONFLICT';
 
@@ -38,77 +43,83 @@ export interface ApplyCorrectionResult {
   validationReport: ShastraEngineReport;
 }
 
-export function parseShodhanIssueBody(issueBody: string): ShodhanIssuePayload {
-  if (!issueBody || typeof issueBody !== 'string') {
-    throw new Error('Missing or empty ISSUE_BODY.');
-  }
-  const match = SHODHAN_PAYLOAD_BLOCK_RE.exec(issueBody);
-  if (!match || !match[1]) {
-    throw new Error(
-      'Could not find <!-- SHODHAN_PAYLOAD_START --> ... <!-- SHODHAN_PAYLOAD_END --> block in ISSUE_BODY.'
-    );
-  }
+export type BulkPatchStatus = 'APPLIED' | 'PARTIAL_APPLIED' | 'ALREADY_APPLIED' | 'FAILED';
 
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(match[1].trim());
-  } catch (err) {
-    throw new Error(
-      `Invalid JSON inside SHODHAN_PAYLOAD block: ${err instanceof Error ? err.message : String(err)}`
-    );
-  }
+export interface ItemApplyResult {
+  readonly verseId: string;
+  readonly relativePath: string;
+  readonly status: 'APPLIED' | 'ALREADY_APPLIED' | 'STALE_CONFLICT' | 'FAILED';
+  readonly meterName?: string;
+  readonly detectedMeter?: string;
+  readonly errorCode?: string;
+  readonly message?: string;
+}
 
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new Error('SHODHAN_PAYLOAD JSON must be an object.');
-  }
+export interface BulkApplyReport {
+  readonly kind: 'single' | 'bulk';
+  readonly overallStatus: BulkPatchStatus;
+  readonly totalItems: number;
+  readonly appliedCount: number;
+  readonly alreadyAppliedCount: number;
+  readonly staleConflictCount: number;
+  readonly failedCount: number;
+  readonly results: readonly ItemApplyResult[];
+  readonly modifiedFiles: readonly string[];
+}
 
-  const obj = parsed as Record<string, unknown>;
-  const verseId = obj.verseId;
-  const relativePath = obj.relativePath;
-  const textField = obj.textField;
-  const proposedText = obj.proposedText;
-  const originalText = obj.originalText;
-  const domain = obj.domain;
-  const schemaKind = obj.schemaKind;
-  const reason = obj.reason;
+export type ParsedShodhanIssueItems =
+  | {
+      readonly ok: true;
+      readonly kind: 'single' | 'bulk';
+      readonly schemaVersion: 1 | 2;
+      readonly items: readonly ShodhanItemValidationResult<ShodhanIssuePayload>[];
+    }
+  | {
+      readonly ok: false;
+      readonly errorCode: ShodhanPayloadErrorCode;
+      readonly message: string;
+    };
 
-  if (typeof verseId !== 'string' || !verseId.trim()) {
-    throw new Error('SHODHAN_PAYLOAD missing non-empty string "verseId".');
+export function parseShodhanIssueItems(issueBody: string): ParsedShodhanIssueItems {
+  const parsed = parseShodhanPayloadBlock(issueBody, { validateRelativePath: true });
+  if (!parsed.ok) {
+    return parsed;
   }
-  if (typeof relativePath !== 'string' || !relativePath.trim()) {
-    throw new Error('SHODHAN_PAYLOAD missing non-empty string "relativePath".');
+  if (parsed.kind === 'bulk') {
+    return {
+      ok: true,
+      kind: 'bulk',
+      schemaVersion: 2,
+      items: parsed.itemResults,
+    };
   }
-  if (textField !== 'text' && textField !== 'sanskrit') {
-    throw new Error('SHODHAN_PAYLOAD "textField" must be "text" or "sanskrit".');
-  }
-  if (typeof proposedText !== 'string' || !proposedText.trim()) {
-    throw new Error('SHODHAN_PAYLOAD missing non-empty string "proposedText".');
-  }
-
-  const validatedSchema: DatasetSchemaKind | undefined =
-    schemaKind === 'ramayana_sarga' ||
-    schemaKind === 'mangala_shloka' ||
-    schemaKind === 'shlok_mala'
-      ? schemaKind
-      : undefined;
-
-  const validatedDomain: CorpusDomain | undefined =
-    domain === 'ARSHA' || domain === 'CLASSICAL' || domain === 'VEDIC'
-      ? domain
-      : undefined;
-
   return {
-    verseId: verseId.trim(),
-    relativePath: relativePath.trim(),
-    textField,
-    proposedText,
-    ...(typeof originalText === 'string' && originalText.trim()
-      ? { originalText }
-      : {}),
-    ...(validatedDomain ? { domain: validatedDomain } : {}),
-    ...(validatedSchema ? { schemaKind: validatedSchema } : {}),
-    ...(typeof reason === 'string' && reason.trim() ? { reason: reason.trim() } : {}),
+    ok: true,
+    kind: 'single',
+    schemaVersion: 1,
+    items: [{ ok: true, item: parsed.payload }],
   };
+}
+
+export function parseShodhanIssueBody(issueBody: string): ShodhanIssuePayload {
+  const parsed = parseShodhanPayloadBlock(issueBody, { validateRelativePath: false });
+  if (!parsed.ok) {
+    throw new Error(parsed.message);
+  }
+  if (parsed.kind === 'bulk') {
+    throw new Error(
+      'SHODHAN_PAYLOAD is a v2 bulk payload; use parseShodhanIssueItems or applyCorrectionsFromIssueBody.'
+    );
+  }
+  return parsed.payload;
+}
+
+function isSymlinkPath(targetPath: string): boolean {
+  try {
+    return fs.lstatSync(targetPath).isSymbolicLink();
+  } catch {
+    return false;
+  }
 }
 
 export function validateAndResolveTargetPath(
@@ -116,18 +127,66 @@ export function validateAndResolveTargetPath(
   repoRoot: string
 ): { absPath: string; schemaKind: DatasetSchemaKind; expectedTextField: 'text' | 'sanskrit' } {
   if (
-    relativePath.includes('..') ||
+    typeof relativePath !== 'string' ||
+    relativePath.length === 0 ||
+    relativePath.includes('\0') ||
     relativePath.includes('\\') ||
+    relativePath.startsWith('/') ||
+    /^[A-Za-z]:/.test(relativePath) ||
+    relativePath.split('/').some((seg) => seg === '..' || seg === '.' || seg === '') ||
     path.isAbsolute(relativePath) ||
-    !ALLOWED_CONTENT_RELATIVE_PATH_RE.test(relativePath)
+    !isValidContentRelativePath(relativePath)
   ) {
     throw new Error(`Rejected disallowed relativePath: "${relativePath}"`);
   }
 
-  const contentRoot = path.resolve(repoRoot, 'content');
+  const rawContentRoot = path.resolve(repoRoot, 'content');
+  const contentRootExists = fs.existsSync(rawContentRoot);
+  if (!contentRootExists && isSymlinkPath(rawContentRoot)) {
+    throw new Error(`Content root is a dangling symlink: "${relativePath}"`);
+  }
+  const contentRoot = contentRootExists ? fs.realpathSync(rawContentRoot) : rawContentRoot;
+
+  if (contentRootExists && fs.existsSync(repoRoot)) {
+    const realRepoRoot = fs.realpathSync(repoRoot);
+    if (
+      contentRoot !== path.join(realRepoRoot, 'content') &&
+      !contentRoot.startsWith(realRepoRoot + path.sep)
+    ) {
+      throw new Error(`Content root escapes repository root: "${relativePath}"`);
+    }
+  }
+
   const absPath = path.resolve(contentRoot, relativePath);
   if (!absPath.startsWith(contentRoot + path.sep)) {
     throw new Error(`Path escapes content root: "${relativePath}"`);
+  }
+
+  if (fs.existsSync(absPath)) {
+    const realTarget = fs.realpathSync(absPath);
+    if (!realTarget.startsWith(contentRoot + path.sep)) {
+      throw new Error(`Symlink escapes content root: "${relativePath}"`);
+    }
+  } else {
+    if (isSymlinkPath(absPath)) {
+      throw new Error(`Dangling symlink disallowed inside content root: "${relativePath}"`);
+    }
+    let cursor = path.dirname(absPath);
+    while (cursor.length > contentRoot.length && cursor.startsWith(contentRoot + path.sep)) {
+      if (fs.existsSync(cursor)) {
+        const realAncestor = fs.realpathSync(cursor);
+        if (realAncestor !== contentRoot && !realAncestor.startsWith(contentRoot + path.sep)) {
+          throw new Error(`Symlink ancestor escapes content root: "${relativePath}"`);
+        }
+        break;
+      }
+      if (isSymlinkPath(cursor)) {
+        throw new Error(`Dangling symlink ancestor disallowed: "${relativePath}"`);
+      }
+      const parent = path.dirname(cursor);
+      if (parent === cursor) break;
+      cursor = parent;
+    }
   }
 
   const schemaKind: DatasetSchemaKind =
@@ -167,6 +226,11 @@ export function applyCorrectionToFile(
     repoRoot
   );
 
+  if (payload.schemaKind && payload.schemaKind !== schemaKind) {
+    throw new Error(
+      `Schema mismatch for "${payload.relativePath}": expected schemaKind "${schemaKind}", got "${payload.schemaKind}".`
+    );
+  }
   if (payload.textField !== expectedTextField) {
     throw new Error(
       `Schema mismatch for "${payload.relativePath}": expected textField "${expectedTextField}", got "${payload.textField}".`
@@ -247,10 +311,17 @@ export function applyCorrectionToFile(
       typeof payload.originalText === 'string' &&
       normCurrent !== normalizeTextForComparison(payload.originalText);
 
+    const isTargetedGrammarFix =
+      typeof payload.originalText === 'string' &&
+      !staleByOriginal &&
+      Array.isArray(payload.vyakaranaRuleIds) &&
+      payload.vyakaranaRuleIds.length > 0;
+
     const currentReport = currentText.trim()
       ? engine.analyze(currentText, domainHint ? { domain: domainHint } : undefined)
       : null;
     const alreadyValidOnBase =
+      !isTargetedGrammarFix &&
       currentReport !== null &&
       currentReport.isValid === true &&
       currentReport.severity !== 'YATI_WARNING';
@@ -300,31 +371,195 @@ export function applyCorrectionFromIssueBody(
   return applyCorrectionToFile(payload, repoRoot);
 }
 
-function writeGithubOutputs(result: ApplyCorrectionResult): void {
+function extractBestEffortMeta(issueBody: string): { verseId: string; relativePath: string } {
+  if (!issueBody || typeof issueBody !== 'string') {
+    return { verseId: '', relativePath: '' };
+  }
+  const match = SHODHAN_PAYLOAD_BLOCK_RE.exec(issueBody);
+  if (!match || !match[1]) {
+    return { verseId: '', relativePath: '' };
+  }
+  try {
+    const parsed: unknown = JSON.parse(match[1].trim());
+    if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+      const rec = parsed as Record<string, unknown>;
+      return {
+        verseId: typeof rec.verseId === 'string' ? rec.verseId.trim() : '',
+        relativePath: typeof rec.relativePath === 'string' ? rec.relativePath.trim() : '',
+      };
+    }
+  } catch {
+    // Ignore parse error on best-effort extraction
+  }
+  return { verseId: '', relativePath: '' };
+}
+
+export function applyCorrectionsFromIssueBody(
+  issueBody: string,
+  repoRoot = process.cwd()
+): BulkApplyReport {
+  const parsed = parseShodhanIssueItems(issueBody);
+  if (!parsed.ok) {
+    const meta =
+      parsed.errorCode === 'VALIDATION_ERROR'
+        ? extractBestEffortMeta(issueBody)
+        : { verseId: '', relativePath: '' };
+    return {
+      kind: 'single',
+      overallStatus: 'FAILED',
+      totalItems: parsed.errorCode === 'SCHEMA_ERROR' ? 0 : 1,
+      appliedCount: 0,
+      alreadyAppliedCount: 0,
+      staleConflictCount: 0,
+      failedCount: 1,
+      results: [
+        {
+          verseId: meta.verseId,
+          relativePath: meta.relativePath,
+          status: 'FAILED',
+          errorCode: parsed.errorCode,
+          message: parsed.message,
+        },
+      ],
+      modifiedFiles: [],
+    };
+  }
+
+  let appliedCount = 0;
+  let alreadyAppliedCount = 0;
+  let staleConflictCount = 0;
+  let failedCount = 0;
+  const results: ItemApplyResult[] = [];
+  const modifiedFilesSet = new Set<string>();
+
+  for (const entry of parsed.items) {
+    if (!entry.ok) {
+      failedCount++;
+      results.push({
+        verseId: entry.verseId,
+        relativePath: entry.relativePath,
+        status: 'FAILED',
+        errorCode: entry.errorCode,
+        message: entry.message,
+      });
+      continue;
+    }
+
+    const item = entry.item;
+    try {
+      const res = applyCorrectionToFile(item, repoRoot);
+      if (res.status === 'APPLIED') {
+        appliedCount++;
+        modifiedFilesSet.add(res.relativePath);
+        results.push({
+          verseId: res.verseId,
+          relativePath: res.relativePath,
+          status: 'APPLIED',
+          meterName: res.meterName,
+          ...(res.detectedMeter ? { detectedMeter: res.detectedMeter } : {}),
+        });
+      } else if (res.status === 'ALREADY_APPLIED') {
+        alreadyAppliedCount++;
+        results.push({
+          verseId: res.verseId,
+          relativePath: res.relativePath,
+          status: 'ALREADY_APPLIED',
+          meterName: res.meterName,
+        });
+      } else {
+        staleConflictCount++;
+        results.push({
+          verseId: res.verseId,
+          relativePath: res.relativePath,
+          status: 'STALE_CONFLICT',
+          meterName: res.meterName,
+          errorCode: 'STALE_CONFLICT',
+          message:
+            'Target verse differs from originalText or is already valid on the base branch.',
+        });
+      }
+    } catch (err) {
+      failedCount++;
+      const message = err instanceof Error ? err.message : String(err);
+      const errorCode = message.includes('Prosody validation failed')
+        ? 'PROSODY_ERROR'
+        : 'VALIDATION_ERROR';
+      results.push({
+        verseId: item.verseId,
+        relativePath: item.relativePath,
+        status: 'FAILED',
+        errorCode,
+        message,
+      });
+    }
+  }
+
+  let overallStatus: BulkPatchStatus;
+  if (appliedCount > 0 && failedCount === 0 && staleConflictCount === 0) {
+    overallStatus = 'APPLIED';
+  } else if (appliedCount > 0 && (failedCount > 0 || staleConflictCount > 0)) {
+    overallStatus = 'PARTIAL_APPLIED';
+  } else if (
+    appliedCount === 0 &&
+    alreadyAppliedCount > 0 &&
+    failedCount === 0 &&
+    staleConflictCount === 0
+  ) {
+    overallStatus = 'ALREADY_APPLIED';
+  } else {
+    overallStatus = 'FAILED';
+  }
+
+  return {
+    kind: parsed.kind,
+    overallStatus,
+    totalItems: parsed.items.length,
+    appliedCount,
+    alreadyAppliedCount,
+    staleConflictCount,
+    failedCount,
+    results,
+    modifiedFiles: Array.from(modifiedFilesSet),
+  };
+}
+
+function writeGithubOutputs(report: BulkApplyReport): void {
   const outputPath = process.env.GITHUB_OUTPUT;
   if (!outputPath) return;
+  const verseIds = report.results.map((r) => r.verseId).filter((id) => id.length > 0);
   const lines = [
-    `patch_status=${result.status}`,
-    `verse_id=${result.verseId}`,
-    `relative_path=${result.relativePath}`,
+    `patch_status=${report.overallStatus}`,
+    `applied_count=${report.appliedCount}`,
+    `already_applied_count=${report.alreadyAppliedCount}`,
+    `stale_conflict_count=${report.staleConflictCount}`,
+    `failed_count=${report.failedCount}`,
+    `verse_id=${verseIds[0] ?? ''}`,
+    `verse_ids=${verseIds.join(',')}`,
+    `modified_files=${report.modifiedFiles.join(',')}`,
   ];
   fs.appendFileSync(outputPath, `${lines.join('\n')}\n`, 'utf8');
 }
 
 function main(): void {
-  const issueBody = process.env.ISSUE_BODY ?? '';
-  const result = applyCorrectionFromIssueBody(issueBody, process.cwd());
-  writeGithubOutputs(result);
+  const issueBodyFile = process.env.ISSUE_BODY_FILE?.trim();
+  const issueBody = issueBodyFile
+    ? fs.readFileSync(issueBodyFile, 'utf8')
+    : (process.env.ISSUE_BODY ?? '');
 
-  console.log(
-    JSON.stringify({
-      status: result.status,
-      verseId: result.verseId,
-      relativePath: result.relativePath,
-      ...(result.detectedMeter ? { detectedMeter: result.detectedMeter } : {}),
-      ...(result.currentText !== undefined ? { currentText: result.currentText } : {}),
-    })
-  );
+  const report = applyCorrectionsFromIssueBody(issueBody, process.cwd());
+
+  const reportJsonPath = process.env.REPORT_JSON_PATH?.trim();
+  if (reportJsonPath) {
+    fs.mkdirSync(path.dirname(reportJsonPath), { recursive: true });
+    fs.writeFileSync(reportJsonPath, JSON.stringify(report, null, 2), 'utf8');
+  }
+
+  writeGithubOutputs(report);
+  console.log(JSON.stringify(report));
+
+  if (report.overallStatus === 'FAILED') {
+    process.exitCode = 1;
+  }
 }
 
 const isDirectExecution =

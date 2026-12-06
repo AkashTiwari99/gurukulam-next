@@ -5,9 +5,11 @@ import {
   LOCAL_SUBMITTED_STORAGE_KEY,
   LOCAL_SUBMITTED_TTL_MS,
   markLocallySubmitted,
+  markLocallySubmittedMany,
   PENDING_ISSUES_CACHE_KEY,
   PENDING_ISSUES_TTL_MS,
 } from '../pendingIssuesClient';
+import { extractVerseIdsFromIssue, SHODHAN_BULK_SCHEMA_VERSION } from '../shodhanTypes';
 
 function createMemoryStorage(): Storage {
   const store = new Map<string, string>();
@@ -78,6 +80,7 @@ describe('pendingIssuesClient', () => {
         html_url: 'https://github.com/AkashTiwari99/gurukulam-next/issues/2001',
         title: '[पाठ-शोधन] RAM_k03_S014_V001 (3.14.1)',
         body: 'Manual note without payload block',
+        pull_request: null,
         created_at: '2026-12-02T01:00:00Z',
         labels: [{ name: 'shodhan' }],
       },
@@ -179,5 +182,166 @@ describe('pendingIssuesClient', () => {
     const ids = getLocallySubmittedIds();
     expect(ids.has('RAM_k02_S001_V001')).toBe(true);
     expect(ids.has('RAM_EXPIRED_V999')).toBe(false);
+  });
+
+  it('registers every verseId from v2 bulk shodhan issues without overwriting earlier issue entries', async () => {
+    const bulkBody = [
+      '### समूह पाठ-शोधन अनुरोध (3 श्लोक)',
+      '<!-- SHODHAN_PAYLOAD_START -->',
+      '```json',
+      JSON.stringify({
+        schemaVersion: SHODHAN_BULK_SCHEMA_VERSION,
+        kind: 'bulk-shodhan',
+        items: [
+          {
+            verseId: 'RAM_k01_S001_V001',
+            relativePath: 'ramayana/balakanda/sarga_1.json',
+            textField: 'text',
+            originalText: 'a',
+            proposedText: 'b',
+          },
+          {
+            verseId: 'RAM_k01_S001_V002',
+            relativePath: 'ramayana/balakanda/sarga_1.json',
+            textField: 'text',
+            originalText: 'c',
+            proposedText: 'd',
+          },
+          {
+            verseId: 'SH_S10',
+            relativePath: 'shlok_mala/shlok_mala_1.json',
+            textField: 'sanskrit',
+            originalText: 'e',
+            proposedText: 'f',
+          },
+        ],
+      }),
+      '```',
+      '<!-- SHODHAN_PAYLOAD_END -->',
+    ].join('\n');
+
+    const laterDuplicateIssueBody =
+      '<!-- SHODHAN_PAYLOAD_START -->\n{"verseId":"RAM_k01_S001_V002"}\n<!-- SHODHAN_PAYLOAD_END -->';
+
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify([
+          {
+            number: 55,
+            html_url: 'https://github.com/AkashTiwari99/gurukulam-next/issues/55',
+            title: 'समूह पाठ-शोधन प्रस्ताव (3 श्लोक)',
+            body: bulkBody,
+            created_at: '2026-12-06T01:00:00Z',
+            labels: [{ name: 'shodhan' }],
+          },
+          {
+            number: 56,
+            html_url: 'https://github.com/AkashTiwari99/gurukulam-next/issues/56',
+            title: '[पाठ-शोधन] RAM_k01_S001_V002',
+            body: laterDuplicateIssueBody,
+            created_at: '2026-12-06T02:00:00Z',
+            labels: [{ name: 'shodhan' }],
+          },
+        ]),
+        { status: 200 }
+      )
+    );
+
+    const map = await fetchPendingShodhanIssues({ forceRefresh: true, fetchImpl: fetchMock });
+    expect(map.size).toBe(3);
+    expect(map.get('RAM_k01_S001_V001')?.issueNumber).toBe(55);
+    expect(map.get('RAM_k01_S001_V002')?.issueNumber).toBe(55);
+    expect(map.get('SH_S10')?.issueNumber).toBe(55);
+  });
+
+  it('handles case/whitespace shodhan labels and excludes pull requests and non-shodhan issues', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify([
+          {
+            number: 71,
+            html_url: 'https://github.com/AkashTiwari99/gurukulam-next/issues/71',
+            title: '[पाठ-शोधन] RAM_k02_S003_V004',
+            body: '',
+            created_at: '2026-12-06T03:00:00Z',
+            labels: [{ name: '  Shodhan  ' }],
+          },
+          {
+            number: 72,
+            html_url: 'https://github.com/AkashTiwari99/gurukulam-next/issues/72',
+            title: '[पाठ-शोधन] RAM_k02_S003_V005',
+            body: '',
+            created_at: '2026-12-06T03:05:00Z',
+            labels: [' SHODHAN '],
+          },
+          {
+            number: 73,
+            html_url: 'https://github.com/AkashTiwari99/gurukulam-next/issues/73',
+            title: '[पाठ-शोधन] RAM_k02_S003_V006',
+            body: '',
+            created_at: '2026-12-06T03:10:00Z',
+            labels: [{ name: 'enhancement' }],
+          },
+          {
+            number: 74,
+            html_url: 'https://github.com/AkashTiwari99/gurukulam-next/pull/74',
+            title: '[पाठ-शोधन] RAM_k02_S003_V007',
+            body: '',
+            pull_request: { url: 'https://api.github.com/repos/AkashTiwari99/gurukulam-next/pulls/74' },
+            created_at: '2026-12-06T03:15:00Z',
+            labels: [{ name: 'shodhan' }],
+          },
+        ]),
+        { status: 200 }
+      )
+    );
+
+    const map = await fetchPendingShodhanIssues({ forceRefresh: true, fetchImpl: fetchMock });
+    expect(map.get('RAM_k02_S003_V004')?.issueNumber).toBe(71);
+    expect(map.get('RAM_k02_S003_V005')?.issueNumber).toBe(72);
+    expect(map.has('RAM_k02_S003_V006')).toBe(false);
+    expect(map.has('RAM_k02_S003_V007')).toBe(false);
+  });
+
+  it('extractVerseIdsFromIssue deduplicates bulk IDs, preserves order, and falls back only to [पाठ-शोधन] title', () => {
+    const bulkWithDupes = [
+      '<!-- SHODHAN_PAYLOAD_START -->',
+      JSON.stringify({
+        schemaVersion: 2,
+        kind: 'bulk-shodhan',
+        items: [
+          { verseId: ' RAM_k01_S001_V002 ' },
+          { verseId: 'SH_S1' },
+          { verseId: 'RAM_k01_S001_V002' },
+          { verseId: '' },
+          { verseId: 'RAM_k01_S001_V003' },
+        ],
+      }),
+      '<!-- SHODHAN_PAYLOAD_END -->',
+    ].join('\n');
+
+    expect(extractVerseIdsFromIssue(bulkWithDupes, '[पाठ-शोधन] FALLBACK_ID')).toEqual([
+      'RAM_k01_S001_V002',
+      'SH_S1',
+      'RAM_k01_S001_V003',
+    ]);
+
+    // Malformed JSON falls back to [पाठ-शोधन] <verseId>
+    const malformedBody =
+      '<!-- SHODHAN_PAYLOAD_START -->\n{bad json\n<!-- SHODHAN_PAYLOAD_END -->';
+    expect(extractVerseIdsFromIssue(malformedBody, '[पाठ-शोधन] RAM_k03_S014_V014 (3.14.14)')).toEqual([
+      'RAM_k03_S014_V014',
+    ]);
+
+    // Must NOT match displayRef from "पाठ-शोधन प्रस्ताव: 3.14.14"
+    expect(extractVerseIdsFromIssue(malformedBody, 'पाठ-शोधन प्रस्ताव: 3.14.14')).toEqual([]);
+  });
+
+  it('markLocallySubmittedMany marks multiple verseIds cleanly and ignores blanks', () => {
+    markLocallySubmittedMany(['  RAM_k01_S001_V010  ', '', '   ', 'SH_S42']);
+    const ids = getLocallySubmittedIds();
+    expect(ids.has('RAM_k01_S001_V010')).toBe(true);
+    expect(ids.has('SH_S42')).toBe(true);
+    expect(ids.size).toBe(2);
   });
 });

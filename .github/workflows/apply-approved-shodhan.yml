@@ -3,6 +3,13 @@ name: Apply Approved Shodhan Correction
 on:
   issues:
     types: [labeled]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Simulate open-approved sweep without committing, pushing, or mutating issues'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -16,15 +23,12 @@ concurrency:
 
 jobs:
   apply-correction:
-    if: >-
-      (github.event.label.name == 'approved' || github.event.label.name == 'shodhan') &&
-      contains(github.event.issue.labels.*.name, 'approved') &&
-      contains(github.event.issue.labels.*.name, 'shodhan')
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'issues'
     runs-on: ubuntu-latest
     outputs:
-      changed: ${{ steps.commit_push.outputs.changed }}
-      patch_status: ${{ steps.patch.outputs.patch_status }}
-      verse_id: ${{ steps.patch.outputs.verse_id }}
+      changed: ${{ steps.sweep.outputs.changed }}
+      patch_status: ${{ steps.sweep.outputs.patch_status }}
+      sha: ${{ steps.sweep.outputs.sha }}
     steps:
       - name: Checkout orgin_main
         uses: actions/checkout@v4
@@ -41,219 +45,589 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Apply & verify shloka correction
-        id: patch
+      - name: Run Open-Approved Shodhan Sweep
+        id: sweep
+        uses: actions/github-script@v7
         env:
-          ISSUE_BODY: ${{ github.event.issue.body }}
-        run: |
-          set -o pipefail
-          npx tsx scripts/applyIssueCorrection.ts 2>&1 | tee /tmp/shodhan_apply.log
-
-      - name: Regenerate prosody static audit bundle
-        if: steps.patch.outputs.patch_status == 'APPLIED'
-        run: npm run audit:prosody
-
-      - name: Regenerate grammar static audit bundle
-        if: steps.patch.outputs.patch_status == 'APPLIED'
-        run: npx tsx scripts/auditGrammar.ts
-
-      - name: Rebuild shloka search index
-        if: steps.patch.outputs.patch_status == 'APPLIED'
-        run: npm run build:search-index
-
-      - name: Commit and push correction to orgin_main
-        id: commit_push
-        if: steps.patch.outputs.patch_status == 'APPLIED'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -n "$(git status --porcelain content/ public/prosody-audits.json public/grammar-audits.json public/search-index/)" ]; then
-            git add content/ public/prosody-audits.json public/grammar-audits.json public/search-index/
-            git commit -m "fix(shodhan): apply verified verse correction (#${{ github.event.issue.number }})"
-            git push origin HEAD:orgin_main
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Comment commit and close issue
-        if: steps.patch.outputs.patch_status == 'APPLIED'
-        uses: actions/github-script@v7
+          DRY_RUN: ${{ inputs.dry_run }}
         with:
           script: |
-            const changed = '${{ steps.commit_push.outputs.changed }}' === 'true';
-            const sha = '${{ steps.commit_push.outputs.sha }}';
-            const commitUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/commit/${sha}`;
-            const body = changed
-              ? `संशोधन सत्यापित होकर \`orgin_main\` शाखा में सम्मिलित कर दिया गया है।\n\nCommit: ${commitUrl}`
-              : 'संशोधन सत्यापित हुआ, किन्तु संचिका में कोई अतिरिक्त अन्तर नहीं पाया गया।';
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              body,
-            });
-            await github.rest.issues.update({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              state: 'closed',
-              state_reason: 'completed',
-            });
+            const fs = require('node:fs');
+            const os = require('node:os');
+            const path = require('node:path');
+            const { execFileSync } = require('node:child_process');
 
-      - name: Auto-close duplicate open issues
-        if: steps.patch.outputs.patch_status == 'APPLIED'
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const targetVerseId = '${{ steps.patch.outputs.verse_id }}';
-            if (!targetVerseId) return;
+            const dryRun =
+              process.env.DRY_RUN === 'true' ||
+              context.payload?.inputs?.dry_run === true ||
+              context.payload?.inputs?.dry_run === 'true';
 
-            const sha = '${{ steps.commit_push.outputs.sha }}';
-            const commitUrl = sha
-              ? `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/commit/${sha}`
-              : '';
-            const payloadRe =
+            const PAYLOAD_RE =
               /<!--\s*SHODHAN_PAYLOAD_START\s*-->\s*(?:```json\s*)?([\s\S]*?)(?:\s*```)?\s*<!--\s*SHODHAN_PAYLOAD_END\s*-->/;
-            const titleRe = /\[पाठ-शोधन\]\s*([A-Za-z0-9_.-]+)/;
+            const TITLE_RE = /\[पाठ-शोधन\]\s*([A-Za-z0-9_.-]+)/;
 
-            function extractVerseIdFromIssue(body, title) {
-              if (typeof body === 'string') {
-                const m = payloadRe.exec(body);
-                if (m && m[1]) {
+            function extractVerseIdsFromIssue(body, title) {
+              if (typeof body === 'string' && body.trim()) {
+                const match = PAYLOAD_RE.exec(body);
+                if (match && match[1]) {
                   try {
-                    const parsed = JSON.parse(m[1].trim());
-                    if (parsed && typeof parsed.verseId === 'string' && parsed.verseId.trim()) {
-                      return parsed.verseId.trim();
+                    const parsed = JSON.parse(match[1].trim());
+                    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                      if (Array.isArray(parsed.items)) {
+                        const seen = new Set();
+                        const ids = [];
+                        for (const entry of parsed.items) {
+                          if (entry && typeof entry === 'object' && typeof entry.verseId === 'string') {
+                            const trimmed = entry.verseId.trim();
+                            if (trimmed && !seen.has(trimmed)) {
+                              seen.add(trimmed);
+                              ids.push(trimmed);
+                            }
+                          }
+                        }
+                        if (ids.length > 0) return ids;
+                      } else if (typeof parsed.verseId === 'string' && parsed.verseId.trim()) {
+                        return [parsed.verseId.trim()];
+                      }
                     }
                   } catch (_) {}
                 }
               }
-              if (typeof title === 'string') {
-                const tm = titleRe.exec(title);
+              if (typeof title === 'string' && title.trim()) {
+                const tm = TITLE_RE.exec(title);
                 if (tm && tm[1]) {
-                  return tm[1].trim();
+                  return [tm[1].trim()];
                 }
               }
-              return null;
+              return [];
             }
 
-            const openIssues = await github.paginate(github.rest.issues.listForRepo, {
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              labels: 'shodhan',
-              state: 'open',
-              per_page: 100,
-            });
+            function getNormalizedLabels(issue) {
+              const set = new Set();
+              for (const label of issue?.labels || []) {
+                const rawName = typeof label === 'string' ? label : label?.name;
+                if (typeof rawName === 'string' && rawName.trim()) {
+                  set.add(rawName.trim().toLowerCase());
+                }
+              }
+              return set;
+            }
 
-            for (const issue of openIssues) {
-              if (issue.pull_request) continue;
-              if (issue.number === context.issue.number) continue;
+            function isEligibleApprovedIssue(issue) {
+              if (!issue || issue.pull_request || issue.state !== 'open') return false;
+              const labels = getNormalizedLabels(issue);
+              return (
+                labels.has('shodhan') &&
+                labels.has('approved') &&
+                !labels.has('applied') &&
+                !labels.has('duplicate') &&
+                !labels.has('invalid') &&
+                !labels.has('wontfix') &&
+                !labels.has('needs-review')
+              );
+            }
 
-              const issueVerseId = extractVerseIdFromIssue(issue.body, issue.title);
-              if (issueVerseId !== targetVerseId) continue;
+            function escapeCell(value) {
+              return String(value || '')
+                .replace(/\|/g, '\\|')
+                .replace(/\r?\n/g, ' ');
+            }
 
-              const commitLine = commitUrl ? `\n\nCommit: ${commitUrl}` : '';
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: issue.number,
-                body: `योगदान हेतु धन्यवाद! श्लोक \`${targetVerseId}\` का पाठ-संशोधन पहले ही अनुमोदित प्रस्ताव #${context.issue.number} के माध्यम से \`orgin_main\` में सम्मिलित किया जा चुका है। अतः यह अनुलिपि (duplicate) प्रस्ताव स्वतः बन्द किया जा रहा है।${commitLine}`,
-              });
+            function formatPerItemTable(report) {
+              if (!report || !Array.isArray(report.results) || report.results.length === 0) {
+                return '';
+              }
+              const rows = [
+                '| Verse ID | File | Status | Detail |',
+                '| --- | --- | --- | --- |',
+              ];
+              for (const item of report.results) {
+                const detail =
+                  item.status === 'APPLIED'
+                    ? item.detectedMeter || item.meterName || 'Applied'
+                    : item.status === 'ALREADY_APPLIED'
+                    ? item.meterName || 'Already present on orgin_main'
+                    : item.message || item.errorCode || item.status;
+                rows.push(
+                  `| \`${escapeCell(item.verseId || '-')}\` | \`${escapeCell(
+                    item.relativePath || '-'
+                  )}\` | \`${escapeCell(item.status)}\` | ${escapeCell(detail)} |`
+                );
+              }
+              return rows.join('\n');
+            }
 
+            async function addLabelsSafe(issueNumber, labels) {
               try {
                 await github.rest.issues.addLabels({
                   owner: context.repo.owner,
                   repo: context.repo.repo,
-                  issue_number: issue.number,
-                  labels: ['duplicate'],
+                  issue_number: issueNumber,
+                  labels,
                 });
-              } catch (_) {}
-
-              await github.rest.issues.update({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: issue.number,
-                state: 'closed',
-                state_reason: 'not_planned',
-              });
+              } catch (err) {
+                core.warning(`Failed to add labels ${labels.join(',')} to #${issueNumber}: ${err.message}`);
+              }
             }
 
-      - name: Handle already applied duplicate
-        if: steps.patch.outputs.patch_status == 'ALREADY_APPLIED'
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const verseId = '${{ steps.patch.outputs.verse_id }}';
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              body: `श्लोक \`${verseId}\` के लिए यह प्रस्तावित संशोधन पहले से ही \`orgin_main\` शाखा में उपस्थित है। अतः कोई परिवर्तन नहीं किया गया और यह अनुलिपि (duplicate) प्रस्ताव स्वतः बन्द किया जा रहा है।`,
-            });
-            try {
-              await github.rest.issues.addLabels({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: context.issue.number,
-                labels: ['duplicate'],
-              });
-            } catch (_) {}
-            await github.rest.issues.update({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              state: 'closed',
-              state_reason: 'not_planned',
-            });
-
-      - name: Handle stale conflict without overwriting
-        if: steps.patch.outputs.patch_status == 'STALE_CONFLICT'
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const verseId = '${{ steps.patch.outputs.verse_id }}';
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              body: `सावधानी (Stale Conflict): \`orgin_main\` शाखा पर श्लोक \`${verseId}\` पहले ही किसी अन्य संशोधन द्वारा अद्यतन/शुद्ध किया जा चुका है। पूर्व स्वीकृत पाठ सुरक्षित रखने हेतु इस प्रस्ताव को स्वतः लागू नहीं किया गया है।\n\nकृपया प्रबन्धक वर्तमान पाठ से इसकी प्रत्यक्ष तुलना (manual comparison) कर के निर्णय लें। \`approved\` लेबल स्वतः हटाया जा रहा है।`,
-            });
-            try {
-              await github.rest.issues.removeLabel({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: context.issue.number,
-                name: 'approved',
-              });
-            } catch (_) {}
-
-      - name: Report failure on issue
-        if: failure()
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('node:fs');
-            let detail = 'Workflow execution failed before completing patch.';
-            try {
-              const raw = fs.readFileSync('/tmp/shodhan_apply.log', 'utf8').trim();
-              if (raw) {
-                detail = raw.slice(-2000);
+            async function removeApprovedLabelsSafe(issue) {
+              for (const label of issue?.labels || []) {
+                const rawName = typeof label === 'string' ? label : label?.name;
+                if (typeof rawName === 'string' && rawName.trim().toLowerCase() === 'approved') {
+                  try {
+                    await github.rest.issues.removeLabel({
+                      owner: context.repo.owner,
+                      repo: context.repo.repo,
+                      issue_number: issue.number,
+                      name: rawName,
+                    });
+                  } catch (err) {
+                    core.warning(`Failed to remove label "${rawName}" from #${issue.number}: ${err.message}`);
+                  }
+                }
               }
-            } catch (_) {}
-            await github.rest.issues.createComment({
+            }
+
+            // 1. Fetch ALL open issues without label filter so casing/whitespace quirks are never dropped
+            const openIssues = await github.paginate(github.rest.issues.listForRepo, {
               owner: context.repo.owner,
               repo: context.repo.repo,
-              issue_number: context.issue.number,
-              body: `स्वचालित पाठ-शोधन सत्यापन असफल रहा; संचिका में कोई परिवर्तन नहीं किया गया।\n\n\`\`\`\n${detail}\n\`\`\``,
+              state: 'open',
+              per_page: 100,
             });
+
+            const candidateMap = new Map();
+            for (const iss of openIssues) {
+              candidateMap.set(iss.number, iss);
+            }
+            if (
+              context.eventName === 'issues' &&
+              context.payload?.issue &&
+              context.payload.issue.state === 'open'
+            ) {
+              candidateMap.set(context.payload.issue.number, context.payload.issue);
+            }
+
+            const eligibleIssues = Array.from(candidateMap.values())
+              .filter(isEligibleApprovedIssue)
+              .sort((a, b) => a.number - b.number);
+
+            if (eligibleIssues.length === 0) {
+              core.info('No eligible open issues with both shodhan and approved labels.');
+              core.setOutput('changed', 'false');
+              core.setOutput('patch_status', 'NO_ELIGIBLE_ISSUES');
+              core.setOutput('sha', '');
+              return;
+            }
+
+            core.info(
+              `Found ${eligibleIssues.length} eligible issue(s) in ascending order: ${eligibleIssues
+                .map((i) => `#${i.number}`)
+                .join(', ')}`
+            );
+
+            execFileSync('git', ['config', 'user.name', 'github-actions[bot]'], { stdio: 'inherit' });
+            execFileSync(
+              'git',
+              ['config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com'],
+              { stdio: 'inherit' }
+            );
+
+            const initialHead = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+            const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'shodhan-sweep-'));
+
+            const appliedVerseIdsInSweep = new Map();
+            const sweepOutcomes = [];
+            let totalAppliedCount = 0;
+
+            try {
+              // Phase A: Local Sweep & Commit Loop (no GitHub mutations while commits are unpushed)
+              for (const issue of eligibleIssues) {
+                const candidateVerseIds = extractVerseIdsFromIssue(issue.body, issue.title);
+                if (
+                  candidateVerseIds.length > 0 &&
+                  candidateVerseIds.every((id) => appliedVerseIdsInSweep.has(id))
+                ) {
+                  const supersededByIssueNumber = appliedVerseIdsInSweep.get(candidateVerseIds[0]);
+                  sweepOutcomes.push({
+                    issue,
+                    supersededByIssueNumber,
+                    supersededVerseIds: candidateVerseIds,
+                  });
+                  continue;
+                }
+
+                const issueBodyFile = path.join(tmpDir, `issue_${issue.number}.md`);
+                const reportJsonPath = path.join(tmpDir, `report_${issue.number}.json`);
+                fs.writeFileSync(issueBodyFile, typeof issue.body === 'string' ? issue.body : '', 'utf8');
+
+                try {
+                  execFileSync('npx', ['tsx', 'scripts/applyIssueCorrection.ts'], {
+                    env: {
+                      ...process.env,
+                      ISSUE_BODY_FILE: issueBodyFile,
+                      REPORT_JSON_PATH: reportJsonPath,
+                    },
+                    stdio: 'pipe',
+                  });
+                } catch (err) {
+                  if (!fs.existsSync(reportJsonPath)) {
+                    const stderr = err?.stderr ? String(err.stderr) : '';
+                    throw new Error(
+                      `applyIssueCorrection.ts failed unexpectedly for #${issue.number}: ${err.message}\n${stderr}`
+                    );
+                  }
+                }
+
+                if (!fs.existsSync(reportJsonPath)) {
+                  throw new Error(`Missing REPORT_JSON_PATH for issue #${issue.number}.`);
+                }
+
+                const report = JSON.parse(fs.readFileSync(reportJsonPath, 'utf8'));
+
+                if (report.appliedCount > 0) {
+                  totalAppliedCount += report.appliedCount;
+                  for (const itemResult of report.results || []) {
+                    if (
+                      itemResult.status === 'APPLIED' &&
+                      itemResult.verseId &&
+                      !appliedVerseIdsInSweep.has(itemResult.verseId)
+                    ) {
+                      appliedVerseIdsInSweep.set(itemResult.verseId, issue.number);
+                    }
+                  }
+
+                  let commitSubject = '';
+                  if (!dryRun) {
+                    if (Array.isArray(report.modifiedFiles) && report.modifiedFiles.length > 0) {
+                      execFileSync('git', ['add', '--', ...report.modifiedFiles], {
+                        stdio: 'inherit',
+                      });
+                    }
+                    const stagedFiles = execFileSync('git', ['diff', '--cached', '--name-only'], {
+                      encoding: 'utf8',
+                    }).trim();
+                    if (stagedFiles) {
+                      commitSubject =
+                        report.kind === 'bulk'
+                          ? `fix(shodhan): apply verified verse correction (#${issue.number}, ${report.appliedCount} items)`
+                          : `fix(shodhan): apply verified verse correction (#${issue.number})`;
+                      execFileSync('git', ['commit', '-m', commitSubject], { stdio: 'inherit' });
+                    }
+                  }
+                  sweepOutcomes.push({ issue, report, commitSubject });
+                } else {
+                  sweepOutcomes.push({ issue, report });
+                }
+              }
+
+              if (dryRun) {
+                try {
+                  execFileSync('git', ['checkout', '--', 'content/'], { stdio: 'inherit' });
+                } catch (_) {}
+                for (const outcome of sweepOutcomes) {
+                  if (outcome.supersededByIssueNumber) {
+                    core.info(
+                      `[dry-run] #${outcome.issue.number}: superseded duplicate of #${outcome.supersededByIssueNumber}`
+                    );
+                  } else {
+                    core.info(
+                      `[dry-run] #${outcome.issue.number}: status=${outcome.report.overallStatus}, applied=${outcome.report.appliedCount}, already=${outcome.report.alreadyAppliedCount}, stale=${outcome.report.staleConflictCount}, failed=${outcome.report.failedCount}`
+                    );
+                  }
+                }
+                core.setOutput('changed', 'false');
+                core.setOutput('patch_status', totalAppliedCount > 0 ? 'APPLIED' : 'DRY_RUN');
+                core.setOutput('sha', '');
+                return;
+              }
+
+              // Phase B: Rebase-First Audit Regeneration, Search Index Rebuild & Push Retry
+              const commitShaByIssue = new Map();
+              let finalHead = initialHead;
+              let changed = false;
+
+              if (totalAppliedCount > 0) {
+                const preRegenHead = execFileSync('git', ['rev-parse', 'HEAD'], {
+                  encoding: 'utf8',
+                }).trim();
+
+                const maxAttempts = 5;
+                let pushed = false;
+                for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+                  try {
+                    execFileSync('git', ['fetch', 'origin', 'orgin_main'], { stdio: 'inherit' });
+                    execFileSync('git', ['rebase', 'origin/orgin_main'], { stdio: 'inherit' });
+
+                    execFileSync('npm', ['run', 'audit:prosody'], { stdio: 'inherit' });
+                    execFileSync('npx', ['tsx', 'scripts/auditGrammar.ts'], { stdio: 'inherit' });
+                    execFileSync('npm', ['run', 'build:search-index'], { stdio: 'inherit' });
+
+                    const bundleStatus = execFileSync(
+                      'git',
+                      [
+                        'status',
+                        '--porcelain',
+                        'public/prosody-audits.json',
+                        'public/grammar-audits.json',
+                        'public/search-index/',
+                      ],
+                      { encoding: 'utf8' }
+                    ).trim();
+
+                    if (bundleStatus) {
+                      execFileSync(
+                        'git',
+                        [
+                          'add',
+                          'public/prosody-audits.json',
+                          'public/grammar-audits.json',
+                          'public/search-index/',
+                        ],
+                        { stdio: 'inherit' }
+                      );
+                      execFileSync(
+                        'git',
+                        [
+                          'commit',
+                          '-m',
+                          'chore(shodhan): regenerate static prosody, grammar & search bundles',
+                        ],
+                        { stdio: 'inherit' }
+                      );
+                    }
+
+                    execFileSync('git', ['push', 'origin', 'HEAD:orgin_main'], { stdio: 'inherit' });
+                    pushed = true;
+                    break;
+                  } catch (err) {
+                    try {
+                      execFileSync('git', ['rebase', '--abort'], { stdio: 'ignore' });
+                    } catch (_) {}
+                    execFileSync('git', ['reset', '--hard', preRegenHead], { stdio: 'inherit' });
+                    if (attempt === maxAttempts) {
+                      throw err;
+                    }
+                    core.warning(
+                      `Rebase/regeneration/push attempt ${attempt}/${maxAttempts} failed; retrying: ${err.message}`
+                    );
+                  }
+                }
+
+                if (pushed) {
+                  finalHead = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+                  changed = finalHead !== initialHead;
+
+                  const logLines = execFileSync('git', ['log', '-n', '100', '--format=%H%x09%s'], {
+                    encoding: 'utf8',
+                  })
+                    .trim()
+                    .split('\n');
+                  const shaBySubject = new Map();
+                  for (const line of logLines) {
+                    const tabIdx = line.indexOf('\t');
+                    if (tabIdx <= 0) continue;
+                    const sha = line.slice(0, tabIdx);
+                    const subject = line.slice(tabIdx + 1);
+                    if (!shaBySubject.has(subject)) {
+                      shaBySubject.set(subject, sha);
+                    }
+                  }
+                  for (const outcome of sweepOutcomes) {
+                    if (outcome.commitSubject) {
+                      const resolvedSha = shaBySubject.get(outcome.commitSubject);
+                      if (resolvedSha) {
+                        commitShaByIssue.set(outcome.issue.number, resolvedSha);
+                      }
+                    }
+                  }
+                }
+              }
+
+              // Phase C: Post-Push GitHub Comments, Labels, Closures & Duplicate Protection
+              const closedIssueNumbers = new Set();
+              const handledIssueNumbers = new Set();
+
+              for (const outcome of sweepOutcomes) {
+                const issue = outcome.issue;
+                handledIssueNumbers.add(issue.number);
+
+                if (outcome.supersededByIssueNumber) {
+                  const refSha = commitShaByIssue.get(outcome.supersededByIssueNumber) || '';
+                  const commitLine = refSha
+                    ? `\n\nCommit: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/commit/${refSha}`
+                    : '';
+                  const verseSummary = (outcome.supersededVerseIds || [])
+                    .map((id) => `\`${id}\``)
+                    .join(', ');
+                  await github.rest.issues.createComment({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: issue.number,
+                    body: `योगदान हेतु धन्यवाद! श्लोक ${verseSummary} का पाठ-संशोधन इस क्रम में पहले ही प्रस्ताव #${outcome.supersededByIssueNumber} के माध्यम से \`orgin_main\` में सम्मिलित किया जा चुका है। अतः यह अनुलिपि (duplicate) प्रस्ताव स्वतः बन्द किया जा रहा है।${commitLine}`,
+                  });
+                  await addLabelsSafe(issue.number, ['duplicate']);
+                  await github.rest.issues.update({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: issue.number,
+                    state: 'closed',
+                    state_reason: 'not_planned',
+                  });
+                  closedIssueNumbers.add(issue.number);
+                  continue;
+                }
+
+                const report = outcome.report;
+                const sha = commitShaByIssue.get(issue.number) || '';
+                const commitUrl = sha
+                  ? `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/commit/${sha}`
+                  : '';
+                const table = formatPerItemTable(report);
+
+                if (report.overallStatus === 'APPLIED') {
+                  const header = commitUrl
+                    ? `संशोधन सत्यापित होकर \`orgin_main\` शाखा में सम्मिलित कर दिया गया है।\n\nCommit: ${commitUrl}`
+                    : 'संशोधन सत्यापित हुआ, किन्तु संचिका में कोई अतिरिक्त अन्तर नहीं पाया गया।';
+                  const body =
+                    report.kind === 'bulk' || report.totalItems > 1
+                      ? `${header}\n\n${table}`
+                      : header;
+                  await github.rest.issues.createComment({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: issue.number,
+                    body,
+                  });
+                  await addLabelsSafe(issue.number, ['applied']);
+                  await github.rest.issues.update({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: issue.number,
+                    state: 'closed',
+                    state_reason: 'completed',
+                  });
+                  closedIssueNumbers.add(issue.number);
+                } else if (report.overallStatus === 'ALREADY_APPLIED') {
+                  const verseList = (report.results || [])
+                    .map((r) => `\`${r.verseId}\``)
+                    .filter((v) => v !== '``')
+                    .join(', ');
+                  const header = `श्लोक ${verseList || ''} के लिए यह प्रस्तावित संशोधन पहले से ही \`orgin_main\` शाखा में उपस्थित है। अतः कोई परिवर्तन नहीं किया गया और यह अनुलिपि (duplicate) प्रस्ताव स्वतः बन्द किया जा रहा है।`;
+                  const body =
+                    report.kind === 'bulk' || report.totalItems > 1
+                      ? `${header}\n\n${table}`
+                      : header;
+                  await github.rest.issues.createComment({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: issue.number,
+                    body,
+                  });
+                  await addLabelsSafe(issue.number, ['duplicate']);
+                  await github.rest.issues.update({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: issue.number,
+                    state: 'closed',
+                    state_reason: 'not_planned',
+                  });
+                  closedIssueNumbers.add(issue.number);
+                } else if (report.overallStatus === 'PARTIAL_APPLIED') {
+                  const commitSection = commitUrl ? `\n\nCommit (applied items): ${commitUrl}` : '';
+                  const body = `आंशिक संशोधन लागू (Partial Applied): ${report.appliedCount}/${report.totalItems} श्लोक \`orgin_main\` शाखा में सम्मिलित किए गए, किन्तु शेष मदों में विरोधाभास या सत्यापन त्रुटि के कारण पूर्ण प्रस्ताव बन्द नहीं किया गया।${commitSection}\n\n${table}\n\nप्रबन्धक समीक्षा हेतु \`needs-review\` लेबल जोड़ा गया है और \`approved\` लेबल हटाया गया है।`;
+                  await github.rest.issues.createComment({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: issue.number,
+                    body,
+                  });
+                  await addLabelsSafe(issue.number, ['needs-review']);
+                  await removeApprovedLabelsSafe(issue);
+                } else {
+                  const hasStaleOnly =
+                    report.staleConflictCount > 0 && report.failedCount === 0;
+                  const header = hasStaleOnly
+                    ? 'सावधानी (Stale Conflict): `orgin_main` शाखा पर लक्षित श्लोक पहले ही किसी अन्य संशोधन द्वारा अद्यतन/शुद्ध किया जा चुका है या मूल पाठ से भिन्न है। पूर्व स्वीकृत पाठ सुरक्षित रखने हेतु कोई परिवर्तन नहीं किया गया।'
+                    : 'स्वचालित पाठ-शोधन सत्यापन असफल रहा; संचिका में कोई परिवर्तन नहीं किया गया।';
+                  const body = `${header}\n\n${table}\n\nप्रबन्धक समीक्षा हेतु \`needs-review\` लेबल जोड़ा गया है और \`approved\` लेबल हटाया गया है।`;
+                  await github.rest.issues.createComment({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: issue.number,
+                    body,
+                  });
+                  await addLabelsSafe(issue.number, ['needs-review']);
+                  await removeApprovedLabelsSafe(issue);
+                }
+              }
+
+              // Auto-close remaining open duplicate shodhan issues whose verseIds were all applied in this sweep
+              if (appliedVerseIdsInSweep.size > 0) {
+                for (const candidate of candidateMap.values()) {
+                  if (candidate.pull_request || candidate.state !== 'open') continue;
+                  if (
+                    closedIssueNumbers.has(candidate.number) ||
+                    handledIssueNumbers.has(candidate.number)
+                  ) {
+                    continue;
+                  }
+                  const labels = getNormalizedLabels(candidate);
+                  if (!labels.has('shodhan')) continue;
+
+                  const candIds = extractVerseIdsFromIssue(candidate.body, candidate.title);
+                  if (candIds.length === 0) continue;
+                  if (!candIds.every((id) => appliedVerseIdsInSweep.has(id))) continue;
+
+                  const primaryIssueNum = appliedVerseIdsInSweep.get(candIds[0]);
+                  const refSha = commitShaByIssue.get(primaryIssueNum) || '';
+                  const commitLine = refSha
+                    ? `\n\nCommit: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/commit/${refSha}`
+                    : '';
+                  const verseList = candIds.map((id) => `\`${id}\``).join(', ');
+                  await github.rest.issues.createComment({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: candidate.number,
+                    body: `योगदान हेतु धन्यवाद! श्लोक ${verseList} का पाठ-संशोधन पहले ही अनुमोदित प्रस्ताव #${primaryIssueNum} के माध्यम से \`orgin_main\` में सम्मिलित किया जा चुका है। अतः यह अनुलिपि (duplicate) प्रस्ताव स्वतः बन्द किया जा रहा है।${commitLine}`,
+                  });
+                  await addLabelsSafe(candidate.number, ['duplicate']);
+                  await github.rest.issues.update({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: candidate.number,
+                    state: 'closed',
+                    state_reason: 'not_planned',
+                  });
+                  closedIssueNumbers.add(candidate.number);
+                }
+              }
+
+              const hasPartial =
+                sweepOutcomes.some((o) => o.report?.overallStatus === 'PARTIAL_APPLIED') ||
+                (totalAppliedCount > 0 &&
+                  sweepOutcomes.some((o) => o.report?.overallStatus === 'FAILED'));
+              const aggregateStatus = hasPartial
+                ? 'PARTIAL_APPLIED'
+                : totalAppliedCount > 0
+                ? 'APPLIED'
+                : sweepOutcomes.some(
+                    (o) =>
+                      o.report?.overallStatus === 'ALREADY_APPLIED' || o.supersededByIssueNumber
+                  )
+                ? 'ALREADY_APPLIED'
+                : 'FAILED';
+
+              core.setOutput('changed', changed ? 'true' : 'false');
+              core.setOutput('patch_status', aggregateStatus);
+              core.setOutput('sha', finalHead);
+            } finally {
+              fs.rmSync(tmpDir, { recursive: true, force: true });
+            }
 
   deploy-pages:
     needs: apply-correction
-    if: >-
-      needs.apply-correction.outputs.patch_status == 'APPLIED' &&
-      needs.apply-correction.outputs.changed == 'true'
+    if: needs.apply-correction.outputs.changed == 'true'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

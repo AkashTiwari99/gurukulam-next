@@ -3,11 +3,12 @@
  *
  * Client-side open GitHub Issues deduplication helper for `/shodhan`:
  * - Fetches open `shodhan` issues from AkashTiwari99/gurukulam-next (up to 3 pages)
+ * - Registers every verseId from both single-verse and v2 bulk `shodhan` issues
  * - Caches in sessionStorage for 2 minutes (120,000 ms) with graceful fallback on errors/rate limits
  * - Tracks locally opened issues in localStorage for 24 hours for instant optimistic feedback
  */
 
-import { extractVerseIdFromIssue } from './shodhanTypes';
+import { extractVerseIdsFromIssue } from './shodhanTypes';
 
 export interface PendingIssueInfo {
   verseId: string;
@@ -88,6 +89,10 @@ function parseIssueLabels(rawLabels: unknown): string[] {
   return names;
 }
 
+function hasShodhanLabel(labels: readonly string[]): boolean {
+  return labels.some((label) => label.trim().toLowerCase() === 'shodhan');
+}
+
 export async function fetchPendingShodhanIssues(options?: {
   forceRefresh?: boolean;
   fetchImpl?: typeof fetch;
@@ -117,18 +122,18 @@ export async function fetchPendingShodhanIssues(options?: {
       });
 
       if (!res.ok) {
-        return buildPendingMap(readSessionCache(true) ?? []);
+        return buildPendingMap(readSessionCache(true) ?? collected);
       }
 
       const rawData: unknown = await res.json();
       if (!Array.isArray(rawData)) {
-        return buildPendingMap(readSessionCache(true) ?? []);
+        return buildPendingMap(readSessionCache(true) ?? collected);
       }
 
       for (const entry of rawData) {
         if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) continue;
         const rec = entry as Record<string, unknown>;
-        if ('pull_request' in rec && rec.pull_request !== undefined) continue;
+        if (rec.pull_request !== undefined && rec.pull_request !== null) continue;
 
         const issueNumber = rec.number;
         const htmlUrl = rec.html_url;
@@ -138,17 +143,22 @@ export async function fetchPendingShodhanIssues(options?: {
 
         if (typeof issueNumber !== 'number' || typeof htmlUrl !== 'string') continue;
 
-        const verseId = extractVerseIdFromIssue(body, title);
-        if (!verseId) continue;
+        const labels = parseIssueLabels(rec.labels);
+        if (!hasShodhanLabel(labels)) continue;
 
-        collected.push({
-          verseId,
-          issueNumber,
-          htmlUrl,
-          title,
-          createdAt,
-          labels: parseIssueLabels(rec.labels),
-        });
+        const verseIds = extractVerseIdsFromIssue(body, title);
+        if (verseIds.length === 0) continue;
+
+        for (const verseId of verseIds) {
+          collected.push({
+            verseId,
+            issueNumber,
+            htmlUrl,
+            title,
+            createdAt,
+            labels,
+          });
+        }
       }
 
       if (rawData.length < 100) {
@@ -159,7 +169,7 @@ export async function fetchPendingShodhanIssues(options?: {
     writeSessionCache(collected);
     return buildPendingMap(collected);
   } catch {
-    return buildPendingMap(readSessionCache(true) ?? []);
+    return buildPendingMap(readSessionCache(true) ?? collected);
   }
 }
 
@@ -184,17 +194,24 @@ function readLocalSubmittedMap(): Record<string, number> {
   }
 }
 
-export function markLocallySubmitted(verseId: string): void {
-  const id = verseId.trim();
-  if (!id) return;
+export function markLocallySubmittedMany(verseIds: readonly string[]): void {
+  const cleaned = verseIds.map((id) => id.trim()).filter((id) => id.length > 0);
+  if (cleaned.length === 0) return;
   try {
     if (typeof window === 'undefined' || !window.localStorage) return;
     const map = readLocalSubmittedMap();
-    map[id] = Date.now();
+    const now = Date.now();
+    for (const id of cleaned) {
+      map[id] = now;
+    }
     window.localStorage.setItem(LOCAL_SUBMITTED_STORAGE_KEY, JSON.stringify(map));
   } catch {
     // Ignore storage errors
   }
+}
+
+export function markLocallySubmitted(verseId: string): void {
+  markLocallySubmittedMany([verseId]);
 }
 
 export function getLocallySubmittedIds(): ReadonlySet<string> {
