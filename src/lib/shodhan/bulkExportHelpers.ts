@@ -14,6 +14,7 @@ import {
 } from '../prosody/shodhanTypes';
 
 export const MAX_GITHUB_ISSUE_URL_CHARS = 6500;
+export const MAX_ISSUE_TITLE_CHARS = 200;
 export const DEFAULT_GITHUB_OWNER = 'AkashTiwari99';
 export const DEFAULT_GITHUB_REPO = 'gurukulam-next';
 
@@ -23,6 +24,9 @@ const CLIPBOARD_FALLBACK_PLACEHOLDER_BODY = [
   'यह समूह पाठ-शोधन प्रस्ताव URL सीमा से बड़ा होने के कारण क्लिपबोर्ड में कॉपी किया गया है।',
   'कृपया नीचे पूर्ण Markdown + JSON पेलोड पेस्ट करें (Ctrl+V / Cmd+V) और इस टिप्पणी को हटा दें।',
 ].join('\n');
+
+const COMPACT_CLIPBOARD_FALLBACK_BODY =
+  'Paste copied bulk shodhan markdown here (Ctrl+V / Cmd+V).';
 
 export interface StagedShodhanDraft {
   readonly verseId: string;
@@ -125,19 +129,35 @@ function escapeMarkdownCell(text: string): string {
   return text.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').trim();
 }
 
+function clampTitleText(rawTitle: string, maxChars = MAX_ISSUE_TITLE_CHARS): string {
+  const collapsed = rawTitle.replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+  const codepoints = Array.from(collapsed);
+  if (codepoints.length <= maxChars) {
+    return collapsed;
+  }
+  if (maxChars <= 1) {
+    return codepoints.slice(0, Math.max(0, maxChars)).join('');
+  }
+  return `${codepoints.slice(0, maxChars - 1).join('').trimEnd()}…`;
+}
+
 function buildBulkTitle(
   verseCount: number,
   customTitle?: string,
   chunkInfo?: { readonly index: number; readonly totalChunks: number }
 ): string {
-  const base =
+  const suffix =
+    chunkInfo && chunkInfo.totalChunks > 1
+      ? ` — भाग ${chunkInfo.index + 1}/${chunkInfo.totalChunks}`
+      : '';
+  const suffixLen = Array.from(suffix).length;
+  const maxBaseChars = Math.max(20, MAX_ISSUE_TITLE_CHARS - suffixLen);
+  const rawBase =
     customTitle && customTitle.trim()
-      ? customTitle.trim()
+      ? customTitle
       : `समूह पाठ-शोधन प्रस्ताव (${verseCount} श्लोक)`;
-  if (chunkInfo && chunkInfo.totalChunks > 1) {
-    return `${base} — भाग ${chunkInfo.index + 1}/${chunkInfo.totalChunks}`;
-  }
-  return base;
+  const base = clampTitleText(rawBase, maxBaseChars);
+  return `${base}${suffix}`;
 }
 
 export function buildGithubNewIssueUrl(params: {
@@ -358,12 +378,31 @@ export function buildBulkShodhanExportPlan(
     body: markdownBody,
   });
 
-  const clipboardFallbackUrl = buildGithubNewIssueUrl({
+  let clipboardFallbackUrl = buildGithubNewIssueUrl({
     owner: options?.owner,
     repo: options?.repo,
     title,
     body: CLIPBOARD_FALLBACK_PLACEHOLDER_BODY,
   });
+
+  if (clipboardFallbackUrl.length > maxUrlChars) {
+    clipboardFallbackUrl = buildGithubNewIssueUrl({
+      owner: options?.owner,
+      repo: options?.repo,
+      title,
+      body: COMPACT_CLIPBOARD_FALLBACK_BODY,
+    });
+  }
+
+  if (clipboardFallbackUrl.length > maxUrlChars) {
+    const shortTitle = clampTitleText(title, 60);
+    clipboardFallbackUrl = buildGithubNewIssueUrl({
+      owner: options?.owner,
+      repo: options?.repo,
+      title: shortTitle,
+      body: COMPACT_CLIPBOARD_FALLBACK_BODY,
+    });
+  }
 
   if (sorted.length === 0) {
     return {

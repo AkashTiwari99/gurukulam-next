@@ -300,7 +300,10 @@ jobs:
                   let commitSubject = '';
                   if (!dryRun) {
                     if (Array.isArray(report.modifiedFiles) && report.modifiedFiles.length > 0) {
-                      execFileSync('git', ['add', '--', ...report.modifiedFiles], {
+                      const repoRelativeFiles = report.modifiedFiles.map((f) =>
+                        f.startsWith('content/') ? f : path.posix.join('content', f)
+                      );
+                      execFileSync('git', ['add', '--', ...repoRelativeFiles], {
                         stdio: 'inherit',
                       });
                     }

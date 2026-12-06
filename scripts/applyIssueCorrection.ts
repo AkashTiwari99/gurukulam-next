@@ -141,10 +141,10 @@ export function validateAndResolveTargetPath(
   }
 
   const rawContentRoot = path.resolve(repoRoot, 'content');
-  const contentRootExists = fs.existsSync(rawContentRoot);
-  if (!contentRootExists && isSymlinkPath(rawContentRoot)) {
-    throw new Error(`Content root is a dangling symlink: "${relativePath}"`);
+  if (isSymlinkPath(rawContentRoot)) {
+    throw new Error(`Content root symlink is disallowed: "${relativePath}"`);
   }
+  const contentRootExists = fs.existsSync(rawContentRoot);
   const contentRoot = contentRootExists ? fs.realpathSync(rawContentRoot) : rawContentRoot;
 
   if (contentRootExists && fs.existsSync(repoRoot)) {
@@ -167,6 +167,13 @@ export function validateAndResolveTargetPath(
     if (!realTarget.startsWith(contentRoot + path.sep)) {
       throw new Error(`Symlink escapes content root: "${relativePath}"`);
     }
+    if (isSymlinkPath(absPath)) {
+      throw new Error(`Symlinks are disallowed for target content files: "${relativePath}"`);
+    }
+    const realRelative = path.relative(contentRoot, realTarget).split(path.sep).join('/');
+    if (!isValidContentRelativePath(realRelative) || realRelative !== relativePath) {
+      throw new Error(`Resolved target violates content allowlist: "${relativePath}"`);
+    }
   } else {
     if (isSymlinkPath(absPath)) {
       throw new Error(`Dangling symlink disallowed inside content root: "${relativePath}"`);
@@ -177,6 +184,14 @@ export function validateAndResolveTargetPath(
         const realAncestor = fs.realpathSync(cursor);
         if (realAncestor !== contentRoot && !realAncestor.startsWith(contentRoot + path.sep)) {
           throw new Error(`Symlink ancestor escapes content root: "${relativePath}"`);
+        }
+        if (isSymlinkPath(cursor)) {
+          throw new Error(`Symlink ancestor disallowed inside content root: "${relativePath}"`);
+        }
+        const realAncestorRel = path.relative(contentRoot, realAncestor).split(path.sep).join('/');
+        const expectedAncestorRel = path.relative(contentRoot, cursor).split(path.sep).join('/');
+        if (realAncestorRel !== expectedAncestorRel) {
+          throw new Error(`Symlink ancestor redirects target inside content root: "${relativePath}"`);
         }
         break;
       }
