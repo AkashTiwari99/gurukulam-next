@@ -1,7 +1,10 @@
+import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vm from 'node:vm';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { applyCorrectionsFromIssueBody } from '../../../../scripts/applyIssueCorrection';
 
 const WORKFLOW_PATH = path.resolve(
   process.cwd(),
@@ -70,6 +73,17 @@ function extractGithubScriptBody(workflowText: string): string {
 }
 
 describe('apply-approved-shodhan.yml workflow contract', () => {
+  const tempDirs: string[] = [];
+
+  afterEach(() => {
+    while (tempDirs.length > 0) {
+      const dir = tempDirs.pop();
+      if (dir && fs.existsSync(dir)) {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    }
+  });
+
   const workflowText = fs.readFileSync(WORKFLOW_PATH, 'utf8');
   const onSection = getSection(workflowText, 'on');
   const concurrencySection = getSection(workflowText, 'concurrency');
@@ -219,5 +233,128 @@ describe('apply-approved-shodhan.yml workflow contract', () => {
       /^\s+if:\s*needs\.apply-correction\.outputs\.changed\s*==\s*'true'\s*$/m
     );
     expect(deployPagesJobSection).toContain('actions/deploy-pages@v4');
+  });
+
+  it('empirically stages content/-prefixed modifiedFiles, commits, and pushes cleanly in a temp bare remote + clone', () => {
+    const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'gurukulam_wf_git_e2e_'));
+    tempDirs.push(tmpBase);
+
+    const bareRemote = path.join(tmpBase, 'remote.git');
+    const seedRepo = path.join(tmpBase, 'seed');
+    const workClone = path.join(tmpBase, 'clone');
+
+    execFileSync('git', ['init', '--bare', bareRemote], { stdio: 'pipe' });
+    execFileSync('git', ['clone', bareRemote, seedRepo], { stdio: 'pipe' });
+    execFileSync('git', ['checkout', '-b', 'orgin_main'], { cwd: seedRepo, stdio: 'pipe' });
+    execFileSync('git', ['config', 'user.name', 'Test Seed'], { cwd: seedRepo, stdio: 'pipe' });
+    execFileSync('git', ['config', 'user.email', 'seed@example.com'], {
+      cwd: seedRepo,
+      stdio: 'pipe',
+    });
+
+    const relContentPath = 'ramayana/balakanda/sarga_1.json';
+    const seedFile = path.join(seedRepo, 'content', relContentPath);
+    fs.mkdirSync(path.dirname(seedFile), { recursive: true });
+    const brokenVerse = 'अपूर्ण श्लोकः ॥ 1.1.1 ॥';
+    const fixedVerse =
+      'तपःस्वाध्यायनिरतं तपस्वी वाग्विदां वरम् ।\nनारदं परिपप्रच्छ वाल्मीकिर्मुनिपुङ्गवम् ॥ 1.1.1 ॥';
+    fs.writeFileSync(
+      seedFile,
+      JSON.stringify(
+        {
+          kanda: 'balakanda',
+          sarga: 1,
+          verses: [
+            {
+              id: 'RAM_k01_S001_V001',
+              type: 'shloka',
+              number: '1.1.1',
+              text: brokenVerse,
+            },
+          ],
+        },
+        null,
+        2
+      ) + '\n',
+      'utf8'
+    );
+    execFileSync('git', ['add', '--', 'content/ramayana/balakanda/sarga_1.json'], {
+      cwd: seedRepo,
+      stdio: 'pipe',
+    });
+    execFileSync('git', ['commit', '-m', 'chore: seed corpus'], { cwd: seedRepo, stdio: 'pipe' });
+    execFileSync('git', ['push', '-u', 'origin', 'orgin_main'], { cwd: seedRepo, stdio: 'pipe' });
+
+    execFileSync('git', ['clone', '--branch', 'orgin_main', bareRemote, workClone], {
+      stdio: 'pipe',
+    });
+    execFileSync('git', ['config', 'user.name', 'github-actions[bot]'], {
+      cwd: workClone,
+      stdio: 'pipe',
+    });
+    execFileSync(
+      'git',
+      ['config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com'],
+      { cwd: workClone, stdio: 'pipe' }
+    );
+
+    const issueBody = `<!-- SHODHAN_PAYLOAD_START -->\n\`\`\`json\n${JSON.stringify({
+      schemaVersion: 2,
+      kind: 'bulk-shodhan',
+      items: [
+        {
+          verseId: 'RAM_k01_S001_V001',
+          relativePath: relContentPath,
+          schemaKind: 'ramayana_sarga',
+          textField: 'text',
+          originalText: brokenVerse,
+          proposedText: fixedVerse,
+        },
+      ],
+    })}\n\`\`\`\n<!-- SHODHAN_PAYLOAD_END -->`;
+
+    const report = applyCorrectionsFromIssueBody(issueBody, workClone);
+    expect(report.overallStatus).toBe('APPLIED');
+    expect(report.modifiedFiles).toEqual([relContentPath]);
+
+    // Extract the exact repo-relative staging transform from the workflow script and execute it
+    const stagingSnippetMatch =
+      /const repoRelativeFiles = report\.modifiedFiles\.map\([\s\S]*?\);/.exec(scriptBody);
+    expect(stagingSnippetMatch).not.toBeNull();
+    const sandbox: Record<string, unknown> = { report, path };
+    vm.runInNewContext(
+      `${stagingSnippetMatch?.[0] ?? ''}\nthis.repoRelativeFiles = repoRelativeFiles;`,
+      sandbox
+    );
+    const repoRelativeFiles = sandbox.repoRelativeFiles as string[];
+    expect(repoRelativeFiles).toEqual(['content/ramayana/balakanda/sarga_1.json']);
+
+    execFileSync('git', ['add', '--', ...repoRelativeFiles], {
+      cwd: workClone,
+      stdio: 'pipe',
+    });
+    const staged = execFileSync('git', ['diff', '--cached', '--name-only'], {
+      cwd: workClone,
+      encoding: 'utf8',
+    }).trim();
+    expect(staged).toBe('content/ramayana/balakanda/sarga_1.json');
+
+    execFileSync(
+      'git',
+      ['commit', '-m', 'fix(shodhan): apply verified verse correction (#14, 1 items)'],
+      { cwd: workClone, stdio: 'pipe' }
+    );
+    execFileSync('git', ['push', 'origin', 'HEAD:orgin_main'], {
+      cwd: workClone,
+      stdio: 'pipe',
+    });
+
+    const remoteShow = execFileSync(
+      'git',
+      ['--git-dir', bareRemote, 'show', 'orgin_main:content/ramayana/balakanda/sarga_1.json'],
+      { encoding: 'utf8' }
+    );
+    const remoteJson = JSON.parse(remoteShow) as { verses: Array<{ text: string }> };
+    expect(remoteJson.verses[0].text).toBe(fixedVerse);
   });
 });

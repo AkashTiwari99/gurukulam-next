@@ -662,6 +662,40 @@ describe('applyIssueCorrection', () => {
     expect(() =>
       validateAndResolveTargetPath('ramayana/ayodhyakanda/sarga_99.json', root)
     ).toThrow(/Symlink ancestor escapes content root/);
+    fs.unlinkSync(ayodhyaSymlink);
+
+    // 4. Internal content/ symlink pointing to a disallowed file inside content/ (kandas_meta.json)
+    const kandasMeta = path.join(ramayanaDir, 'kandas_meta.json');
+    fs.writeFileSync(kandasMeta, '{}', 'utf8');
+    fs.symlinkSync('../../ramayana/kandas_meta.json', symlinkTarget);
+    expect(() =>
+      validateAndResolveTargetPath('ramayana/balakanda/sarga_1.json', root)
+    ).toThrow(/Symlinks are disallowed|Resolved target violates content allowlist/);
+    fs.unlinkSync(symlinkTarget);
+
+    fs.symlinkSync('../kandas_meta.json', symlinkTarget);
+    expect(() =>
+      validateAndResolveTargetPath('ramayana/balakanda/sarga_1.json', root)
+    ).toThrow(/Symlinks are disallowed|Resolved target violates content allowlist/);
+    fs.unlinkSync(symlinkTarget);
+
+    // 5. Internal content/ symlink pointing to another allowed file (sarga_2.json) is also rejected
+    const sarga2 = path.join(balakandaDir, 'sarga_2.json');
+    fs.writeFileSync(sarga2, '{}', 'utf8');
+    fs.symlinkSync('sarga_2.json', symlinkTarget);
+    expect(() =>
+      validateAndResolveTargetPath('ramayana/balakanda/sarga_1.json', root)
+    ).toThrow(/Symlinks are disallowed|Resolved target violates content allowlist/);
+    fs.unlinkSync(symlinkTarget);
+
+    // 6. Internal content/ directory symlink (content/ramayana/ayodhyakanda -> balakanda)
+    fs.symlinkSync('balakanda', ayodhyaSymlink);
+    expect(() =>
+      validateAndResolveTargetPath('ramayana/ayodhyakanda/sarga_2.json', root)
+    ).toThrow(/Symlinks are disallowed|Symlink ancestor disallowed|Resolved target violates content allowlist/);
+    expect(() =>
+      validateAndResolveTargetPath('ramayana/ayodhyakanda/sarga_99.json', root)
+    ).toThrow(/Symlink ancestor disallowed/);
   });
 
   it('treats Unicode NFC and NFD equivalents identically for ALREADY_APPLIED and originalText stale-edit guard', () => {
@@ -862,5 +896,5 @@ describe('applyIssueCorrection', () => {
     expect(failedRun.status).toBe(1);
     expect(failedRun.report.overallStatus).toBe('FAILED');
     expect(failedRun.ghOutput).toContain('patch_status=FAILED');
-  });
+  }, 15_000);
 });

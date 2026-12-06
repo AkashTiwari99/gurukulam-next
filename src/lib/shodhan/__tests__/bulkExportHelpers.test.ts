@@ -7,6 +7,7 @@ import {
   DEFAULT_GITHUB_OWNER,
   DEFAULT_GITHUB_REPO,
   MAX_GITHUB_ISSUE_URL_CHARS,
+  MAX_ISSUE_TITLE_CHARS,
   splitBulkItemsIntoUrlSafeChunks,
   type StagedShodhanDraft,
 } from '../bulkExportHelpers';
@@ -211,6 +212,34 @@ describe('bulkExportHelpers', () => {
       expect(parsedFull.payload.items).toHaveLength(2);
       const hugeItem = parsedFull.payload.items.find((i) => i.verseId === 'RAM_k01_S001_V999');
       expect(hugeItem?.reason).toBe(hugeReason.trim());
+    }
+  });
+
+  it('clamps oversized ASCII and Devanagari custom titles to <= 200 chars so clipboardFallbackUrl stays <= 6500 chars without truncating JSON', () => {
+    const drafts = [makeDraft('RAM_k01_S001_V001'), makeDraft('RAM_k01_S001_V002')];
+
+    for (const rawTitle of ['A'.repeat(7000), 'अ'.repeat(7000)]) {
+      const plan = buildBulkShodhanExportPlan(drafts, {
+        title: rawTitle,
+        submittedAt: '2026-12-06T10:00:00Z',
+      });
+
+      expect(MAX_ISSUE_TITLE_CHARS).toBe(200);
+      expect(plan.title.length).toBeLessThanOrEqual(200);
+      expect(plan.clipboardFallbackUrl.length).toBeLessThanOrEqual(MAX_GITHUB_ISSUE_URL_CHARS);
+
+      const fallbackParsed = new URL(plan.clipboardFallbackUrl);
+      expect(fallbackParsed.pathname).toBe('/AkashTiwari99/gurukulam-next/issues/new');
+      expect(fallbackParsed.searchParams.get('title')).toBe(plan.title);
+
+      // JSON payload inside markdownBody remains completely intact and un-truncated
+      const parsedPayload = parseShodhanPayloadBlock(plan.markdownBody, {
+        validateRelativePath: true,
+      });
+      expect(parsedPayload.ok).toBe(true);
+      if (parsedPayload.ok && parsedPayload.kind === 'bulk') {
+        expect(parsedPayload.payload.items).toHaveLength(2);
+      }
     }
   });
 });
