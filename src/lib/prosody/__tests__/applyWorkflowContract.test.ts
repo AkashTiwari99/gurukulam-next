@@ -357,4 +357,88 @@ describe('apply-approved-shodhan.yml workflow contract', () => {
     const remoteJson = JSON.parse(remoteShow) as { verses: Array<{ text: string }> };
     expect(remoteJson.verses[0].text).toBe(fixedVerse);
   });
+
+  it('workflow extractVerseIdsFromIssue filters [\\r\\n\\0] verseIds and prefers the last valid SHODHAN_PAYLOAD block over earlier decoy markers', () => {
+    const extractorMatch =
+      /const TITLE_RE =[\s\S]*?^function getNormalizedLabels/m.exec(scriptBody);
+    expect(extractorMatch).not.toBeNull();
+    const extractorCode =
+      extractorMatch?.[0].replace(/function getNormalizedLabels[\s\S]*$/, '') ?? '';
+
+    const sandbox: Record<string, unknown> = {};
+    vm.runInNewContext(
+      `${extractorCode}\nthis.extractVerseIdsFromIssue = extractVerseIdsFromIssue;`,
+      sandbox
+    );
+    const wfExtractVerseIds = sandbox.extractVerseIdsFromIssue as (
+      body?: string | null,
+      title?: string | null
+    ) => string[];
+
+    // 1. Filters out CR, LF, NUL control characters from bulk and single payloads
+    const bulkWithControlChars = [
+      '<!-- SHODHAN_PAYLOAD_START -->',
+      '```',
+      JSON.stringify({
+        schemaVersion: 2,
+        kind: 'bulk-shodhan',
+        items: [
+          { verseId: 'RAM_k01\nINJECT' },
+          { verseId: 'RAM_k01\rINJECT' },
+          { verseId: 'RAM_k01\0INJECT' },
+          { verseId: 'RAM_k01_S001_V005' },
+        ],
+      }),
+      '```',
+      '<!-- SHODHAN_PAYLOAD_END -->',
+    ].join('\n');
+
+    expect(wfExtractVerseIds(bulkWithControlChars, '[पाठ-शोधन] FALLBACK_ID')).toEqual([
+      'RAM_k01_S001_V005',
+    ]);
+
+    for (const badSingle of ['RAM\nX', 'RAM\rX', 'RAM\0X']) {
+      const singleBody = `<!-- SHODHAN_PAYLOAD_START -->\n${JSON.stringify({
+        verseId: badSingle,
+      })}\n<!-- SHODHAN_PAYLOAD_END -->`;
+      expect(wfExtractVerseIds(singleBody, '')).toEqual([]);
+      expect(wfExtractVerseIds(singleBody, '[पाठ-शोधन] SAFE_FALLBACK')).toEqual([
+        'SAFE_FALLBACK',
+      ]);
+    }
+
+    // 2. Prefers the authoritative last valid SHODHAN_PAYLOAD block over decoy markers in prose
+    const bodyWithDecoy = [
+      'Prose decoy: <!-- SHODHAN_PAYLOAD_START -->',
+      JSON.stringify({ verseId: 'DECOY_V1' }),
+      '<!-- SHODHAN_PAYLOAD_END -->',
+      '',
+      'Unclosed marker: <!-- SHODHAN_PAYLOAD_START --> prose',
+      '',
+      '<!-- SHODHAN_PAYLOAD_START -->',
+      '```',
+      JSON.stringify({
+        schemaVersion: 2,
+        kind: 'bulk-shodhan',
+        items: [{ verseId: 'RAM_k02_S001_V001' }, { verseId: 'RAM_k02_S001_V002' }],
+      }),
+      '```',
+      '<!-- SHODHAN_PAYLOAD_END -->',
+    ].join('\n');
+
+    expect(wfExtractVerseIds(bodyWithDecoy, '')).toEqual([
+      'RAM_k02_S001_V001',
+      'RAM_k02_S001_V002',
+    ]);
+
+    // 3. If trailing block is malformed JSON, falls back to earlier valid block
+    const bodyWithMalformedTrailing = [
+      '<!-- SHODHAN_PAYLOAD_START -->',
+      JSON.stringify({ verseId: 'RAM_k02_S001_V009' }),
+      '<!-- SHODHAN_PAYLOAD_END -->',
+      '<!-- SHODHAN_PAYLOAD_START -->\n{not json\n<!-- SHODHAN_PAYLOAD_END -->',
+    ].join('\n');
+
+    expect(wfExtractVerseIds(bodyWithMalformedTrailing, '')).toEqual(['RAM_k02_S001_V009']);
+  });
 });
