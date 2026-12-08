@@ -125,8 +125,12 @@ function toBulkItem(draft: StagedShodhanDraft): ShodhanBulkItem {
   };
 }
 
+function neutralizeHtmlComments(text: string): string {
+  return text.replace(/<!--/g, '&lt;!--').replace(/-->/g, '--&gt;');
+}
+
 function escapeMarkdownCell(text: string): string {
-  return text.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').trim();
+  return neutralizeHtmlComments(text).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').trim();
 }
 
 function clampTitleText(rawTitle: string, maxChars = MAX_ISSUE_TITLE_CHARS): string {
@@ -215,7 +219,7 @@ export function buildBulkShodhanMarkdown(
 
   const batchNote = options?.batchNote?.trim();
   if (batchNote) {
-    lines.push(`- **समूह टिप्पणी:** ${batchNote}`, '');
+    lines.push(`- **समूह टिप्पणी:** ${neutralizeHtmlComments(batchNote)}`, '');
   }
 
   if (sorted.length > 0) {
@@ -240,10 +244,14 @@ export function buildBulkShodhanMarkdown(
     lines.push('');
   }
 
+  const serializedPayload = JSON.stringify(payload, null, 2)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e');
+
   lines.push(
     '<!-- SHODHAN_PAYLOAD_START -->',
     '```json',
-    JSON.stringify(payload, null, 2),
+    serializedPayload,
     '```',
     '<!-- SHODHAN_PAYLOAD_END -->'
   );

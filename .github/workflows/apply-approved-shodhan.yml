@@ -62,22 +62,58 @@ jobs:
               context.payload?.inputs?.dry_run === true ||
               context.payload?.inputs?.dry_run === 'true';
 
-            const PAYLOAD_RE =
-              /<!--\s*SHODHAN_PAYLOAD_START\s*-->\s*(?:```json\s*)?([\s\S]*?)(?:\s*```)?\s*<!--\s*SHODHAN_PAYLOAD_END\s*-->/;
             const TITLE_RE = /\[पाठ-शोधन\]\s*([A-Za-z0-9_.-]+)/;
+            const CONTROL_CHAR_RE = /[\r\n\0]/;
+
+            function unwrapShodhanPayloadFence(rawInner) {
+              const trimmed = rawInner.trim();
+              if (trimmed.startsWith('```')) {
+                const fencedMatch =
+                  /^```(?:[A-Za-z0-9_-]+)?[ \t]*(?:\r?\n)?([\s\S]*?)\r?\n?[ \t]*```$/.exec(trimmed);
+                if (fencedMatch && fencedMatch[1] !== undefined) {
+                  return fencedMatch[1].trim();
+                }
+              }
+              return trimmed;
+            }
+
+            function extractShodhanPayloadBlocks(body) {
+              if (typeof body !== 'string' || !body) return [];
+              const markerRe = /<!--\s*(SHODHAN_PAYLOAD_START|SHODHAN_PAYLOAD_END)\s*-->/g;
+              const blocks = [];
+              let activeStartContentIdx = null;
+              let match;
+              while ((match = markerRe.exec(body)) !== null) {
+                if (match[1] === 'SHODHAN_PAYLOAD_START') {
+                  activeStartContentIdx = match.index + match[0].length;
+                } else if (match[1] === 'SHODHAN_PAYLOAD_END' && activeStartContentIdx !== null) {
+                  blocks.push(
+                    unwrapShodhanPayloadFence(body.slice(activeStartContentIdx, match.index))
+                  );
+                  activeStartContentIdx = null;
+                }
+              }
+              return blocks;
+            }
 
             function extractVerseIdsFromIssue(body, title) {
               if (typeof body === 'string' && body.trim()) {
-                const match = PAYLOAD_RE.exec(body);
-                if (match && match[1]) {
+                const blocks = extractShodhanPayloadBlocks(body);
+                for (let i = blocks.length - 1; i >= 0; i--) {
                   try {
-                    const parsed = JSON.parse(match[1].trim());
+                    const parsed = JSON.parse(blocks[i]);
                     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
                       if (Array.isArray(parsed.items)) {
                         const seen = new Set();
                         const ids = [];
                         for (const entry of parsed.items) {
-                          if (entry && typeof entry === 'object' && typeof entry.verseId === 'string') {
+                          if (
+                            entry &&
+                            typeof entry === 'object' &&
+                            !Array.isArray(entry) &&
+                            typeof entry.verseId === 'string' &&
+                            !CONTROL_CHAR_RE.test(entry.verseId)
+                          ) {
                             const trimmed = entry.verseId.trim();
                             if (trimmed && !seen.has(trimmed)) {
                               seen.add(trimmed);
@@ -86,7 +122,11 @@ jobs:
                           }
                         }
                         if (ids.length > 0) return ids;
-                      } else if (typeof parsed.verseId === 'string' && parsed.verseId.trim()) {
+                      } else if (
+                        typeof parsed.verseId === 'string' &&
+                        !CONTROL_CHAR_RE.test(parsed.verseId) &&
+                        parsed.verseId.trim()
+                      ) {
                         return [parsed.verseId.trim()];
                       }
                     }
@@ -95,7 +135,7 @@ jobs:
               }
               if (typeof title === 'string' && title.trim()) {
                 const tm = TITLE_RE.exec(title);
-                if (tm && tm[1]) {
+                if (tm && tm[1] && !CONTROL_CHAR_RE.test(tm[1])) {
                   return [tm[1].trim()];
                 }
               }

@@ -122,12 +122,12 @@ export async function fetchPendingShodhanIssues(options?: {
       });
 
       if (!res.ok) {
-        return buildPendingMap(readSessionCache(true) ?? collected);
+        return buildPendingMap(collected.length > 0 ? collected : (readSessionCache(true) ?? []));
       }
 
       const rawData: unknown = await res.json();
       if (!Array.isArray(rawData)) {
-        return buildPendingMap(readSessionCache(true) ?? collected);
+        return buildPendingMap(collected.length > 0 ? collected : (readSessionCache(true) ?? []));
       }
 
       for (const entry of rawData) {
@@ -169,7 +169,7 @@ export async function fetchPendingShodhanIssues(options?: {
     writeSessionCache(collected);
     return buildPendingMap(collected);
   } catch {
-    return buildPendingMap(readSessionCache(true) ?? collected);
+    return buildPendingMap(collected.length > 0 ? collected : (readSessionCache(true) ?? []));
   }
 }
 

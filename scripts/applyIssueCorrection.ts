@@ -16,11 +16,11 @@ import {
   type ShastraEngineReport,
 } from '../src/lib/prosody/ShastraDrivenProsodyEngine';
 import {
+  extractShodhanPayloadBlocks,
   extractVerseIdFromIssue,
   extractVerseIdsFromIssue,
   isValidContentRelativePath,
   parseShodhanPayloadBlock,
-  SHODHAN_PAYLOAD_BLOCK_RE,
   type CorpusDomain,
   type DatasetSchemaKind,
   type ShodhanIssuePayload,
@@ -387,24 +387,21 @@ export function applyCorrectionFromIssueBody(
 }
 
 function extractBestEffortMeta(issueBody: string): { verseId: string; relativePath: string } {
-  if (!issueBody || typeof issueBody !== 'string') {
-    return { verseId: '', relativePath: '' };
-  }
-  const match = SHODHAN_PAYLOAD_BLOCK_RE.exec(issueBody);
-  if (!match || !match[1]) {
-    return { verseId: '', relativePath: '' };
-  }
-  try {
-    const parsed: unknown = JSON.parse(match[1].trim());
-    if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
-      const rec = parsed as Record<string, unknown>;
-      return {
-        verseId: typeof rec.verseId === 'string' ? rec.verseId.trim() : '',
-        relativePath: typeof rec.relativePath === 'string' ? rec.relativePath.trim() : '',
-      };
+  const blocks = extractShodhanPayloadBlocks(issueBody);
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    try {
+      const parsed: unknown = JSON.parse(blocks[i]);
+      if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+        const rec = parsed as Record<string, unknown>;
+        return {
+          verseId:
+            typeof rec.verseId === 'string' ? rec.verseId.replace(/[\r\n\0]/g, '').trim() : '',
+          relativePath: typeof rec.relativePath === 'string' ? rec.relativePath.trim() : '',
+        };
+      }
+    } catch {
+      // Ignore parse error on best-effort extraction
     }
-  } catch {
-    // Ignore parse error on best-effort extraction
   }
   return { verseId: '', relativePath: '' };
 }
@@ -538,19 +535,28 @@ export function applyCorrectionsFromIssueBody(
   };
 }
 
+function stripLineBreaks(value: string): string {
+  return value.replace(/[\r\n]/g, '');
+}
+
 function writeGithubOutputs(report: BulkApplyReport): void {
   const outputPath = process.env.GITHUB_OUTPUT;
   if (!outputPath) return;
-  const verseIds = report.results.map((r) => r.verseId).filter((id) => id.length > 0);
+  const verseIds = report.results
+    .map((r) => stripLineBreaks(r.verseId))
+    .filter((id) => id.length > 0);
+  const modifiedFiles = report.modifiedFiles
+    .map((filePath) => stripLineBreaks(filePath))
+    .filter((filePath) => filePath.length > 0);
   const lines = [
     `patch_status=${report.overallStatus}`,
     `applied_count=${report.appliedCount}`,
     `already_applied_count=${report.alreadyAppliedCount}`,
     `stale_conflict_count=${report.staleConflictCount}`,
     `failed_count=${report.failedCount}`,
-    `verse_id=${verseIds[0] ?? ''}`,
-    `verse_ids=${verseIds.join(',')}`,
-    `modified_files=${report.modifiedFiles.join(',')}`,
+    `verse_id=${stripLineBreaks(verseIds[0] ?? '')}`,
+    `verse_ids=${stripLineBreaks(verseIds.join(','))}`,
+    `modified_files=${stripLineBreaks(modifiedFiles.join(','))}`,
   ];
   fs.appendFileSync(outputPath, `${lines.join('\n')}\n`, 'utf8');
 }

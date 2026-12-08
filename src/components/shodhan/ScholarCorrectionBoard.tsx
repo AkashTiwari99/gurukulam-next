@@ -315,6 +315,10 @@ function getSeverityBadge(
   };
 }
 
+function neutralizeHtmlCommentMarkers(text: string): string {
+  return text.replace(/<!--/g, '&lt;!--').replace(/-->/g, '--&gt;');
+}
+
 function buildGithubIssueUrl(
   verse: StaticAuditItem,
   proposedText: string,
@@ -322,6 +326,7 @@ function buildGithubIssueUrl(
   liveReport: ShastraEngineReport,
   vyakaranaRuleIds: readonly string[]
 ): string {
+  const trimmedReason = reason.trim();
   const payload: ShodhanIssuePayload = {
     verseId: verse.verseId,
     relativePath: verse.relativePath,
@@ -330,19 +335,24 @@ function buildGithubIssueUrl(
     proposedText,
     originalText: verse.rawText,
     domain: verse.domain,
-    ...(reason.trim() ? { reason: reason.trim() } : {}),
+    ...(trimmedReason ? { reason: trimmedReason } : {}),
     ...(vyakaranaRuleIds.length > 0 ? { vyakaranaRuleIds } : {}),
   };
 
   const title = `पाठ-शोधन प्रस्ताव: ${verse.displayRef}`;
   const meterDisplay = liveReport.meterSanskrit || liveReport.meterName;
+  const serializedPayload = JSON.stringify(payload, null, 2)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e');
   const bodyLines = [
-    `### पाठ-शोधन अनुरोध (${verse.displayRef})`,
+    `### पाठ-शोधन अनुरोध (${neutralizeHtmlCommentMarkers(verse.displayRef)})`,
     '',
-    `- **मूल सन्दर्भ:** ${verse.displayRef}`,
-    `- **पूर्व निर्दिष्ट समस्या:** ${verse.explanation}`,
-    `- **संशोधन के पश्चात् छन्दः:** ${meterDisplay}`,
-    ...(reason.trim() ? [`- **विद्वान् की टिप्पणी:** ${reason.trim()}`] : []),
+    `- **मूल सन्दर्भ:** ${neutralizeHtmlCommentMarkers(verse.displayRef)}`,
+    `- **पूर्व निर्दिष्ट समस्या:** ${neutralizeHtmlCommentMarkers(verse.explanation)}`,
+    `- **संशोधन के पश्चात् छन्दः:** ${neutralizeHtmlCommentMarkers(meterDisplay)}`,
+    ...(trimmedReason
+      ? [`- **विद्वान् की टिप्पणी:** ${neutralizeHtmlCommentMarkers(trimmedReason)}`]
+      : []),
     '',
     '#### संशोधित पाठ',
     '```text',
@@ -351,7 +361,7 @@ function buildGithubIssueUrl(
     '',
     '<!-- SHODHAN_PAYLOAD_START -->',
     '```json',
-    JSON.stringify(payload, null, 2),
+    serializedPayload,
     '```',
     '<!-- SHODHAN_PAYLOAD_END -->',
   ];
@@ -646,6 +656,26 @@ export function ScholarCorrectionBoard() {
     const ok = await copyTextToClipboard(bulkExportPlan.markdownBody);
     setClipboardStatus(ok ? 'copied' : 'failed');
   }, [bulkExportPlan.markdownBody]);
+
+  const handleOpenClipboardFallbackLink = React.useCallback(async () => {
+    const verseIds = bulkExportPlan.verseIds;
+    if (clipboardStatus === 'copied') {
+      handleBulkExportClick(verseIds);
+      return;
+    }
+    const ok = await copyTextToClipboard(bulkExportPlan.markdownBody);
+    if (ok) {
+      setClipboardStatus('copied');
+      handleBulkExportClick(verseIds);
+    } else {
+      setClipboardStatus('failed');
+    }
+  }, [
+    clipboardStatus,
+    bulkExportPlan.markdownBody,
+    bulkExportPlan.verseIds,
+    handleBulkExportClick,
+  ]);
 
   const datasetBuckets = React.useMemo(() => {
     const counts = new Map<string, number>();
@@ -1395,19 +1425,14 @@ export function ScholarCorrectionBoard() {
                       className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-medium text-on-accent hover:bg-accent-hover transition-colors"
                     >
                       <Copy className="w-3.5 h-3.5" />
-                      <span>क्लिपबोर्ड से एकल समूह प्रस्ताव खोलें</span>
+                      <span>पूर्ण विवरण क्लिपबोर्ड पर कॉपी करें</span>
                     </button>
 
                     <a
                       href={bulkExportPlan.clipboardFallbackUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      onClick={() => {
-                        if (clipboardStatus !== 'copied') {
-                          void copyTextToClipboard(bulkExportPlan.markdownBody);
-                        }
-                        handleBulkExportClick(bulkExportPlan.verseIds);
-                      }}
+                      onClick={() => void handleOpenClipboardFallbackLink()}
                       className={`inline-flex items-center gap-1.5 rounded-xl border px-4 py-2.5 text-xs font-medium transition-colors ${
                         clipboardStatus === 'copied'
                           ? 'border-status-success bg-status-success/10 text-status-success hover:bg-status-success/20'
@@ -1440,14 +1465,24 @@ export function ScholarCorrectionBoard() {
                         <span>
                           क्लिपबोर्ड में स्वतः कॉपी नहीं हो सका। कृपया नीचे दिए गए पाठ को मैन्युअल कॉपी करें और फिर GitHub लिंक खोलें।
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => void handleCopyBulkMarkdown()}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-status-warning/40 bg-surface px-3 py-1 text-xs font-medium text-textPrimary hover:bg-subtle transition-colors"
-                        >
-                          <Copy className="w-3 h-3" />
-                          <span>पुनः कॉपी करें</span>
-                        </button>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyBulkMarkdown()}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-status-warning/40 bg-surface px-3 py-1 text-xs font-medium text-textPrimary hover:bg-subtle transition-colors"
+                          >
+                            <Copy className="w-3 h-3" />
+                            <span>पुनः कॉपी करें</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleBulkExportClick(bulkExportPlan.verseIds)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-status-success/40 bg-surface px-3 py-1 text-xs font-medium text-status-success hover:bg-subtle transition-colors"
+                          >
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>मैंने मैन्युअल पेस्ट कर दिया — सूची चिह्नित करें</span>
+                          </button>
+                        </div>
                       </div>
 
                       <pre className="rounded-lg border border-border-subtle bg-surface p-3 text-[11px] font-mono text-textPrimary overflow-x-auto max-h-56 whitespace-pre-wrap break-words select-all">

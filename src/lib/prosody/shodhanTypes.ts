@@ -124,9 +124,49 @@ export const ALLOWED_CONTENT_RELATIVE_PATH_RE =
   /^(ramayana\/[a-z0-9_]+\/sarga_\d+\.json|ramayana\/mangala_shloka\.json|shlok_mala\/shlok_mala_\d+\.json)$/;
 
 export const SHODHAN_PAYLOAD_BLOCK_RE =
-  /<!--\s*SHODHAN_PAYLOAD_START\s*-->\s*(?:```json\s*)?([\s\S]*?)(?:\s*```)?\s*<!--\s*SHODHAN_PAYLOAD_END\s*-->/;
+  /<!--\s*SHODHAN_PAYLOAD_START\s*-->\s*(?:```(?:[A-Za-z0-9_-]+)?\s*)?([\s\S]*?)(?:\s*```)?\s*<!--\s*SHODHAN_PAYLOAD_END\s*-->/;
 
 export const SHODHAN_TITLE_VERSE_ID_RE = /\[पाठ-शोधन\]\s*([A-Za-z0-9_.-]+)/;
+
+const VERSE_ID_CONTROL_CHAR_RE = /[\r\n\0]/;
+
+function unwrapShodhanPayloadFence(rawInner: string): string {
+  const trimmed = rawInner.trim();
+  if (trimmed.startsWith('```')) {
+    const fencedMatch =
+      /^```(?:[A-Za-z0-9_-]+)?[ \t]*(?:\r?\n)?([\s\S]*?)\r?\n?[ \t]*```$/.exec(trimmed);
+    if (fencedMatch && fencedMatch[1] !== undefined) {
+      return fencedMatch[1].trim();
+    }
+  }
+  return trimmed;
+}
+
+/**
+ * Extracts all `<!-- SHODHAN_PAYLOAD_START --> ... <!-- SHODHAN_PAYLOAD_END -->` block contents
+ * in document order, pairing each END marker with its nearest preceding START marker and
+ * unwrapping optional Markdown code fences (` ```json ` or ` ``` `).
+ */
+export function extractShodhanPayloadBlocks(issueBody: string): string[] {
+  if (!issueBody || typeof issueBody !== 'string') {
+    return [];
+  }
+  const markerRe = /<!--\s*(SHODHAN_PAYLOAD_START|SHODHAN_PAYLOAD_END)\s*-->/g;
+  const blocks: string[] = [];
+  let activeStartContentIdx: number | null = null;
+  let match: RegExpExecArray | null;
+
+  while ((match = markerRe.exec(issueBody)) !== null) {
+    if (match[1] === 'SHODHAN_PAYLOAD_START') {
+      activeStartContentIdx = match.index + match[0].length;
+    } else if (match[1] === 'SHODHAN_PAYLOAD_END' && activeStartContentIdx !== null) {
+      blocks.push(unwrapShodhanPayloadFence(issueBody.slice(activeStartContentIdx, match.index)));
+      activeStartContentIdx = null;
+    }
+  }
+
+  return blocks;
+}
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -167,7 +207,9 @@ export function validateShodhanPayloadItem(
     };
   }
 
-  const rawVerseId = typeof rawItem.verseId === 'string' ? rawItem.verseId.trim() : '';
+  const rawVerseIdString = typeof rawItem.verseId === 'string' ? rawItem.verseId : '';
+  const hasVerseIdControlChars = VERSE_ID_CONTROL_CHAR_RE.test(rawVerseIdString);
+  const rawVerseId = rawVerseIdString.trim();
   const rawRelativePath =
     typeof rawItem.relativePath === 'string' ? rawItem.relativePath.trim() : '';
 
@@ -178,6 +220,16 @@ export function validateShodhanPayloadItem(
       relativePath: rawRelativePath,
       errorCode: 'VALIDATION_ERROR',
       message: 'SHODHAN_PAYLOAD missing non-empty string "verseId".',
+    };
+  }
+
+  if (hasVerseIdControlChars) {
+    return {
+      ok: false,
+      verseId: rawVerseId.replace(/[\r\n\0]/g, ''),
+      relativePath: rawRelativePath,
+      errorCode: 'VALIDATION_ERROR',
+      message: 'SHODHAN_PAYLOAD "verseId" must not contain control characters (CR, LF, NUL).',
     };
   }
 
@@ -451,8 +503,8 @@ export function parseShodhanPayloadBlock(
       message: 'SCHEMA_ERROR: Missing or empty ISSUE_BODY.',
     };
   }
-  const match = SHODHAN_PAYLOAD_BLOCK_RE.exec(issueBody);
-  if (!match || !match[1]) {
+  const blocks = extractShodhanPayloadBlocks(issueBody);
+  if (blocks.length === 0) {
     return {
       ok: false,
       errorCode: 'SCHEMA_ERROR',
@@ -460,7 +512,26 @@ export function parseShodhanPayloadBlock(
         'SCHEMA_ERROR: Could not find <!-- SHODHAN_PAYLOAD_START --> ... <!-- SHODHAN_PAYLOAD_END --> block in ISSUE_BODY.',
     };
   }
-  return parseShodhanPayloadJson(match[1], options);
+
+  let lastResult: ParsedShodhanPayload | null = null;
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    const parsed = parseShodhanPayloadJson(blocks[i], options);
+    if (lastResult === null) {
+      lastResult = parsed;
+    }
+    if (parsed.ok) {
+      return parsed;
+    }
+  }
+
+  return (
+    lastResult ?? {
+      ok: false,
+      errorCode: 'SCHEMA_ERROR',
+      message:
+        'SCHEMA_ERROR: Could not find <!-- SHODHAN_PAYLOAD_START --> ... <!-- SHODHAN_PAYLOAD_END --> block in ISSUE_BODY.',
+    }
+  );
 }
 
 /**
@@ -472,10 +543,10 @@ export function extractVerseIdsFromIssue(
   title?: string | null
 ): string[] {
   if (typeof body === 'string' && body.trim()) {
-    const match = SHODHAN_PAYLOAD_BLOCK_RE.exec(body);
-    if (match && match[1]) {
+    const blocks = extractShodhanPayloadBlocks(body);
+    for (let i = blocks.length - 1; i >= 0; i--) {
       try {
-        const parsed: unknown = JSON.parse(match[1].trim());
+        const parsed: unknown = JSON.parse(blocks[i]);
         if (isPlainRecord(parsed)) {
           if (Array.isArray(parsed.items)) {
             const seen = new Set<string>();
@@ -483,7 +554,7 @@ export function extractVerseIdsFromIssue(
             for (const entry of parsed.items) {
               if (!isPlainRecord(entry)) continue;
               const idVal = entry.verseId;
-              if (typeof idVal === 'string') {
+              if (typeof idVal === 'string' && !VERSE_ID_CONTROL_CHAR_RE.test(idVal)) {
                 const trimmed = idVal.trim();
                 if (trimmed && !seen.has(trimmed)) {
                   seen.add(trimmed);
@@ -496,20 +567,20 @@ export function extractVerseIdsFromIssue(
             }
           } else {
             const idVal = parsed.verseId;
-            if (typeof idVal === 'string' && idVal.trim()) {
+            if (typeof idVal === 'string' && !VERSE_ID_CONTROL_CHAR_RE.test(idVal) && idVal.trim()) {
               return [idVal.trim()];
             }
           }
         }
       } catch {
-        // Fall through to title regex fallback
+        // Try earlier block or fall through to title regex fallback
       }
     }
   }
 
   if (typeof title === 'string' && title.trim()) {
     const titleMatch = SHODHAN_TITLE_VERSE_ID_RE.exec(title);
-    if (titleMatch && titleMatch[1]) {
+    if (titleMatch && titleMatch[1] && !VERSE_ID_CONTROL_CHAR_RE.test(titleMatch[1])) {
       return [titleMatch[1].trim()];
     }
   }
