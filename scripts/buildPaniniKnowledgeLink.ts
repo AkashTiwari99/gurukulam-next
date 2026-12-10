@@ -1,5 +1,24 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import {
+  DEVANAGARI_BUCKET_COUNT,
+  DHATU_BUCKET_COUNT,
+  getDevanagariBucket,
+  getDhatuBucket,
+  PANINI_DATA_SCHEMA_VERSION,
+  type PaniniDataManifest,
+  type ShardMeta,
+  type StudioDhatuGanaShard,
+  type StudioDhatuIndexItem,
+  type StudioPrakriyaBucket,
+  type StudioPrakriyaEntry,
+  type StudioShabdaBucket,
+  type StudioShabdaRecord,
+  type StudioSutraDetail,
+  type StudioSutraIndexItem,
+  type StudioSutraPrayoga,
+} from '../src/lib/panini/paniniStudioTypes';
 import type {
   MaheshvaraSutraRecord,
   PaniniKnowledgeCoreArtifact,
@@ -14,12 +33,177 @@ const DATA_DIR = path.join(REPO_ROOT, 'src', 'ashtadhyayi_data');
 const CORE_OUT = path.join(REPO_ROOT, 'src', 'lib', 'panini', 'generated', 'paniniKnowledgeCore.json');
 const CORE_TS_OUT = path.join(REPO_ROOT, 'src', 'lib', 'panini', 'generated', 'paniniKnowledgeCore.ts');
 const EXTENDED_OUT = path.join(REPO_ROOT, 'public', 'panini-knowledge-extended.json');
+const STUDIO_DATA_DIR = path.join(REPO_ROOT, 'public', 'panini-data');
+const STUDIO_MANIFEST_OUT = path.join(STUDIO_DATA_DIR, 'manifest.json');
 const CORE_MAX_BYTES = 400 * 1024;
+const SHARD_MAX_BYTES = 2.5 * 1024 * 1024;
 
 interface ShabdaEntry {
   readonly word: string;
   readonly forms: string;
   readonly linga: string;
+  readonly artha?: string;
+  readonly artha_hin?: string;
+  readonly artha_eng?: string;
+}
+
+interface RawPrakriyaEntry {
+  readonly form: string;
+  readonly word: string;
+  readonly vibhakti: string;
+  readonly vachan: string;
+  readonly steps: ReadonlyArray<{
+    readonly step: string;
+    readonly sutras: ReadonlyArray<string>;
+  }>;
+}
+
+const SLP1_VOWELS: Readonly<Record<string, readonly [string, string]>> = {
+  a: ['अ', ''],
+  A: ['आ', 'ा'],
+  i: ['इ', 'ि'],
+  I: ['ई', 'ी'],
+  u: ['उ', 'ु'],
+  U: ['ऊ', 'ू'],
+  f: ['ऋ', 'ृ'],
+  F: ['ॠ', 'ॄ'],
+  x: ['ऌ', 'ॢ'],
+  X: ['ॡ', 'ॣ'],
+  e: ['ए', 'े'],
+  E: ['ऐ', 'ै'],
+  o: ['ओ', 'ो'],
+  O: ['औ', 'ौ'],
+};
+
+const SLP1_CONSONANTS: Readonly<Record<string, string>> = {
+  k: 'क', K: 'ख', g: 'ग', G: 'घ', N: 'ङ',
+  c: 'च', C: 'छ', j: 'ज', J: 'झ', Y: 'ञ',
+  w: 'ट', W: 'ठ', q: 'ड', Q: 'ढ', R: 'ण',
+  t: 'त', T: 'थ', d: 'द', D: 'ध', n: 'न',
+  p: 'प', P: 'फ', b: 'ब', B: 'भ', m: 'म',
+  y: 'य', r: 'र', l: 'ल', v: 'व',
+  S: 'श', z: 'ष', s: 'स', h: 'ह',
+  L: 'ळ',
+};
+
+const SLP1_MODIFIERS: Readonly<Record<string, string>> = {
+  M: 'ं',
+  H: 'ः',
+  '~': 'ँ',
+  "'": 'ऽ',
+};
+
+function slp1ToDevanagari(raw: string): string {
+  const s = raw.replace(/[~\\^]/g, '').trim();
+  let out = '';
+  let prevConsonant = false;
+
+  for (let i = 0; i < s.length; i += 1) {
+    const ch = s.charAt(i);
+    const vowel = SLP1_VOWELS[ch];
+    if (vowel !== undefined) {
+      if (prevConsonant) {
+        out += vowel[1];
+      } else {
+        out += vowel[0];
+      }
+      prevConsonant = false;
+      continue;
+    }
+
+    const cons = SLP1_CONSONANTS[ch];
+    if (cons !== undefined) {
+      if (prevConsonant) out += '्';
+      out += cons;
+      prevConsonant = true;
+      continue;
+    }
+
+    if (prevConsonant) {
+      out += '्';
+      prevConsonant = false;
+    }
+
+    const mod = SLP1_MODIFIERS[ch];
+    if (mod !== undefined) {
+      out += mod;
+    } else if (ch === ' ') {
+      out += ' ';
+    }
+  }
+
+  if (prevConsonant) out += '्';
+  return nfc(out);
+}
+
+function compositeIdToSutraId(compositeId: string): string {
+  return `${compositeId.charAt(0)}.${compositeId.charAt(1)}.${String(parseInt(compositeId.slice(2), 10))}`;
+}
+
+function extractCrossRefs(text: string): ReadonlyArray<string> {
+  const refs = new Set<string>();
+  const re = /\[\[([1-8]\.[1-4]\.[1-9][0-9]{0,2})\]\]/g;
+  let m: RegExpExecArray | null = re.exec(text);
+  while (m !== null) {
+    const id = m[1];
+    if (id !== undefined) refs.add(id);
+    m = re.exec(text);
+  }
+  return [...refs];
+}
+
+function shortenGloss(raw: string, maxLen: number): string {
+  const clean = nfc(raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+  if (clean.length <= maxLen) return clean;
+  return `${clean.slice(0, maxLen - 1).trimEnd()}…`;
+}
+
+function verifyCommittedArtifacts(): void {
+  if (!existsSync(CORE_OUT) || !existsSync(CORE_TS_OUT) || !existsSync(EXTENDED_OUT)) {
+    throw new Error('Missing committed core/extended Panini artifacts when raw dataset is absent');
+  }
+  if (!existsSync(STUDIO_MANIFEST_OUT)) {
+    throw new Error(`Missing committed studio manifest: ${STUDIO_MANIFEST_OUT}`);
+  }
+  const manifest = readJson<PaniniDataManifest>(STUDIO_MANIFEST_OUT);
+  const shardEntries = Object.entries(manifest.shards);
+  if (shardEntries.length === 0) {
+    throw new Error('Studio manifest contains no shards');
+  }
+  for (const [key, meta] of shardEntries) {
+    const shardPath = path.join(STUDIO_DATA_DIR, meta.path);
+    if (!existsSync(shardPath)) {
+      throw new Error(`Missing committed Panini shard (${key}): ${shardPath}`);
+    }
+    const actualBytes = statSync(shardPath).size;
+    if (actualBytes !== meta.bytes) {
+      throw new Error(
+        `Shard size mismatch for ${meta.path}: expected ${meta.bytes} bytes, found ${actualBytes} bytes`,
+      );
+    }
+  }
+  console.log(
+    `[buildPaniniKnowledgeLink] Raw dataset absent; verified ${shardEntries.length} committed shards | GATE: 1`,
+  );
+}
+
+function writeStudioShard(
+  shards: Record<string, ShardMeta>,
+  relPath: string,
+  payload: unknown,
+): void {
+  const json = JSON.stringify(payload);
+  const bytes = Buffer.byteLength(json, 'utf8');
+  if (bytes >= SHARD_MAX_BYTES) {
+    throw new Error(
+      `Studio shard ${relPath} exceeds ${(SHARD_MAX_BYTES / 1024 / 1024).toFixed(1)} MB limit: ${(bytes / 1024 / 1024).toFixed(2)} MB`,
+    );
+  }
+  const fullPath = path.join(STUDIO_DATA_DIR, relPath);
+  mkdirSync(path.dirname(fullPath), { recursive: true });
+  writeFileSync(fullPath, json, 'utf8');
+  const sha256 = createHash('sha256').update(json, 'utf8').digest('hex');
+  shards[relPath] = { path: relPath, bytes, sha256 };
 }
 
 interface CaseRowOffsets {
@@ -111,13 +295,8 @@ function detectCaseRowOffsets(entries: ReadonlyArray<ShabdaEntry>): CaseRowOffse
 
 function main(): void {
   if (!existsSync(DATA_DIR)) {
-    if (existsSync(CORE_OUT) && existsSync(CORE_TS_OUT) && existsSync(EXTENDED_OUT)) {
-      console.log(
-        '[buildPaniniKnowledgeLink] Raw dataset absent; using committed artifacts | GATE: 1',
-      );
-      return;
-    }
-    throw new Error(`Missing required dataset directory: ${DATA_DIR}`);
+    verifyCommittedArtifacts();
+    return;
   }
 
   const shabdaFile = readJson<{ readonly data: ReadonlyArray<ShabdaEntry> }>(
@@ -401,8 +580,284 @@ function main(): void {
   );
   writeFileSync(EXTENDED_OUT, `${JSON.stringify(extended, null, 2)}\n`, 'utf8');
 
+  const laghukaumudi = readJson<Readonly<Record<string, string>>>(
+    path.join(DATA_DIR, 'sutraani', 'laghukaumudi.json'),
+  );
+  const tattvabodhini = readJson<Readonly<Record<string, string>>>(
+    path.join(DATA_DIR, 'sutraani', 'tattvabodhini.json'),
+  );
+  const mw72File = readJson<{
+    readonly data: {
+      readonly words: Readonly<Record<string, string>>;
+      readonly text: Readonly<Record<string, readonly [string, string, string]>>;
+    };
+  }>(path.join(DATA_DIR, 'kosha', 'mw72.json'));
+  const apteIndexFile = readJson<{
+    readonly data: Readonly<Record<string, string>>;
+  }>(path.join(DATA_DIR, 'kosha', 'aptehindi-0.json'));
+  const apte2File = readJson<{
+    readonly data: Readonly<Record<string, string>>;
+  }>(path.join(DATA_DIR, 'kosha', 'aptehindi-2.json'));
+  const prakriyaRaw = readJson<Readonly<Record<string, RawPrakriyaEntry>>>(
+    path.join(DATA_DIR, 'shabda', 'prakriya_deprecated.json'),
+  );
+  const dhatupathaRows = readFileSync(
+    path.join(DATA_DIR, 'dhatu', 'vidyut', 'vidyut_dhatupatha_5.tsv'),
+    'utf8',
+  )
+    .trim()
+    .split(/\r?\n/)
+    .slice(1);
+
+  const lookupMwGloss = (word: string): string => {
+    const idsRaw = mw72File.data.words[word];
+    if (!idsRaw) return '';
+    const firstId = idsRaw.split(',')[0]?.trim();
+    if (!firstId) return '';
+    const entry = mw72File.data.text[firstId];
+    return entry?.[0] ? shortenGloss(entry[0], 220) : '';
+  };
+
+  const lookupApteGloss = (word: string): string => {
+    const idsRaw = apteIndexFile.data[word];
+    if (!idsRaw) return '';
+    for (const id of idsRaw.split(',')) {
+      const def = apte2File.data[id.trim()];
+      if (def) return shortenGloss(def, 200);
+    }
+    return '';
+  };
+
+  const studioShards: Record<string, ShardMeta> = {};
+
+  // 1. Sutras (3,983) -> sutras-index.json + sutras-a1..a8.json
+  const sutraIndexItems: StudioSutraIndexItem[] = [];
+  const sutrasByAdhyaya: Record<string, Record<string, StudioSutraDetail>> = {};
+  for (const compositeId of Object.keys(kaumudi).sort()) {
+    const sutraId = compositeIdToSutraId(compositeId);
+    const adhyaya = compositeId.charAt(0);
+    const tbText = tattvabodhini[compositeId] ?? '';
+    const headerMatch = tbText.match(/<<([^>]+)>>/);
+    const sutraTitle = headerMatch?.[1] ? nfc(headerMatch[1].trim()) : '';
+    const kaumudiNfc = nfc((kaumudi[compositeId] ?? '').trim());
+    const laghuNfc = nfc((laghukaumudi[compositeId] ?? '').trim());
+    const kashikaNfc = nfc((kashika[compositeId] ?? '').trim());
+    const englishArth = nfc((english[compositeId] ?? '').trim());
+    const rawPrayogas = Array.isArray(prayogasFile.data[sutraId])
+      ? prayogasFile.data[sutraId]
+      : [];
+    const prList: StudioSutraPrayoga[] = rawPrayogas
+      .slice(0, 5)
+      .filter((p) => typeof p.word === 'string' && p.word.trim().length > 0)
+      .map((p) => ({
+        word: nfc((p.word ?? '').trim()),
+        text: nfc((p.text ?? '').trim()),
+        loc: nfc((p.loc ?? '').trim()),
+        ...(typeof p.ref === 'string' && p.ref.trim().length > 0
+          ? { ref: nfc(p.ref.trim()) }
+          : {}),
+      }));
+    const refs = extractCrossRefs(`${kashikaNfc}\n${tbText}`).filter((r) => r !== sutraId);
+
+    sutraIndexItems.push({
+      id: sutraId,
+      s: sutraTitle,
+      e: shortenGloss(englishArth, 120),
+      p: prList.length,
+    });
+    const adhyayaBucket = sutrasByAdhyaya[adhyaya] ?? {};
+    adhyayaBucket[sutraId] = {
+      s: sutraTitle,
+      k: kaumudiNfc,
+      l: laghuNfc,
+      ks: kashikaNfc,
+      e: englishArth,
+      pr: prList,
+      refs,
+    };
+    sutrasByAdhyaya[adhyaya] = adhyayaBucket;
+  }
+
+  writeStudioShard(studioShards, 'sutras-index.json', sutraIndexItems);
+  for (const [adhyaya, payload] of Object.entries(sutrasByAdhyaya)) {
+    writeStudioShard(studioShards, `sutras-a${adhyaya}.json`, payload);
+  }
+
+  // 2. Shabda (9,008) -> shabda-index.json + shabda-b0..b7.json (with reverse form map)
+  const shabdaStemsByBucket: StudioShabdaRecord[][] = Array.from(
+    { length: DEVANAGARI_BUCKET_COUNT },
+    () => [],
+  );
+  const shabdaReverseByBucket: Record<string, [number, number, number][]>[] = Array.from(
+    { length: DEVANAGARI_BUCKET_COUNT },
+    () => ({}),
+  );
+  const shabdaIndexItems: Array<{
+    readonly w: string;
+    readonly l: string;
+    readonly g: string;
+    readonly b: number;
+    readonly i: number;
+  }> = [];
+
+  for (const entry of shabdaEntries) {
+    const word = cleanSurfaceToken(entry.word);
+    if (word.length === 0 || !isPureDevanagariWord(word)) continue;
+    const cells = entry.forms.split(';');
+    const isSambodhanaFirst: 0 | 1 =
+      cells.length >= 24 && ((cells[3] ?? '').includes('हे ') || (cells[3] ?? '').includes('हे\u00A0'))
+        ? 1
+        : 0;
+    const stemBucket = getDevanagariBucket(word);
+    const stemIdx = shabdaStemsByBucket[stemBucket]!.length;
+    const gloss = nfc((entry.artha_hin || entry.artha_eng || entry.artha || '').trim());
+    const mw = lookupMwGloss(word);
+    const ap = lookupApteGloss(word);
+
+    shabdaStemsByBucket[stemBucket]!.push({
+      w: word,
+      l: entry.linga,
+      g: shortenGloss(gloss, 160),
+      f: nfc(entry.forms),
+      mw,
+      ap,
+      o: isSambodhanaFirst,
+    });
+    shabdaIndexItems.push({
+      w: word,
+      l: entry.linga,
+      g: shortenGloss(mw || gloss, 90),
+      b: stemBucket,
+      i: stemIdx,
+    });
+
+    for (let cellIdx = 0; cellIdx < Math.min(cells.length, 24); cellIdx += 1) {
+      for (const variant of splitCellVariants(cells[cellIdx])) {
+        if (!isPureDevanagariWord(variant)) continue;
+        const revBucket = getDevanagariBucket(variant);
+        const revMap = shabdaReverseByBucket[revBucket]!;
+        const list = revMap[variant] ?? [];
+        if (list.length < 16) {
+          list.push([stemBucket, stemIdx, cellIdx]);
+          revMap[variant] = list;
+        }
+      }
+    }
+  }
+
+  writeStudioShard(studioShards, 'shabda-index.json', shabdaIndexItems);
+  for (let b = 0; b < DEVANAGARI_BUCKET_COUNT; b += 1) {
+    const payload: StudioShabdaBucket = {
+      stems: shabdaStemsByBucket[b]!,
+      reverse: shabdaReverseByBucket[b]!,
+    };
+    writeStudioShard(studioShards, `shabda-b${b}.json`, payload);
+  }
+
+  // 3. Dhatu (2,259) -> dhatu-index.json + dhatu-b0..b7.json
+  const dhatuIndexItems: StudioDhatuIndexItem[] = [];
+  const dhatuBuckets: Array<{
+    kartari: Record<string, ReadonlyArray<string>>;
+    krut: Record<string, Readonly<Record<string, string>>>;
+  }> = Array.from({ length: DHATU_BUCKET_COUNT }, () => ({ kartari: {}, krut: {} }));
+  const LAKARA_KEYS = [
+    'plat',
+    'plit',
+    'plut',
+    'plrut',
+    'plot',
+    'plang',
+    'pvidhiling',
+    'pashirling',
+    'plung',
+    'plrung',
+  ] as const;
+
+  for (const row of dhatupathaRows) {
+    const parts = row.split('\t');
+    const code = (parts[0] ?? '').trim();
+    const dSlp1 = (parts[1] ?? '').trim();
+    const aSlp1 = (parts[2] ?? '').trim();
+    if (!code || !dSlp1) continue;
+    const gana = code.slice(0, 2);
+    const dn = slp1ToDevanagari(dSlp1);
+    const an = slp1ToDevanagari(aSlp1);
+    const kartariEntry = dhatuKartari[code];
+    const krutEntry = dhatuKrut[code];
+    const hasKrut: 0 | 1 = krutEntry !== undefined ? 1 : 0;
+
+    dhatuIndexItems.push({
+      c: code,
+      d: dSlp1,
+      dn,
+      a: aSlp1,
+      an,
+      g: gana,
+      k: hasKrut,
+      mw: lookupMwGloss(dn),
+    });
+
+    const dBucket = dhatuBuckets[getDhatuBucket(code)]!;
+    if (kartariEntry !== undefined) {
+      dBucket.kartari[code] = LAKARA_KEYS.map((lk) => nfc(kartariEntry[lk] ?? ''));
+    }
+    if (krutEntry !== undefined) {
+      const normKrut: Record<string, string> = {};
+      for (const [k, v] of Object.entries(krutEntry)) {
+        normKrut[nfc(k)] = nfc(v);
+      }
+      dBucket.krut[code] = normKrut;
+    }
+  }
+
+  writeStudioShard(studioShards, 'dhatu-index.json', dhatuIndexItems);
+  for (let b = 0; b < DHATU_BUCKET_COUNT; b += 1) {
+    const typedPayload: StudioDhatuGanaShard = dhatuBuckets[b]!;
+    writeStudioShard(studioShards, `dhatu-b${b}.json`, typedPayload);
+  }
+
+  // 4. Prakriya (4,863 derivation trees) -> prakriya-b0..b7.json
+  const prakriyaByBucket: StudioPrakriyaEntry[][] = Array.from(
+    { length: DEVANAGARI_BUCKET_COUNT },
+    () => [],
+  );
+  let prakriyaCount = 0;
+  for (const item of Object.values(prakriyaRaw)) {
+    if (!item || typeof item.word !== 'string' || !Array.isArray(item.steps)) continue;
+    const word = nfc(item.word.trim());
+    const bucket = getDevanagariBucket(word);
+    prakriyaByBucket[bucket]!.push({
+      f: nfc(item.form.trim()),
+      w: word,
+      v: item.vibhakti,
+      n: item.vachan,
+      st: item.steps.map((st) => ({
+        s: nfc(st.step),
+        r: st.sutras,
+      })),
+    });
+    prakriyaCount += 1;
+  }
+  for (let b = 0; b < DEVANAGARI_BUCKET_COUNT; b += 1) {
+    const payload: StudioPrakriyaBucket = { items: prakriyaByBucket[b]! };
+    writeStudioShard(studioShards, `prakriya-b${b}.json`, payload);
+  }
+
+  const studioManifest: PaniniDataManifest = {
+    schemaVersion: PANINI_DATA_SCHEMA_VERSION,
+    generatedAt,
+    counts: {
+      sutras: sutraIndexItems.length,
+      shabdas: shabdaIndexItems.length,
+      dhatus: dhatuIndexItems.length,
+      prakriyas: prakriyaCount,
+    },
+    shards: studioShards,
+  };
+  writeFileSync(STUDIO_MANIFEST_OUT, `${JSON.stringify(studioManifest, null, 2)}\n`, 'utf8');
+
   console.log(
-    `[buildPaniniKnowledgeLink] CORE=${(coreBytes / 1024).toFixed(1)} KB (<400 KB) | GATE: 1`,
+    `[buildPaniniKnowledgeLink] CORE=${(coreBytes / 1024).toFixed(1)} KB (<400 KB) | STUDIO_SHARDS=${Object.keys(studioShards).length} | GATE: 1`,
   );
 }
 

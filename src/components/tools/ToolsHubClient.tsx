@@ -16,26 +16,11 @@ import {
 import { VedicKeyboard } from '@/components/keyboard/VedicKeyboard';
 import { ShlokaDiagnosticCard } from '@/components/ShlokaDiagnosticCard';
 import { UnifiedDefectPanel } from '@/components/shodhan/UnifiedDefectPanel';
+import { PaniniStudioPanel } from '@/components/tools/PaniniStudioPanel';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { formatShlokaLines } from '@/lib/formatShloka';
 import { applyDefectSuggestion } from '@/lib/grammar/sandhiAutoSuggester';
 import type { UnifiedShodhanDefect } from '@/lib/grammar/vyakaranaTypes';
-import {
-  analyzeKtvaLyapCandidate,
-  getSutraKnowledge,
-  getVibhaktiSupport,
-  isExtendedPaniniKnowledgeLoaded,
-  isKnownPadantaOrStem,
-  isKnownSubantaStem,
-  isVerifiedLyapForm,
-  loadExtendedPaniniKnowledge,
-  lookupPragrhyaStatus,
-  normalizeSutraKey,
-  type EnrichedSutraKnowledge,
-  type KtvaLyapResult,
-  type PragrhyaStatus,
-  type VibhaktiSupport,
-} from '@/lib/panini/paniniKnowledgeLink';
 import {
   SUPPORTED_SCRIPTS,
   getScriptFontClass,
@@ -43,7 +28,7 @@ import {
   type Script,
 } from '@/lib/transliterate';
 
-type ToolTabId = 'analyzer' | 'panini' | 'keyboard' | 'transliterate';
+type ToolTabId = 'studio' | 'analyzer' | 'keyboard' | 'transliterate';
 type VyakaranaDefectItem = Extract<UnifiedShodhanDefect, { domain: 'VYAKARANA' }>;
 
 interface TabConfig {
@@ -53,8 +38,8 @@ interface TabConfig {
 }
 
 const TOOL_TABS: ReadonlyArray<TabConfig> = [
+  { id: 'studio', label: 'Panini Knowledge Studio', icon: BookOpen },
   { id: 'analyzer', label: 'Chandas & Vyakarana', icon: SearchCheck },
-  { id: 'panini', label: 'Panini Knowledge Link', icon: BookOpen },
   { id: 'keyboard', label: 'Vedic Keyboard', icon: Keyboard },
   { id: 'transliterate', label: 'Script & Workspace', icon: Languages },
 ];
@@ -74,25 +59,9 @@ const SHLOKA_SAMPLES: ReadonlyArray<{ readonly label: string; readonly text: str
   },
 ];
 
-const SUTRA_SAMPLES: ReadonlyArray<string> = ['6.1.101', '7.1.37', '2.3.19', '11001', 'PANINI_1_1_1'];
-const WORD_SAMPLES: ReadonlyArray<string> = ['हरी', 'प्रणमित्वा', 'प्रणम्य', 'रामाभ्याम्', 'रामायण'];
-
 const TRANSLITERATE_TARGETS = SUPPORTED_SCRIPTS.filter(
   (s) => s.id !== 'devanagari' && s.id !== 'english',
 );
-
-const PRAGRHYA_LABELS: Readonly<Record<PragrhyaStatus, string>> = {
-  DUAL_PRAGRHYA: 'Dual Pragrhya (1.1.11)',
-  SINGULAR_IU_NON_PRAGRHYA: 'Singular I/U (Non-Pragrhya)',
-  UNKNOWN: 'Not in Core Pragrhya Table',
-};
-
-const KTVA_LABELS: Readonly<Record<KtvaLyapResult, string>> = {
-  VALID_UNPREFIXED_KTVA: 'Valid Unprefixed Ktva',
-  VALID_NAN_KTVA: 'Valid Nan-Prefixed Ktva (7.1.37)',
-  PREFIXED_KTVA_DEFECT: 'Prefixed Ktva — Lyap Expected (7.1.37)',
-  NOMINAL_OR_UNKNOWN: 'Nominal or Non-Ktva Token',
-};
 
 const WORKSPACE_LINKS: ReadonlyArray<{
   readonly href: string;
@@ -121,15 +90,14 @@ const WORKSPACE_LINKS: ReadonlyArray<{
   },
 ];
 
-export function ToolsHubClient() {
-  const [activeTab, setActiveTab] = React.useState<ToolTabId>('analyzer');
-  const [draftText, setDraftText] = React.useState<string>(SHLOKA_SAMPLES[0].text);
+function isToolTabId(val: string | null): val is ToolTabId {
+  return val === 'studio' || val === 'analyzer' || val === 'keyboard' || val === 'transliterate';
+}
 
-  const [extendedReady, setExtendedReady] = React.useState<boolean>(() =>
-    isExtendedPaniniKnowledgeLoaded(),
-  );
-  const [sutraQuery, setSutraQuery] = React.useState<string>('6.1.101');
-  const [wordQuery, setWordQuery] = React.useState<string>('प्रणमित्वा');
+export function ToolsHubClient() {
+  const [activeTab, setActiveTab] = React.useState<ToolTabId>('studio');
+  const [hydratedTab, setHydratedTab] = React.useState<boolean>(false);
+  const [draftText, setDraftText] = React.useState<string>(SHLOKA_SAMPLES[0]!.text);
 
   const [transSource, setTransSource] = React.useState<string>(
     'सत्यमेव जयते नानृतम् • धर्मो रक्षति रक्षितः',
@@ -138,25 +106,39 @@ export function ToolsHubClient() {
   const [copiedTrans, setCopiedTrans] = React.useState<boolean>(false);
 
   const tabRefs = React.useRef<Record<ToolTabId, HTMLButtonElement | null>>({
+    studio: null,
     analyzer: null,
-    panini: null,
     keyboard: null,
     transliterate: null,
   });
   const copyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Hydrate ?tab= safely in useEffect (prevents static export hydration mismatch)
   React.useEffect(() => {
-    let active = true;
-    void loadExtendedPaniniKnowledge().then((loaded) => {
-      if (active && loaded !== null) {
-        setExtendedReady(true);
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const urlTab = params.get('tab');
+      if (isToolTabId(urlTab)) {
+        setActiveTab(urlTab);
       }
-    });
+      setHydratedTab(true);
+    }
     return () => {
-      active = false;
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     };
   }, []);
+
+  React.useEffect(() => {
+    if (!hydratedTab || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    params.set('tab', activeTab);
+    if (activeTab !== 'studio') {
+      params.delete('mode');
+      params.delete('q');
+      params.delete('id');
+    }
+    window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
+  }, [hydratedTab, activeTab]);
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>): void => {
     const idx = TOOL_TABS.findIndex((t) => t.id === activeTab);
@@ -200,35 +182,6 @@ export function ToolsHubClient() {
     );
     setDraftText(updated);
   };
-
-  const normalizedKey = React.useMemo(() => normalizeSutraKey(sutraQuery), [sutraQuery]);
-  const sutraKnowledge = React.useMemo<EnrichedSutraKnowledge | null>(
-    () => getSutraKnowledge(sutraQuery),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sutraQuery, extendedReady],
-  );
-
-  const wordInspection = React.useMemo<{
-    readonly clean: string;
-    readonly pragrhya: PragrhyaStatus;
-    readonly ktva: KtvaLyapResult;
-    readonly lyapVerified: boolean;
-    readonly subantaStem: boolean;
-    readonly padantaOrStem: boolean;
-    readonly vibhakti: VibhaktiSupport | null;
-  }>(() => {
-    const clean = wordQuery.trim();
-    return {
-      clean,
-      pragrhya: lookupPragrhyaStatus(clean),
-      ktva: analyzeKtvaLyapCandidate(clean),
-      lyapVerified: isVerifiedLyapForm(clean),
-      subantaStem: isKnownSubantaStem(clean),
-      padantaOrStem: isKnownPadantaOrStem(clean),
-      vibhakti: getVibhaktiSupport(clean),
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wordQuery, extendedReady]);
 
   const transliteratedOutput = React.useMemo(
     () => transliterate(transSource, targetScript),
@@ -287,7 +240,17 @@ export function ToolsHubClient() {
         })}
       </div>
 
-      {/* Tab 1: Chandas & Vyakarana Analyzer */}
+      {/* Tab 1: Panini Knowledge Studio */}
+      <section
+        role="tabpanel"
+        id="tools-panel-studio"
+        aria-labelledby="tools-tab-studio"
+        hidden={activeTab !== 'studio'}
+      >
+        <PaniniStudioPanel isActiveTab={activeTab === 'studio'} />
+      </section>
+
+      {/* Tab 2: Chandas & Vyakarana Analyzer */}
       <section
         role="tabpanel"
         id="tools-panel-analyzer"
@@ -299,7 +262,7 @@ export function ToolsHubClient() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold text-textPrimary">
-                Sanskrit Shloka & Sandhi Analyzer
+                Sanskrit Shloka &amp; Sandhi Analyzer
               </h2>
               <p className="text-xs text-textSecondary">
                 Test Pingala Chandas prosody, Paninian Sandhi rules, 7.1.37 Ktva/Lyap, and 2.3.19/2.3.16 Karaka checks live.
@@ -338,7 +301,7 @@ export function ToolsHubClient() {
           <div className="rounded-2xl border border-border-subtle bg-surface p-5 space-y-3">
             <div className="flex items-center gap-2 text-sm font-semibold text-textPrimary">
               <Sparkles className="w-4 h-4 text-accent" />
-              <span>Chandas & Prastara Diagnostics</span>
+              <span>Chandas &amp; Prastara Diagnostics</span>
             </div>
             <ShlokaDiagnosticCard
               text={draftText}
@@ -355,206 +318,6 @@ export function ToolsHubClient() {
               initialGrammarDefects={[]}
               onApplySuggestion={handleApplyGrammarSuggestion}
             />
-          </div>
-        </div>
-      </section>
-
-      {/* Tab 2: Panini Knowledge Link Inspector */}
-      <section
-        role="tabpanel"
-        id="tools-panel-panini"
-        aria-labelledby="tools-tab-panini"
-        hidden={activeTab !== 'panini'}
-        className="space-y-6"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-surface px-4 py-3 text-xs">
-          <span className="font-medium text-textPrimary">
-            Panini Knowledge Link Status
-          </span>
-          <span className="rounded-md border border-border-subtle bg-canvas px-2.5 py-1 text-textSecondary">
-            {extendedReady
-              ? 'Core + Extended Knowledge Loaded (Kashika & Vibhakti)'
-              : 'Core Synchronous Artifact Active (Loading Extended...)'}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-          {/* Ashtadhyayi Sutra Lookup */}
-          <div className="rounded-2xl border border-border-subtle bg-surface p-5 space-y-4">
-            <div className="space-y-1">
-              <h2 className="text-base font-semibold text-textPrimary">
-                Ashtadhyayi Sutra Lookup
-              </h2>
-              <p className="text-xs text-textSecondary">
-                Accepts dotted IDs (6.1.101), composite IDs (11001), or rule keys (PANINI_1_1_1).
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <label htmlFor="tools-sutra-input" className="sr-only">
-                Sutra identifier
-              </label>
-              <input
-                id="tools-sutra-input"
-                type="text"
-                value={sutraQuery}
-                onChange={(e) => setSutraQuery(e.target.value)}
-                placeholder="6.1.101 or 11001 or PANINI_1_1_1"
-                className="w-full rounded-xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-sm text-textPrimary focus:border-accent focus:outline-none"
-              />
-              <div className="flex flex-wrap gap-1.5">
-                {SUTRA_SAMPLES.map((sample) => (
-                  <button
-                    key={sample}
-                    type="button"
-                    onClick={() => setSutraQuery(sample)}
-                    className="rounded-lg border border-border-subtle bg-canvas px-2.5 py-1 text-xs text-textSecondary hover:text-textPrimary"
-                  >
-                    {sample}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {sutraKnowledge === null ? (
-              <p className="rounded-xl border border-border-subtle bg-canvas p-4 text-xs text-textMuted">
-                No indexed sutra entry found for normalized key &ldquo;{normalizedKey}&rdquo;.
-              </p>
-            ) : (
-              <div className="rounded-xl border border-border-subtle bg-canvas p-4 space-y-3 text-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2">
-                  <span className="font-semibold text-accent">
-                    Sutra {sutraKnowledge.sutra_id}
-                  </span>
-                  <span className="font-mono text-xs text-textMuted">
-                    {sutraKnowledge.rule_key} • #{sutraKnowledge.composite_id}
-                  </span>
-                </div>
-
-                {sutraKnowledge.kaumudi_nfc && (
-                  <div className="space-y-1">
-                    <div className="text-xs font-medium text-textMuted">Siddhanta Kaumudi</div>
-                    <p className="font-devanagari text-sm text-textPrimary leading-relaxed">
-                      {sutraKnowledge.kaumudi_nfc}
-                    </p>
-                  </div>
-                )}
-
-                {sutraKnowledge.kashika_nfc && (
-                  <div className="space-y-1">
-                    <div className="text-xs font-medium text-textMuted">Kashika Vritti</div>
-                    <p className="font-devanagari text-xs text-textSecondary leading-relaxed">
-                      {sutraKnowledge.kashika_nfc}
-                    </p>
-                  </div>
-                )}
-
-                {sutraKnowledge.english_arth && (
-                  <div className="space-y-1">
-                    <div className="text-xs font-medium text-textMuted">English Gloss</div>
-                    <p className="text-xs text-textSecondary leading-relaxed">
-                      {sutraKnowledge.english_arth}
-                    </p>
-                  </div>
-                )}
-
-                {sutraKnowledge.prayogas.length > 0 && (
-                  <div className="space-y-1.5 pt-1 border-t border-border-subtle">
-                    <div className="text-xs font-medium text-textMuted">Classical Prayogas</div>
-                    <ul className="space-y-1 text-xs text-textSecondary">
-                      {sutraKnowledge.prayogas.map((p, idx) => (
-                        <li key={`${p.word}-${idx}`} className="font-devanagari">
-                          <span className="font-semibold text-textPrimary">{p.word}</span>
-                          {p.text ? ` — ${p.text}` : ''}
-                          {p.loc ? ` (${p.loc})` : ''}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Word & Padanta Inspector */}
-          <div className="rounded-2xl border border-border-subtle bg-surface p-5 space-y-4">
-            <div className="space-y-1">
-              <h2 className="text-base font-semibold text-textPrimary">
-                Word & Padanta Inspector
-              </h2>
-              <p className="text-xs text-textSecondary">
-                Check Pragrhya dual status, 7.1.37 Ktva/Lyap classification, Subanta stems, Samasa boundaries, and Vibhakti support.
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <label htmlFor="tools-word-input" className="sr-only">
-                Devanagari word or stem
-              </label>
-              <input
-                id="tools-word-input"
-                type="text"
-                value={wordQuery}
-                onChange={(e) => setWordQuery(e.target.value)}
-                placeholder="Enter Devanagari word (e.g. हरी, प्रणमित्वा, रामाभ्याम्)"
-                className="w-full rounded-xl border border-border-subtle bg-canvas px-3.5 py-2.5 font-devanagari text-base text-textPrimary focus:border-accent focus:outline-none"
-              />
-              <div className="flex flex-wrap gap-1.5">
-                {WORD_SAMPLES.map((sample) => (
-                  <button
-                    key={sample}
-                    type="button"
-                    onClick={() => setWordQuery(sample)}
-                    className="rounded-lg border border-border-subtle bg-canvas px-2.5 py-1 font-devanagari text-xs text-textSecondary hover:text-textPrimary"
-                  >
-                    {sample}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <dl className="divide-y divide-border-subtle rounded-xl border border-border-subtle bg-canvas text-xs">
-              <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                <dt className="text-textSecondary">Pragrhya Status (1.1.11–1.1.15)</dt>
-                <dd className="font-medium text-textPrimary text-right">
-                  {PRAGRHYA_LABELS[wordInspection.pragrhya]}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                <dt className="text-textSecondary">Ktva / Lyap Analysis (7.1.37)</dt>
-                <dd className="font-medium text-textPrimary text-right">
-                  {KTVA_LABELS[wordInspection.ktva]}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                <dt className="text-textSecondary">Verified Lyap Form</dt>
-                <dd className="font-mono text-textPrimary">
-                  {wordInspection.lyapVerified ? 'true' : 'false'}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                <dt className="text-textSecondary">Known Subanta Stem</dt>
-                <dd className="font-mono text-textPrimary">
-                  {wordInspection.subantaStem ? 'true' : 'false'}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                <dt className="text-textSecondary">Known Padanta / Samasa Split</dt>
-                <dd className="font-mono text-textPrimary">
-                  {wordInspection.padantaOrStem ? 'true' : 'false'}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                <dt className="text-textSecondary">Vibhakti Support (2.3.19 / 2.3.16)</dt>
-                <dd className="font-medium text-textPrimary text-right">
-                  {wordInspection.vibhakti === null
-                    ? extendedReady
-                      ? 'Not in Padanta Index'
-                      : 'Extended index loading'
-                    : `Tritiya: ${wordInspection.vibhakti.isTritiya ? 'Yes' : 'No'} • Chaturthi: ${wordInspection.vibhakti.isChaturthi ? 'Yes' : 'No'}`}
-                </dd>
-              </div>
-            </dl>
           </div>
         </div>
       </section>
@@ -666,7 +429,7 @@ export function ToolsHubClient() {
         <div className="space-y-3">
           <div className="flex items-center gap-2 text-sm font-semibold text-textPrimary">
             <Wrench className="w-4 h-4 text-accent" />
-            <span>Gurukulam Shastra & Corpus Workspaces</span>
+            <span>Gurukulam Shastra &amp; Corpus Workspaces</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {WORKSPACE_LINKS.map((item) => (
