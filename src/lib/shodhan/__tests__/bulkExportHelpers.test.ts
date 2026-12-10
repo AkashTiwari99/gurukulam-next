@@ -11,7 +11,11 @@ import {
   splitBulkItemsIntoUrlSafeChunks,
   type StagedShodhanDraft,
 } from '../bulkExportHelpers';
-import { parseShodhanPayloadBlock, SHODHAN_BULK_SCHEMA_VERSION } from '../../prosody/shodhanTypes';
+import {
+  extractVerseIdsFromIssue,
+  parseShodhanPayloadBlock,
+  SHODHAN_BULK_SCHEMA_VERSION,
+} from '../../prosody/shodhanTypes';
 
 function makeDraft(
   verseId: string,
@@ -240,6 +244,54 @@ describe('bulkExportHelpers', () => {
       if (parsedPayload.ok && parsedPayload.kind === 'bulk') {
         expect(parsedPayload.payload.items).toHaveLength(2);
       }
+    }
+  });
+
+  it('neutralizes SHODHAN_PAYLOAD markers in batchNote and reason while round-tripping reason via \\u003c / \\u003e escaping', () => {
+    const decoyBatchNote =
+      'Note <!-- SHODHAN_PAYLOAD_START -->{"verseId":"HIJACK_BATCH"}<!-- SHODHAN_PAYLOAD_END --> <tag>';
+    const decoyReason =
+      'Reason <!-- SHODHAN_PAYLOAD_START -->{"verseId":"HIJACK_REASON"}<!-- SHODHAN_PAYLOAD_END --> <script>x</script>';
+
+    const draft = makeDraft('RAM_k01_S001_V007', {
+      displayRef: '1.1.7 <!-- decoy -->',
+      reason: decoyReason,
+    });
+
+    const markdown = buildBulkShodhanMarkdown([draft], {
+      batchNote: decoyBatchNote,
+      submittedAt: '2026-12-08T00:00:00Z',
+    });
+
+    // Only the authoritative trailing payload block uses raw SHODHAN_PAYLOAD HTML comment markers
+    expect(markdown.match(/<!--\s*SHODHAN_PAYLOAD_START\s*-->/g)).toHaveLength(1);
+    expect(markdown.match(/<!--\s*SHODHAN_PAYLOAD_END\s*-->/g)).toHaveLength(1);
+    expect(markdown).toContain('&lt;!-- SHODHAN_PAYLOAD_START --&gt;');
+    expect(markdown).toContain('&lt;!-- SHODHAN_PAYLOAD_END --&gt;');
+
+    // Embedded JSON escapes < and > as \u003c and \u003e so markers inside reason cannot break the block
+    expect(markdown).toContain('\\u003c!-- SHODHAN_PAYLOAD_START --\\u003e');
+    expect(markdown).toContain('\\u003cscript\\u003ex\\u003c/script\\u003e');
+
+    expect(extractVerseIdsFromIssue(markdown)).toEqual(['RAM_k01_S001_V007']);
+
+    const parsed = parseShodhanPayloadBlock(markdown, { validateRelativePath: true });
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok && parsed.kind === 'bulk') {
+      expect(parsed.payload.items).toHaveLength(1);
+      expect(parsed.payload.items[0]?.verseId).toBe('RAM_k01_S001_V007');
+      expect(parsed.payload.items[0]?.reason).toBe(decoyReason);
+    }
+
+    const plan = buildBulkShodhanExportPlan([draft], {
+      batchNote: decoyBatchNote,
+      submittedAt: '2026-12-08T00:00:00Z',
+    });
+    expect(plan.verseIds).toEqual(['RAM_k01_S001_V007']);
+    const planParsed = parseShodhanPayloadBlock(plan.markdownBody, { validateRelativePath: true });
+    expect(planParsed.ok).toBe(true);
+    if (planParsed.ok && planParsed.kind === 'bulk') {
+      expect(planParsed.payload.items[0]?.reason).toBe(decoyReason);
     }
   });
 });

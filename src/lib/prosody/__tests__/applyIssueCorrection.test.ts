@@ -896,5 +896,198 @@ describe('applyIssueCorrection', () => {
     expect(failedRun.status).toBe(1);
     expect(failedRun.report.overallStatus).toBe('FAILED');
     expect(failedRun.ghOutput).toContain('patch_status=FAILED');
-  }, 15_000);
+
+    // 5. Defensive CR/LF stripping on GITHUB_OUTPUT for single and bulk runs
+    const crlfSingleBody = `<!-- SHODHAN_PAYLOAD_START -->\n${JSON.stringify({
+      verseId: 'RAM_k01_S001_V001\r\npatch_status=APPLIED',
+      relativePath: 'ramayana/balakanda/sarga_1.json',
+      textField: 'text',
+      proposedText: validV1,
+    })}\n<!-- SHODHAN_PAYLOAD_END -->`;
+    const crlfSingleRun = runCli('crlf_single', crlfSingleBody);
+    expect(crlfSingleRun.status).toBe(1);
+    expect(crlfSingleRun.report.overallStatus).toBe('FAILED');
+    const crlfSingleLines = crlfSingleRun.ghOutput.trimEnd().split('\n');
+    expect(crlfSingleLines).toHaveLength(8);
+    expect(crlfSingleLines.every((line) => /^[a-z_]+=[^\r\n]*$/.test(line))).toBe(true);
+    expect(crlfSingleLines).toContain('patch_status=FAILED');
+    expect(crlfSingleLines).not.toContain('patch_status=APPLIED');
+    expect(crlfSingleLines).toContain('verse_id=RAM_k01_S001_V001patch_status=APPLIED');
+
+    const crlfBulkBody = `<!-- SHODHAN_PAYLOAD_START -->\n${JSON.stringify({
+      schemaVersion: 2,
+      kind: 'bulk-shodhan',
+      items: [
+        {
+          verseId: 'RAM_k01_S001_V002',
+          relativePath: 'ramayana/balakanda/sarga_1.json',
+          textField: 'text',
+          originalText: validV2,
+          proposedText: validV2,
+        },
+        {
+          verseId: 'RAM_BAD\nINJECT=1',
+          relativePath: 'ramayana/balakanda/sarga_1.json',
+          textField: 'text',
+          originalText: 'x',
+          proposedText: validV2,
+        },
+      ],
+    })}\n<!-- SHODHAN_PAYLOAD_END -->`;
+    const crlfBulkRun = runCli('crlf_bulk', crlfBulkBody);
+    expect(crlfBulkRun.status).toBe(1);
+    const crlfBulkLines = crlfBulkRun.ghOutput.trimEnd().split('\n');
+    expect(crlfBulkLines).toHaveLength(8);
+    expect(crlfBulkLines.every((line) => /^[a-z_]+=[^\r\n]*$/.test(line))).toBe(true);
+    expect(crlfBulkLines).not.toContain('INJECT=1');
+    expect(crlfBulkLines).toContain('verse_ids=RAM_k01_S001_V002,RAM_BADINJECT=1');
+  }, 20_000);
+
+  it('rejects verseId containing LF, CR, or NUL in parseShodhanPayloadBlock and applyCorrectionsFromIssueBody with VALIDATION_ERROR', () => {
+    const root = createTempRepo();
+    const sargaDir = path.join(root, 'content', 'ramayana', 'balakanda');
+    fs.mkdirSync(sargaDir, { recursive: true });
+    const sargaFile = path.join(sargaDir, 'sarga_1.json');
+
+    const brokenV1 = 'अपूर्ण श्लोकः ॥ 1.1.1 ॥';
+    const validV1 =
+      'तपःस्वाध्यायनिरतं तपस्वी वाग्विदां वरम् ।\nनारदं परिपप्रच्छ वाल्मीकिर्मुनिपुङ्गवम् ॥ 1.1.1 ॥';
+
+    fs.writeFileSync(
+      sargaFile,
+      JSON.stringify(
+        {
+          kanda: 'balakanda',
+          sarga: 1,
+          verses: [{ id: 'RAM_k01_S001_V001', type: 'shloka', number: '1.1.1', text: brokenV1 }],
+        },
+        null,
+        2
+      ) + '\n',
+      'utf8'
+    );
+
+    for (const badVerseId of [
+      'RAM_k01_S001_V001\nEXTRA',
+      'RAM_k01_S001_V001\rEXTRA',
+      'RAM_k01_S001_V001\0EXTRA',
+    ]) {
+      const singleBody = `<!-- SHODHAN_PAYLOAD_START -->\n${JSON.stringify({
+        verseId: badVerseId,
+        relativePath: 'ramayana/balakanda/sarga_1.json',
+        textField: 'text',
+        proposedText: validV1,
+      })}\n<!-- SHODHAN_PAYLOAD_END -->`;
+
+      const parsedSingle = parseShodhanPayloadBlock(singleBody, { validateRelativePath: true });
+      expect(parsedSingle.ok).toBe(false);
+      if (!parsedSingle.ok) {
+        expect(parsedSingle.errorCode).toBe('VALIDATION_ERROR');
+      }
+
+      const report = applyCorrectionsFromIssueBody(singleBody, root);
+      expect(report.overallStatus).toBe('FAILED');
+      expect(report.failedCount).toBe(1);
+      expect(report.results[0]?.status).toBe('FAILED');
+      expect(report.results[0]?.errorCode).toBe('VALIDATION_ERROR');
+    }
+
+    // Bulk mode isolates control-char verseId items as VALIDATION_ERROR without blocking valid siblings
+    const bulkBody = `<!-- SHODHAN_PAYLOAD_START -->\n${JSON.stringify({
+      schemaVersion: 2,
+      kind: 'bulk-shodhan',
+      items: [
+        {
+          verseId: 'RAM_BAD\nLINE',
+          relativePath: 'ramayana/balakanda/sarga_1.json',
+          textField: 'text',
+          originalText: brokenV1,
+          proposedText: validV1,
+        },
+        {
+          verseId: 'RAM_k01_S001_V001',
+          relativePath: 'ramayana/balakanda/sarga_1.json',
+          textField: 'text',
+          originalText: brokenV1,
+          proposedText: validV1,
+        },
+      ],
+    })}\n<!-- SHODHAN_PAYLOAD_END -->`;
+
+    const bulkReport = applyCorrectionsFromIssueBody(bulkBody, root);
+    expect(bulkReport.overallStatus).toBe('PARTIAL_APPLIED');
+    expect(bulkReport.appliedCount).toBe(1);
+    expect(bulkReport.failedCount).toBe(1);
+    expect(bulkReport.results[0]?.errorCode).toBe('VALIDATION_ERROR');
+    expect(bulkReport.results[1]?.status).toBe('APPLIED');
+  });
+
+  it('extracts authoritative last block over decoy SHODHAN_PAYLOAD markers in prose and unwraps plain ``` fences', () => {
+    const root = createTempRepo();
+    const sargaDir = path.join(root, 'content', 'ramayana', 'balakanda');
+    fs.mkdirSync(sargaDir, { recursive: true });
+    const sargaFile = path.join(sargaDir, 'sarga_1.json');
+
+    const brokenV1 = 'अपूर्ण श्लोकः ॥ 1.1.1 ॥';
+    const validV1 =
+      'तपःस्वाध्यायनिरतं तपस्वी वाग्विदां वरम् ।\nनारदं परिपप्रच्छ वाल्मीकिर्मुनिपुङ्गवम् ॥ 1.1.1 ॥';
+
+    fs.writeFileSync(
+      sargaFile,
+      JSON.stringify(
+        {
+          kanda: 'balakanda',
+          sarga: 1,
+          verses: [
+            { id: 'RAM_k01_S001_V001', type: 'shloka', number: '1.1.1', text: brokenV1 },
+          ],
+        },
+        null,
+        2
+      ) + '\n',
+      'utf8'
+    );
+
+    const multiBlockBody = [
+      '### Scholar note with decoy block',
+      'Example marker in prose: <!-- SHODHAN_PAYLOAD_START -->',
+      '{"verseId":"DECOY_V999","relativePath":"ramayana/balakanda/sarga_1.json","textField":"text","proposedText":"अपूर्णम्"}',
+      '<!-- SHODHAN_PAYLOAD_END -->',
+      '',
+      'Unclosed marker in prose: <!-- SHODHAN_PAYLOAD_START --> trailing text',
+      '',
+      '<!-- SHODHAN_PAYLOAD_START -->',
+      '```',
+      JSON.stringify({
+        schemaVersion: 2,
+        kind: 'bulk-shodhan',
+        items: [
+          {
+            verseId: 'RAM_k01_S001_V001',
+            relativePath: 'ramayana/balakanda/sarga_1.json',
+            schemaKind: 'ramayana_sarga',
+            textField: 'text',
+            originalText: brokenV1,
+            proposedText: validV1,
+          },
+        ],
+      }),
+      '```',
+      '<!-- SHODHAN_PAYLOAD_END -->',
+    ].join('\n');
+
+    expect(extractVerseIdsFromIssue(multiBlockBody, '')).toEqual(['RAM_k01_S001_V001']);
+
+    const parsed = parseShodhanPayloadBlock(multiBlockBody, { validateRelativePath: true });
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok && parsed.kind === 'bulk') {
+      expect(parsed.payload.items).toHaveLength(1);
+      expect(parsed.payload.items[0]?.verseId).toBe('RAM_k01_S001_V001');
+    }
+
+    const report = applyCorrectionsFromIssueBody(multiBlockBody, root);
+    expect(report.overallStatus).toBe('APPLIED');
+    expect(report.appliedCount).toBe(1);
+    expect(report.results[0]?.verseId).toBe('RAM_k01_S001_V001');
+  });
 });

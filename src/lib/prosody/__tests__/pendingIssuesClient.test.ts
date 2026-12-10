@@ -344,4 +344,79 @@ describe('pendingIssuesClient', () => {
     expect(ids.has('SH_S42')).toBe(true);
     expect(ids.size).toBe(2);
   });
+
+  it('returns page-1 collected issues when sessionStorage has an expired empty cache and page 2 fails with HTTP 403 or network error', async () => {
+    const page1 = Array.from({ length: 100 }, (_, i) => ({
+      number: 3000 + i,
+      html_url: `https://github.com/AkashTiwari99/gurukulam-next/issues/${3000 + i}`,
+      title: i === 0 ? '[पाठ-शोधन] RAM_k01_S002_V001' : 'noise',
+      body:
+        i === 0
+          ? '<!-- SHODHAN_PAYLOAD_START -->\n```json\n{"verseId":"RAM_k01_S002_V001"}\n```\n<!-- SHODHAN_PAYLOAD_END -->'
+          : 'no payload',
+      created_at: '2026-12-08T00:00:00Z',
+      labels: [{ name: 'shodhan' }],
+    }));
+
+    // Case 1: Page 2 fails with HTTP 403
+    window.sessionStorage.setItem(
+      PENDING_ISSUES_CACHE_KEY,
+      JSON.stringify({ cachedAt: Date.now() - PENDING_ISSUES_TTL_MS - 5000, items: [] })
+    );
+    const fetch403 = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(JSON.stringify(page1), { status: 200 }))
+      .mockResolvedValueOnce(new Response('rate limited', { status: 403 }));
+
+    const mapOn403 = await fetchPendingShodhanIssues({ fetchImpl: fetch403 });
+    expect(fetch403).toHaveBeenCalledTimes(2);
+    expect(mapOn403.get('RAM_k01_S002_V001')?.issueNumber).toBe(3000);
+
+    // Case 2: Page 2 fails with network error
+    window.sessionStorage.setItem(
+      PENDING_ISSUES_CACHE_KEY,
+      JSON.stringify({ cachedAt: Date.now() - PENDING_ISSUES_TTL_MS - 5000, items: [] })
+    );
+    const fetchNetworkErr = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(JSON.stringify(page1), { status: 200 }))
+      .mockRejectedValueOnce(new Error('Network timeout on page 2'));
+
+    const mapOnErr = await fetchPendingShodhanIssues({ fetchImpl: fetchNetworkErr });
+    expect(fetchNetworkErr).toHaveBeenCalledTimes(2);
+    expect(mapOnErr.get('RAM_k01_S002_V001')?.issueNumber).toBe(3000);
+  });
+
+  it('extractVerseIdsFromIssue skips verseIds containing LF, CR, or NUL control characters', () => {
+    const bulkBody = [
+      '<!-- SHODHAN_PAYLOAD_START -->',
+      JSON.stringify({
+        schemaVersion: 2,
+        kind: 'bulk-shodhan',
+        items: [
+          { verseId: 'RAM_k01\nINJECT' },
+          { verseId: 'RAM_k01\rINJECT' },
+          { verseId: 'RAM_k01\0INJECT' },
+          { verseId: 'RAM_k01_S001_V011' },
+        ],
+      }),
+      '<!-- SHODHAN_PAYLOAD_END -->',
+    ].join('\n');
+
+    expect(extractVerseIdsFromIssue(bulkBody, '[पाठ-शोधन] FALLBACK_ID')).toEqual([
+      'RAM_k01_S001_V011',
+    ]);
+
+    for (const badId of ['RAM_k01\nBAD', 'RAM_k01\rBAD', 'RAM_k01\0BAD']) {
+      const singleBody = [
+        '<!-- SHODHAN_PAYLOAD_START -->',
+        JSON.stringify({ verseId: badId }),
+        '<!-- SHODHAN_PAYLOAD_END -->',
+      ].join('\n');
+      expect(extractVerseIdsFromIssue(singleBody, '')).toEqual([]);
+      expect(extractVerseIdsFromIssue(singleBody, '[पाठ-शोधन] SAFE_TITLE_ID')).toEqual([
+        'SAFE_TITLE_ID',
+      ]);
+    }
+  });
 });
