@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { loadExtendedPaniniKnowledge } from '@/lib/panini/paniniKnowledgeLink';
 import {
   CheckCircle2,
   ChevronDown,
@@ -424,6 +425,7 @@ export function ScholarCorrectionBoard() {
   const diagnosticRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
+    void loadExtendedPaniniKnowledge();
     let cancelled = false;
     const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
     const auditUrl = `${basePath}/prosody-audits.json`;

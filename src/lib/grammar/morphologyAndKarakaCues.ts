@@ -1,9 +1,9 @@
 import type { VyakaranaDefect, WordToken } from './vyakaranaTypes';
-
-const UPASARGA_PREFIXES = [
-  'प्र', 'परा', 'अप', 'सम्', 'अनु', 'अव', 'निस्', 'निर्', 'दुस्', 'दुर्',
-  'वि', 'आ', 'नि', 'अधि', 'अपि', 'अति', 'सु', 'उत्', 'अभि', 'प्रति', 'परि', 'उप',
-] as const;
+import {
+  analyzeKtvaLyapCandidate,
+  getVibhaktiSupport,
+  isVerifiedLyapForm,
+} from '@/lib/panini/paniniKnowledgeLink';
 
 const EXCLUDED_KTVA_WORDS: ReadonlySet<string> = new Set([
   'विदित्वा',
@@ -40,15 +40,11 @@ export function checkMorphologyAndKarakaCues(tokens: readonly WordToken[]): Vyak
       tok.surface.endsWith('त्वा') &&
       tok.surface.length > 4 &&
       !EXCLUDED_KTVA_WORDS.has(tok.surface) &&
-      !tok.surface.startsWith('अ')
+      !tok.surface.startsWith('अ') &&
+      !isVerifiedLyapForm(tok.surface)
     ) {
-      const hasUpasarga = UPASARGA_PREFIXES.some((up) => {
-        if (!tok.surface.startsWith(up)) return false;
-        const rest = tok.surface.slice(up.length);
-        // उपसर्ग के ठीक बाद मात्रा ([\u093E-\u094C]) या हलन्त होने पर उपसर्ग-ध्वनि बदल जाती है (e.g. प्रीत्वा != प्र)
-        return rest.length > 2 && !/^[\u093E-\u094D]/.test(rest);
-      });
-      if (hasUpasarga) {
+      const ktvaResult = analyzeKtvaLyapCandidate(tok.surface);
+      if (ktvaResult === 'PREFIXED_KTVA_DEFECT') {
         defects.push({
           domain: 'VYAKARANA',
           ruleId: 'MORPH_KTVA_LYAP',
@@ -64,27 +60,29 @@ export function checkMorphologyAndKarakaCues(tokens: readonly WordToken[]): Vyak
       }
     }
 
-    // 2. सहयुक्तेऽप्रधाने (2.3.19): सह/साकम्/सार्धम् के ठीक पूर्व पद में तृतीया (एन/एण/आ/भिः/आभ्याम्) संकेत
+    // 2. सहयुक्तेऽप्रधाने (2.3.19): सह/साकम्/सार्धम् के ठीक पूर्व पद में तृतीया संकेत
     if (SAHA_YOGA_AVYAYAS.has(tok.surface) && i > 0) {
       const prev = tokens[i - 1];
-      if (
-        prev !== undefined &&
-        prev.padaIndex === tok.padaIndex &&
-        !prev.isInternalPadaEnd &&
-        /(स्य|स्यः|ाय|ात्|े)$/.test(prev.surface)
-      ) {
-        defects.push({
-          domain: 'VYAKARANA',
-          ruleId: 'KARAKA_SAHA_TRITIYA',
-          sutraRef: 'अष्टाध्यायी 2.3.19',
-          sutraText: 'सहयुक्तेऽप्रधाने',
-          category: 'MORPHOLOGY_KARAKA',
-          severity: 'WARNING',
-          matchedText: `${prev.surface} ${tok.surface}`,
-          explanationDevanagari: `'${tok.surface}' के योग में पूर्वपद '${prev.surface}' में तृतीया विभक्ति अपेक्षित है; अन्वय जाँचें।`,
-          span: { start: prev.start, end: tok.end, padaIndex: tok.padaIndex },
-          isArshaCandidate: false,
-        });
+      if (prev !== undefined && prev.padaIndex === tok.padaIndex && !prev.isInternalPadaEnd) {
+        const support = getVibhaktiSupport(prev.surface);
+        const isWrongCase =
+          support !== null
+            ? !support.isTritiya && support.isExclusiveWrongCase
+            : /(स्य|स्यः|ाय|ात्|े)$/.test(prev.surface);
+        if (isWrongCase) {
+          defects.push({
+            domain: 'VYAKARANA',
+            ruleId: 'KARAKA_SAHA_TRITIYA',
+            sutraRef: 'अष्टाध्यायी 2.3.19',
+            sutraText: 'सहयुक्तेऽप्रधाने',
+            category: 'MORPHOLOGY_KARAKA',
+            severity: 'WARNING',
+            matchedText: `${prev.surface} ${tok.surface}`,
+            explanationDevanagari: `'${tok.surface}' के योग में पूर्वपद '${prev.surface}' में तृतीया विभक्ति अपेक्षित है; अन्वय जाँचें।`,
+            span: { start: prev.start, end: tok.end, padaIndex: tok.padaIndex },
+            isArshaCandidate: false,
+          });
+        }
       }
     }
 
@@ -98,18 +96,21 @@ export function checkMorphologyAndKarakaCues(tokens: readonly WordToken[]): Vyak
         /(म्|ं)$/.test(prev.surface) &&
         !prev.surface.endsWith('भ्याम्')
       ) {
-        defects.push({
-          domain: 'VYAKARANA',
-          ruleId: 'KARAKA_NAMAH_CHATURTHI',
-          sutraRef: 'अष्टाध्यायी 2.3.16',
-          sutraText: 'नमःस्वस्तिस्वाहास्वधालंवषड्योगाच्च',
-          category: 'MORPHOLOGY_KARAKA',
-          severity: 'WARNING',
-          matchedText: `${prev.surface} ${tok.surface}`,
-          explanationDevanagari: `'${tok.surface}' के योग में चतुर्थी विभक्ति अपेक्षित है; '${prev.surface}' के अन्वय की जाँच करें।`,
-          span: { start: prev.start, end: tok.end, padaIndex: tok.padaIndex },
-          isArshaCandidate: false,
-        });
+        const support = getVibhaktiSupport(prev.surface);
+        if (support === null || (!support.isChaturthi && support.isExclusiveWrongCase)) {
+          defects.push({
+            domain: 'VYAKARANA',
+            ruleId: 'KARAKA_NAMAH_CHATURTHI',
+            sutraRef: 'अष्टाध्यायी 2.3.16',
+            sutraText: 'नमःस्वस्तिस्वाहास्वधालंवषड्योगाच्च',
+            category: 'MORPHOLOGY_KARAKA',
+            severity: 'WARNING',
+            matchedText: `${prev.surface} ${tok.surface}`,
+            explanationDevanagari: `'${tok.surface}' के योग में चतुर्थी विभक्ति अपेक्षित है; '${prev.surface}' के अन्वय की जाँच करें।`,
+            span: { start: prev.start, end: tok.end, padaIndex: tok.padaIndex },
+            isArshaCandidate: false,
+          });
+        }
       }
     }
   }

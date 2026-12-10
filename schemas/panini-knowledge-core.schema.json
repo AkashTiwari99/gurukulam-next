@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gurukulam:schema:panini:knowledge-core:1.0.0",
+  "title": "Panini Knowledge Core Artifact Schema",
+  "description": "Compact (<400 KB) deterministic linguistic index compiled from src/ashtadhyayi_data for synchronous runtime usage.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "generated_at",
+    "stats",
+    "pragrhya_duals",
+    "singular_iu_non_pragrhya",
+    "ktva_base_forms",
+    "lyap_forms",
+    "subanta_stems",
+    "sutra_knowledge"
+  ],
+  "unevaluatedProperties": false,
+  "$defs": {
+    "SutraPrayogaItem": {
+      "type": "object",
+      "required": ["word", "text", "loc"],
+      "unevaluatedProperties": false,
+      "properties": {
+        "word": { "type": "string", "minLength": 1 },
+        "text": { "type": "string", "minLength": 1 },
+        "loc": { "type": "string" },
+        "ref": { "type": "string" }
+      }
+    },
+    "SutraKnowledgeEntry": {
+      "type": "object",
+      "required": [
+        "sutra_id",
+        "composite_id",
+        "rule_key",
+        "sutra_nfc",
+        "kaumudi_nfc",
+        "english_arth",
+        "prayogas"
+      ],
+      "unevaluatedProperties": false,
+      "properties": {
+        "sutra_id": { "type": "string", "pattern": "^[1-8]\\.[1-4]\\.[1-9][0-9]{0,2}$" },
+        "composite_id": { "type": "string", "pattern": "^[1-8][1-4][0-9]{3}$" },
+        "rule_key": { "type": "string", "pattern": "^PANINI_[1-8]_[1-4]_[1-9][0-9]{0,2}$" },
+        "sutra_nfc": { "type": "string" },
+        "kaumudi_nfc": { "type": "string" },
+        "english_arth": { "type": "string" },
+        "prayogas": {
+          "type": "array",
+          "maxItems": 5,
+          "items": { "$ref": "#/$defs/SutraPrayogaItem" }
+        }
+      }
+    }
+  },
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0.0" },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "stats": {
+      "type": "object",
+      "required": [
+        "shabda_entries",
+        "dhatu_entries",
+        "pragrhya_dual_count",
+        "singular_iu_non_pragrhya_count",
+        "ktva_base_count",
+        "lyap_count",
+        "subanta_stem_count",
+        "sutra_knowledge_count"
+      ],
+      "unevaluatedProperties": false,
+      "properties": {
+        "shabda_entries": { "type": "integer", "minimum": 1 },
+        "dhatu_entries": { "type": "integer", "minimum": 1 },
+        "pragrhya_dual_count": { "type": "integer", "minimum": 1 },
+        "singular_iu_non_pragrhya_count": { "type": "integer", "minimum": 1 },
+        "ktva_base_count": { "type": "integer", "minimum": 1 },
+        "lyap_count": { "type": "integer", "minimum": 1 },
+        "subanta_stem_count": { "type": "integer", "minimum": 1 },
+        "sutra_knowledge_count": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "pragrhya_duals": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+    "singular_iu_non_pragrhya": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+    "ktva_base_forms": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+    "lyap_forms": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+    "subanta_stems": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+    "sutra_knowledge": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[1-8]\\.[1-4]\\.[1-9][0-9]{0,2}$" },
+      "additionalProperties": { "$ref": "#/$defs/SutraKnowledgeEntry" }
+    }
+  }
+}

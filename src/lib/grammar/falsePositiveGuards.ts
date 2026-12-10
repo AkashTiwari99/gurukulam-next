@@ -1,14 +1,15 @@
 import type { WordToken } from './vyakaranaTypes';
+import { lookupPragrhyaStatus } from '../panini/paniniKnowledgeLink';
 
-/**
- * प्रगृह्य-संज्ञा (1.1.11–1.1.15) + प्लुतप्रगृह्या अचि नित्यम् (6.1.125):
+/** प्रगृह्य-संज्ञा (1.1.11–1.1.15) + प्लुतप्रगृह्या अचि नित्यम् (6.1.125):
  * द्विवचन ई/ऊ/ए, अदस्-रूप (अमी/अमू), एक-अच् निपात (इ, उ), तथा ओकारान्त निपात (अहो, उताहो, भो)
  * के बाद स्वर आने पर सन्धि का न होना शुद्ध है।
  */
 const PRAGRHYA_LEXICON: ReadonlySet<string> = new Set([
-  'अमी', 'अमू', 'अहो', 'उताहो', 'आहो', 'इ', 'उ', 'ए', 'ओ',
-  'इमे', 'अमू', 'ते', 'ये', 'के', 'एते', 'द्वे', 'उभे', 'सर्वे',
+  'अमी', 'अहो', 'उताहो', 'आहो', 'इ', 'उ', 'ए', 'ओ',
+  'इमे', 'ते', 'ये', 'के', 'एते', 'द्वे', 'उभे', 'सर्वे',
   'तौ', 'यौ', 'कौ', // विवृति-संदर्भ के लिए अलग रक्षक नीचे है
+  // 'अमू' removed: duplicate entry; handled via Shakalya-visarga-lopah guard (8.3.19/8.3.17)
 ]);
 
 const KNOWN_DUAL_E_ENDINGS: readonly string[] = [
@@ -16,13 +17,11 @@ const KNOWN_DUAL_E_ENDINGS: readonly string[] = [
 ];
 
 export function isPragrhyaWord(token: WordToken): boolean {
-  if (PRAGRHYA_LEXICON.has(token.surface)) {
-    return true;
-  }
-  // ई/ऊ द्विवचन सामान्य पैटर्न (हरी, विष्णू, मुनी, साधू, देवी, वधू) एवं आकारान्त स्त्रीलिंग/नपुंसक द्विवचन (लते, फले)
-  if (token.lastPhoneme === 'ई' || token.lastPhoneme === 'ऊ') {
-    return true;
-  }
+  const s = lookupPragrhyaStatus(token.surface);
+  if (s === 'DUAL_PRAGRHYA') return true;
+  if (s === 'SINGULAR_IU_NON_PRAGRHYA') return false;
+  // UNKNOWN -> fall through to existing PRAGRHYA_LEXICON and dual-e suffix checks
+  if (PRAGRHYA_LEXICON.has(token.surface)) return true;
   if (token.lastPhoneme === 'ए') {
     for (const suffix of KNOWN_DUAL_E_ENDINGS) {
       if (token.surface.endsWith(suffix)) return true;
@@ -35,17 +34,16 @@ const UPASARGAS_A_ENDING: ReadonlySet<string> = new Set([
   'प्र', 'परा', 'अप', 'अव', 'उप',
 ]);
 
-/**
- * लोपः शाकल्यस्य (8.3.19) + भोभगोअघोअपूर्वस्य योऽशि (8.3.17):
+/** लोपः शाकल्यस्य (8.3.19) + भोभगोअघोअपूर्वस्य योऽशि (8.3.17):
  * पदान्त अ/आ के बाद स्वर होने पर विवृति (Hiatus) बहुधा विसर्ग-लोप (रामः आगच्छति -> राम आगच्छति)
  * अथवा अयादि-लोप (तस्मै इदम् -> तस्म इदम्, तौ इमौ -> ता इमौ) से सिद्ध होती है।
- * ऐसी विवृति को सवर्णदीर्घ/गुण त्रुटि न मानें (किन्तु अवर्णान्त उपसर्गों पर यह लागू नहीं)।
+ * ऐसी विवृति को सवर्णदीर्घ/गुण त्रुटि न मानें (किन्तु अवर्णान्त उपसर्गों पर यह लागू नहीं)。
  */
 export function isValidShakalyaOrVisargaLopaHiatus(
   prev: WordToken,
   next: WordToken
 ): boolean {
-  if (UPASARGAS_A_ENDING.has(prev.surface)) {
+  if (UPASARGAS_A_ENDING.has(prev.surface.normalize('NFC'))) {
     return false;
   }
 
@@ -66,8 +64,7 @@ export function isValidShakalyaOrVisargaLopaHiatus(
   return false;
 }
 
-/**
- * आर्ष-प्रयोग (Valmiki / Epic Sanskrit) रक्षक:
+/** आर्ष-प्रयोग (Valmiki / Epic Sanskrit) रक्षक:
  * रामायण-महाभारत में पाद-मध्य विवृति (छन्द-अनुरोध से) अथवा 'स उवाच' जैसे प्रयोग आर्ष हैं।
  */
 export function isArshaHiatusCandidate(prev: WordToken, next: WordToken): boolean {

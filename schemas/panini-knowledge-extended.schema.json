@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gurukulam:schema:panini:knowledge-extended:1.0.0",
+  "title": "Panini Knowledge Extended Artifact Schema",
+  "description": "Extended morphological case sets, padanta word forms, and Kashika commentary excerpts.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "generated_at",
+    "tritiya_forms",
+    "chaturthi_forms",
+    "padanta_forms",
+    "kashika_notes",
+    "maheshvara_sutras",
+    "shiksha_rules"
+  ],
+  "unevaluatedProperties": false,
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0.0" },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "tritiya_forms": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+    "chaturthi_forms": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+    "padanta_forms": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+    "kashika_notes": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[1-8]\\.[1-4]\\.[1-9][0-9]{0,2}$" },
+      "additionalProperties": { "type": "string" }
+    },
+    "maheshvara_sutras": {
+      "type": "array",
+      "minItems": 14,
+      "maxItems": 14,
+      "items": {
+        "type": "object",
+        "required": ["id", "sutra", "kashika", "vyakhya"],
+        "unevaluatedProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "sutra": { "type": "string", "minLength": 1 },
+          "kashika": { "type": "string" },
+          "vyakhya": { "type": "string" }
+        }
+      }
+    },
+    "shiksha_rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "text", "artha"],
+        "unevaluatedProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "text": { "type": "string", "minLength": 1 },
+          "artha": { "type": "string" }
+        }
+      }
+    }
+  }
+}

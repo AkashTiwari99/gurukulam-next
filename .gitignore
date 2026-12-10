@@ -32,3 +32,6 @@ yarn-error.log*
 .vscode/
 .pytest_cache/
 AGENTS.md
+
+# 651 MB raw Ashtadhyayi data - never stage to git
+src/ashtadhyayi_data/

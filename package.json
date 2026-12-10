@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "npm run build:search-index",
+    "prebuild": "npm run build:panini-link && npm run build:search-index",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
@@ -12,7 +12,8 @@
     "audit:prosody": "tsx scripts/generateProsodyAuditsJson.ts",
     "audit:grammar": "tsx scripts/auditGrammar.ts",
     "audit:all": "npm run audit:prosody && npm run audit:grammar",
-    "build:search-index": "tsx scripts/buildSearchIndex.ts"
+    "build:search-index": "tsx scripts/buildSearchIndex.ts",
+    "build:panini-link": "tsx scripts/buildPaniniKnowledgeLink.ts"
   },
   "dependencies": {
     "clsx": "^2.1.1",

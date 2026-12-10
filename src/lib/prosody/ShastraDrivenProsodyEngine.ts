@@ -39,6 +39,7 @@ export type ShastraRuleId =
   | 'VEDIC_YAN_VYUHA'
   | 'PINGALA_MATRA_ARYA_GITI'
   | 'PANINI_YATI_SANDHI_SAMASA';
+import { isKnownPadantaOrStem } from '../panini/paniniKnowledgeLink';
 
 export interface ShastraRuleDefinition {
   id: ShastraRuleId;
@@ -1912,6 +1913,10 @@ export function classifyYatiSplit(
   const rightText = line.slice(nextSyl.charStart, wordSpan.end);
   const cleanLeft = stripModifierChars(leftText);
   const prevClean = stripModifierChars(prevSyl.text);
+
+  // Paninian padanta/stem check: if leftText is a known padanta or stem,
+  // treat the yati split as valid and suppress false YATI_WARNING
+  const isKnownPadantaOrStemLeft = isKnownPadantaOrStem(cleanLeft);
   const nextClean = stripModifierChars(nextSyl.text);
 
   // 1. Bound suffix immediately on right -> clear internal break (Yati Bhanga)
@@ -1984,6 +1989,14 @@ export function classifyYatiSplit(
       boundaryKind: 'SANDHI_BOUNDARY',
       isValid: true,
       detail: `अच्-सन्धि-यतिः (${leftText} | ${rightText})।`,
+    };
+  }
+
+  if (isKnownPadantaOrStemLeft && rightText.length >= 2) {
+    return {
+      boundaryKind: 'SAMASA_BOUNDARY',
+      isValid: true,
+      detail: `पदान्त/प्रातिपदिक-समास-यतिः (${leftText} | ${rightText})।`,
     };
   }
 
