@@ -95,6 +95,7 @@ export type TranslationKey =
   | 'nav.shlokMala'
   | 'nav.shodhan'
   | 'nav.tagline'
+  | 'nav.tools'
   | 'nav.visionMission'
   | 'nav.visionMissionDesc'
   | 'ramayana.exploreKanda'
@@ -233,6 +234,7 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
     'nav.shlokMala': 'श्लोक माला',
     'nav.shodhan': 'पाठ-शोधन',
     'nav.tagline': 'सनातन ज्ञान एवं वैदिक वाङ्मय का पुनरुद्धार',
+    'nav.tools': 'साधन (Tools)',
     'nav.visionMission': 'ध्येय एवं दृष्टि',
     'nav.visionMissionDesc': 'शास्त्र संरक्षण एवं समग्र शिक्षा',
     'ramayana.exploreKanda': 'काण्ड स्वाध्याय आरम्भ करें →',
@@ -371,6 +373,7 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
     'nav.shlokMala': 'Shlok Mala',
     'nav.shodhan': 'Pāṭha-Śodhana',
     'nav.tagline': 'Reviving Ancient Vedic Wisdom',
+    'nav.tools': 'Tools',
     'nav.visionMission': 'Vision & Mission',
     'nav.visionMissionDesc': 'Preserving scriptures & holistic education',
     'ramayana.exploreKanda': 'Explore Kanda Sargas →',
@@ -509,6 +512,7 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
     'nav.shlokMala': 'Śloka Mālā',
     'nav.shodhan': 'Pāṭha-Śodhana',
     'nav.tagline': 'Reviving Ancient Vedic Wisdom',
+    'nav.tools': 'Tools',
     'nav.visionMission': 'Vision & Mission',
     'nav.visionMissionDesc': 'Preserving scriptures & holistic education',
     'ramayana.exploreKanda': 'Explore Kanda Sargas →',
@@ -647,6 +651,7 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
     'nav.shlokMala': 'శ్లోక మాల',
     'nav.shodhan': 'పాఠ-శోధన',
     'nav.tagline': 'ప్రాచీన వేద విజ్ఞాన పునరుద్ధరణ',
+    'nav.tools': 'సాధనాలు (Tools)',
     'nav.visionMission': 'లక్ష్యం మరియు దార్శనికత',
     'nav.visionMissionDesc': 'శాస్త్ర రక్షణ మరియు సమగ్ర విద్య',
     'ramayana.exploreKanda': 'కాండ అధ్యయనం ప్రారంభించండి →',
@@ -785,6 +790,7 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
     'nav.shlokMala': 'ಶ್ಲೋಕ ಮಾಲಾ',
     'nav.shodhan': 'ಪಾಠ-ಶೋಧನ',
     'nav.tagline': 'ಪ್ರಾಚೀನ ವೈದಿಕ ಜ್ಞಾನದ ಪುನರುತ್ಥಾನ',
+    'nav.tools': 'ಸಾಧನಗಳು (Tools)',
     'nav.visionMission': 'ಧ್ಯೇಯ ಮತ್ತು ದೃಷ್ಟಿಕೋನ',
     'nav.visionMissionDesc': 'ಶಾಸ್ತ್ರ ರಕ್ಷಣೆ ಮತ್ತು ಸಮಗ್ರ ಶಿಕ್ಷಣ',
     'ramayana.exploreKanda': 'ಕಾಂಡ ಅಧ್ಯಯನ ಪ್ರಾರಂಭಿಸಿ →',
@@ -923,6 +929,7 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
     'nav.shlokMala': 'શ્લોક માળા',
     'nav.shodhan': 'પાઠ-શોધન',
     'nav.tagline': 'પ્રાચીન વૈદિક જ્ઞાનનું પુનરુત્થાન',
+    'nav.tools': 'સાધનો (Tools)',
     'nav.visionMission': 'ધ્યેય અને દ્રષ્ટિકોણ',
     'nav.visionMissionDesc': 'શાસ્ત્ર સંરક્ષણ અને સમગ્ર શિક્ષણ',
     'ramayana.exploreKanda': 'કાંડ અધ્યયન શરૂ કરો →',
@@ -1061,6 +1068,7 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
     'nav.shlokMala': 'শ্লোক মালা',
     'nav.shodhan': 'পাঠ-শোধন',
     'nav.tagline': 'প্রাচীন বৈদিক জ্ঞানের পুনর্জাগরণ',
+    'nav.tools': 'উপকরণ (Tools)',
     'nav.visionMission': 'লক্ষ্য ও দর্শন',
     'nav.visionMissionDesc': 'শাস্ত্র সংরক্ষণ এবং সামগ্রিক শিক্ষা',
     'ramayana.exploreKanda': 'কাণ্ড অধ্যয়ন শুরু করুন →',
@@ -1199,6 +1207,7 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
     'nav.shlokMala': 'ശ്ലോക മാല',
     'nav.shodhan': 'പാഠ-ശോധന',
     'nav.tagline': 'പുരാതന വൈദിക ജ്ഞാനത്തിന്റെ പുനരുജ്ജീവനം',
+    'nav.tools': 'ഉപകരണങ്ങൾ (Tools)',
     'nav.visionMission': 'ലക്ഷ്യവും കാഴ്ചപ്പാടും',
     'nav.visionMissionDesc': 'ശാസ്ത്ര സംരക്ഷണവും സമഗ്ര വിദ്യാഭ്യാസവും',
     'ramayana.exploreKanda': 'കാണ്ഡം പഠനം ആരംഭിക്കുക →',

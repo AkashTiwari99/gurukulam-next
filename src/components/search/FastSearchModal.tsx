@@ -51,6 +51,7 @@ const QUICK_LINKS = [
   { href: '/library', label: 'डिजिटल ग्रन्थागार (Library Hub)', accent: true },
   { href: '/books/ramayana', label: 'रामायण मङ्गल श्लोक (Mangala Shloka)', accent: false },
   { href: '/books/shlok-mala/1', label: 'श्लोक माला (Shlok Mala)', accent: false },
+  { href: '/tools', label: 'संस्कृत साधन (Tools & Analyzer)', accent: false },
   { href: '/keyboard', label: 'Vedic Devanagari Keyboard', accent: false },
 ] as const;
 

@@ -60,6 +60,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/tools" className="text-textSecondary hover:text-accent transition-colors">
+                  {t('nav.tools')}
+                </Link>
+              </li>
+              <li>
                 <Link href="/keyboard" className="text-textSecondary hover:text-accent transition-colors">
                   {t('footer.virtualKeyboard')}
                 </Link>

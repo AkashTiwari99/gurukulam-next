@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { ThemeToggle, SegmentedThemeToggle } from '../theme/ThemeToggle';
 import { FontSizeControl, InlineFontSizeControl } from '../theme/FontSizeControl';
 import { ScriptSwitcher } from '../theme/ScriptSwitcher';
-import { Menu, X, ChevronDown, Sparkles, Settings } from 'lucide-react';
+import { Menu, X, ChevronDown } from 'lucide-react';
 import { useTranslation } from '@/context/ScriptContext';
 import { getScriptFontClass, transliterate } from '@/lib/transliterate';
 
@@ -36,6 +36,7 @@ export function Navbar() {
       { href: '/programs', label: t('nav.programs') },
       { href: '/campus', label: t('nav.campus') },
       { href: '/gallery', label: t('nav.gallery') },
+      { href: '/tools', label: t('nav.tools') },
       { href: '/keyboard', label: t('nav.keyboard') },
       { href: '/shodhan/', label: t('nav.shodhan') },
       { href: '/contact', label: t('nav.contact') },
