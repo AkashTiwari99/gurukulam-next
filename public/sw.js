@@ -4,8 +4,9 @@
  * Uses Network-First for HTML/RSC navigations so new deployments never serve stale chunks.
  */
 
-const CACHE_NAME = 'gurukulam-pwa-v4';
-const AUDIT_BUNDLE_RE = /\/prosody-audits\.json$|\/grammar-audits\.json$|\/search-index\/.*\.json$/;
+const CACHE_NAME = 'gurukulam-pwa-v5';
+const AUDIT_BUNDLE_RE =
+  /\/prosody-audits\.json$|\/grammar-audits\.json$|\/search-index\/.*\.json$|\/panini-data\/manifest\.json$|\/panini-knowledge-extended\.json$/;
 const CORE_ASSETS = [
   './',
   './manifest.webmanifest',

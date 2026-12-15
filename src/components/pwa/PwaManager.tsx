@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Download, Share2, PlusSquare, X, Check, Smartphone, Sparkles } from 'lucide-react';
+import { Download, Share2, PlusSquare, X, Check } from 'lucide-react';
 import { useTranslation } from '@/context/ScriptContext';
 import { getScriptFontClass, transliterate } from '@/lib/transliterate';
 
@@ -133,7 +133,7 @@ export function InstallAppButton({
   const [installSuccess, setInstallSuccess] = React.useState(false);
 
   // If already installed as standalone app, show subtle status or hide
-  if (installed) {
+  if (installed || installSuccess) {
     if (variant === 'navbar') return null;
     return (
       <div className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-accent-soft/40 border border-accent/20 text-accent text-xs font-medium">

@@ -19,6 +19,16 @@ describe('sandhiSplitter & paniniReferenceData', () => {
 
     const ramoyam = splitSandhiWord('रामोऽयम्', (w) => attested.has(w));
     expect(ramoyam.some((c) => c.left === 'रामः' && c.right === 'अयम्' && c.attestedBoth)).toBe(true);
+
+    const pratyekam = splitSandhiWord('प्रत्येकम्');
+    expect(pratyekam[0]).toMatchObject({ left: 'प्रति', right: 'एकम्', attestedBoth: true });
+    expect(pratyekam.some((c) => /^[\u093E-\u094D\u093D]/.test(c.right))).toBe(false);
+
+    const vagishah = splitSandhiWord('वागीशः');
+    expect(vagishah[0]).toMatchObject({ left: 'वाक्', right: 'ईशः', attestedBoth: true });
+
+    const tathaivaDefault = splitSandhiWord('तथैव');
+    expect(tathaivaDefault[0]).toMatchObject({ left: 'तथा', right: 'एव', attestedBoth: true });
   });
 
   it('provides structural metadata (Tripadi/Adhikara) and deterministic daily quiz', () => {

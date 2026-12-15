@@ -18,7 +18,6 @@ import {
 } from 'lucide-react';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import {
-  isExtendedPaniniKnowledgeLoaded,
   loadExtendedPaniniKnowledge,
   normalizeSutraKey,
   type ExtendedPaniniKnowledge,
@@ -245,15 +244,9 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
     void loadStudioManifest().then((m) => {
       if (active && m) setManifest(m);
     });
-    if (!isExtendedPaniniKnowledgeLoaded()) {
-      void loadExtendedPaniniKnowledge().then((loaded) => {
-        if (active && loaded) setExtData(loaded);
-      });
-    } else {
-      void loadExtendedPaniniKnowledge().then((loaded) => {
-        if (active && loaded) setExtData(loaded);
-      });
-    }
+    void loadExtendedPaniniKnowledge().then((loaded) => {
+      if (active && loaded) setExtData(loaded);
+    });
     return () => {
       active = false;
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
@@ -1090,7 +1083,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
           </div>
 
           <div className="lg:col-span-2 space-y-4">
-            {sutraDetail && (
+            {sutraDetail ? (
               <div className="rounded-2xl border border-border-subtle bg-surface p-5 space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border-subtle pb-4">
                   <div className="space-y-1.5">
@@ -1251,6 +1244,10 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                     )}
                   </div>
                 )}
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-border-subtle bg-surface p-5 text-xs text-textMuted">
+                No sūtra detail found for &ldquo;{selectedSutraId}&rdquo;. Try an Adhyāya.Pāda.Sūtra ID like 6.1.77 or 1.1.1.
               </div>
             )}
           </div>

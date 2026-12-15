@@ -89,6 +89,7 @@ const inflightRequests = new Map<string, Promise<unknown>>();
 let manifestPromise: Promise<PaniniDataManifest | null> | null = null;
 let cachedManifest: PaniniDataManifest | null = null;
 let cachedGrammarAudits: GrammarAuditsPayload | null = null;
+let dbPromise: Promise<IDBDatabase | null> | null = null;
 
 function readPublicEnv(key: string): string {
   const maybeProcess = (
@@ -111,7 +112,8 @@ function openPaniniDb(): Promise<IDBDatabase | null> {
   if (typeof window === 'undefined' || typeof indexedDB === 'undefined') {
     return Promise.resolve(null);
   }
-  return new Promise((resolve) => {
+  if (dbPromise !== null) return dbPromise;
+  dbPromise = new Promise((resolve) => {
     try {
       const req = indexedDB.open(IDB_NAME, IDB_VERSION);
       req.onupgradeneeded = () => {
@@ -124,13 +126,28 @@ function openPaniniDb(): Promise<IDBDatabase | null> {
           // Ignore upgrade errors in restricted browsers
         }
       };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => resolve(null);
+      req.onsuccess = () => {
+        const db = req.result;
+        db.onclose = () => {
+          dbPromise = null;
+        };
+        db.onversionchange = () => {
+          db.close();
+          dbPromise = null;
+        };
+        resolve(db);
+      };
+      req.onerror = () => {
+        dbPromise = null;
+        resolve(null);
+      };
       req.onblocked = () => resolve(null);
     } catch {
+      dbPromise = null;
       resolve(null);
     }
   });
+  return dbPromise;
 }
 
 async function readShardFromIdb(key: string, expectedSha256: string): Promise<unknown | null> {
@@ -326,15 +343,23 @@ export async function lookupShabda(rawQuery: string): Promise<ShabdaLookupResult
     return { queryDevanagari: '', stemMatches: [], reverseMatches: [] };
   }
 
-  const [stemHits, reverseBucket] = await Promise.all([
+  const altM = queryDevanagari.replace(/ं$/, 'म्');
+  const revBucketIdx = getDevanagariBucket(queryDevanagari);
+  const altBucketIdx = getDevanagariBucket(altM);
+
+  const [stemHits, reverseBucket, altReverseBucket] = await Promise.all([
     searchShabdaIndex(queryDevanagari, 8),
-    fetchVerifiedShard<StudioShabdaBucket>(`shabda-b${getDevanagariBucket(queryDevanagari)}.json`),
+    fetchVerifiedShard<StudioShabdaBucket>(`shabda-b${revBucketIdx}.json`),
+    altM !== queryDevanagari && altBucketIdx !== revBucketIdx
+      ? fetchVerifiedShard<StudioShabdaBucket>(`shabda-b${altBucketIdx}.json`)
+      : Promise.resolve(null),
   ]);
 
   // Fetch buckets for top stem hits
   const neededBuckets = [...new Set(stemHits.map((h) => h.b))];
   const loadedBuckets = new Map<number, StudioShabdaBucket>();
-  if (reverseBucket) loadedBuckets.set(getDevanagariBucket(queryDevanagari), reverseBucket);
+  if (reverseBucket) loadedBuckets.set(revBucketIdx, reverseBucket);
+  if (altReverseBucket) loadedBuckets.set(altBucketIdx, altReverseBucket);
 
   await Promise.all(
     neededBuckets.map(async (b) => {
@@ -352,7 +377,10 @@ export async function lookupShabda(rawQuery: string): Promise<ShabdaLookupResult
   }
 
   const reverseMatches: ReverseShabdaMatch[] = [];
-  const revCoords = reverseBucket?.reverse[queryDevanagari] ?? [];
+  const revCoords =
+    reverseBucket?.reverse[queryDevanagari] ??
+    (altM !== queryDevanagari ? loadedBuckets.get(altBucketIdx)?.reverse[altM] : undefined) ??
+    [];
   const extraRevBuckets = [...new Set(revCoords.map((c) => c[0]))].filter(
     (b) => !loadedBuckets.has(b),
   );
@@ -472,10 +500,11 @@ export async function loadCorpusExamplesForSutra(
   const byVerse = cachedGrammarAudits.auditsByVerseId;
   if (!byVerse) return [];
   const normId = normalizeSutraKey(sutraId);
+  const sutraBoundaryRe = new RegExp(`(^|[^0-9.])${normId.replace(/\./g, '\\.')}([^0-9]|$)`);
   const examples: CorpusSutraExample[] = [];
 
   for (const audit of Object.values(byVerse)) {
-    const match = audit.defects?.find((d) => d.sutraRef.includes(normId));
+    const match = audit.defects?.find((d) => sutraBoundaryRe.test(d.sutraRef));
     if (!match) continue;
     const parts = audit.verseId.split('.');
     const kandaSlug = KANDA_SLUG_MAP[parts[0] ?? ''] ?? 'balakanda';
