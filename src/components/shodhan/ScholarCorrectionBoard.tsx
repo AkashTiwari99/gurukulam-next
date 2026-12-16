@@ -425,7 +425,7 @@ export function ScholarCorrectionBoard() {
   const diagnosticRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
-    void loadExtendedPaniniKnowledge();
+    void loadExtendedPaniniKnowledge(undefined, { includePadanta: true });
     let cancelled = false;
     const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
     const auditUrl = `${basePath}/prosody-audits.json`;

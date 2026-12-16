@@ -52,7 +52,31 @@ export interface MaheshvaraSutraRecord {
 export interface ShikshaRuleRecord {
   readonly id: string;
   readonly text: string;
+  readonly pc?: string;
+  readonly anvaya?: string;
   readonly artha: string;
+  readonly tatparya?: string;
+}
+
+export interface VriddhaPathaRuleRecord {
+  readonly a: number;
+  readonly n: number;
+  readonly text: string;
+}
+
+export interface StudioReferenceArtifact {
+  readonly schema_version: string;
+  readonly generated_at: string;
+  readonly kashika_notes: Readonly<Record<string, string>>;
+  readonly maheshvara_sutras: ReadonlyArray<MaheshvaraSutraRecord>;
+  readonly shiksha_rules: ReadonlyArray<ShikshaRuleRecord>;
+  readonly vriddha_patha?: ReadonlyArray<VriddhaPathaRuleRecord>;
+}
+
+export interface PadantaBucketArtifact {
+  readonly tritiya: ReadonlyArray<string>;
+  readonly chaturthi: ReadonlyArray<string>;
+  readonly padanta: ReadonlyArray<string>;
 }
 
 export interface PaniniKnowledgeExtendedArtifact {
@@ -64,6 +88,7 @@ export interface PaniniKnowledgeExtendedArtifact {
   readonly kashika_notes: Readonly<Record<string, string>>;
   readonly maheshvara_sutras: ReadonlyArray<MaheshvaraSutraRecord>;
   readonly shiksha_rules: ReadonlyArray<ShikshaRuleRecord>;
+  readonly vriddha_patha?: ReadonlyArray<VriddhaPathaRuleRecord>;
 }
 
 export type PragrhyaStatus =

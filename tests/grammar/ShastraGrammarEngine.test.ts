@@ -14,15 +14,20 @@ import {
 } from '@/lib/grammar/devanagariPhonology';
 import { ShastraGrammarEngine } from '@/lib/grammar/ShastraGrammarEngine';
 import { applyDefectSuggestion } from '@/lib/grammar/sandhiAutoSuggester';
-import { hydrateExtendedArtifact } from '@/lib/panini/paniniKnowledgeLink';
+import { hydrateExtendedFromShards } from '@/lib/panini/paniniKnowledgeLink';
+import type { PaniniDataManifest } from '@/lib/panini/paniniStudioTypes';
 import { resolvePratyahara } from '@/lib/panini/pratyaharaEngine';
 
 const engine = new ShastraGrammarEngine();
 
 beforeAll(() => {
-  const extPath = path.resolve(process.cwd(), 'public/panini-knowledge-extended.json');
-  const extRaw: unknown = JSON.parse(fs.readFileSync(extPath, 'utf-8'));
-  hydrateExtendedArtifact(extRaw);
+  const studioDir = path.resolve(process.cwd(), 'public/panini-data');
+  const manifest = JSON.parse(fs.readFileSync(path.join(studioDir, 'manifest.json'), 'utf-8')) as PaniniDataManifest;
+  const refRaw: unknown = JSON.parse(fs.readFileSync(path.join(studioDir, 'studio-reference.json'), 'utf-8'));
+  const padantaBuckets = Object.keys(manifest.shards)
+    .filter((k) => /^padanta-b\d+\.json$/.test(k))
+    .map((rel) => JSON.parse(fs.readFileSync(path.join(studioDir, rel), 'utf-8')) as unknown);
+  hydrateExtendedFromShards(refRaw, padantaBuckets);
 });
 
 describe('ShastraGrammarEngine — पाणिनीय नियम एवं False-Positive रक्षक', () => {

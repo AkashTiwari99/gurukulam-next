@@ -2,7 +2,8 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { ShastraGrammarEngine } from '../src/lib/grammar/ShastraGrammarEngine';
 import type { VerseGrammarAudit } from '../src/lib/grammar/vyakaranaTypes';
-import { hydrateExtendedArtifact } from '../src/lib/panini/paniniKnowledgeLink';
+import { hydrateExtendedFromShards } from '../src/lib/panini/paniniKnowledgeLink';
+import type { PaniniDataManifest } from '../src/lib/panini/paniniStudioTypes';
 import { ALLOWED_CONTENT_RELATIVE_PATH_RE, type DatasetSchemaKind } from '../src/lib/prosody/shodhanTypes';
 
 interface RawVerseRecord {
@@ -170,9 +171,20 @@ async function main(): Promise<void> {
   const contentDir = path.resolve(repoRoot, customDir ?? 'content');
   const outputPath = path.resolve(repoRoot, 'public/grammar-audits.json');
 
-  const extendedPath = path.resolve(repoRoot, 'public/panini-knowledge-extended.json');
-  const extendedRaw = await fs.readFile(extendedPath, 'utf-8');
-  hydrateExtendedArtifact(JSON.parse(extendedRaw) as unknown);
+  const studioDir = path.resolve(repoRoot, 'public/panini-data');
+  const manifestRaw = await fs.readFile(path.join(studioDir, 'manifest.json'), 'utf-8');
+  const manifest = JSON.parse(manifestRaw) as PaniniDataManifest;
+  const refRaw = await fs.readFile(path.join(studioDir, 'studio-reference.json'), 'utf-8');
+  const padantaPaths = Object.keys(manifest.shards)
+    .filter((k) => /^padanta-b\d+\.json$/.test(k))
+    .sort();
+  const padantaBuckets = await Promise.all(
+    padantaPaths.map(async (rel) => {
+      const raw = await fs.readFile(path.join(studioDir, rel), 'utf-8');
+      return JSON.parse(raw) as unknown;
+    }),
+  );
+  hydrateExtendedFromShards(JSON.parse(refRaw) as unknown, padantaBuckets);
 
   const engine = new ShastraGrammarEngine();
   const candidateFiles = customDir

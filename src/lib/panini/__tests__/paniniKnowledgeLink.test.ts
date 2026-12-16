@@ -5,11 +5,12 @@ import {
   analyzeKtvaLyapCandidate,
   getSutraKnowledge,
   getVibhaktiSupport,
-  hydrateExtendedArtifact,
+  hydrateExtendedFromShards,
   isKnownPadantaOrStem,
   isKnownSubantaStem,
   lookupPragrhyaStatus,
 } from '@/lib/panini/paniniKnowledgeLink'
+import type { PaniniDataManifest } from '@/lib/panini/paniniStudioTypes'
 
 describe('Panini Knowledge Link Tests', () => {
   // 7.1.37 (kartruvya, akartruvya, *prakartruvya, sattva)
@@ -35,16 +36,24 @@ describe('Panini Knowledge Link Tests', () => {
     expect(lookupPragrhyaStatus('नदी')).toBe('SINGULAR_IU_NON_PRAGRHYA')
   })
 
-  // 2.3.19/2.3.16 vibhakti equivalence (ramabhyam) with Node extended artifact hydration
-  it('should handle 2.3.19/2.3.16 vibhakti when extended artifact is hydrated', () => {
-    const extPath = path.resolve(process.cwd(), 'public/panini-knowledge-extended.json')
-    const extRaw: unknown = JSON.parse(fs.readFileSync(extPath, 'utf-8'))
-    hydrateExtendedArtifact(extRaw)
+  // 2.3.19/2.3.16 vibhakti equivalence (ramabhyam) with Node sharded artifact hydration
+  it('should handle 2.3.19/2.3.16 vibhakti when extended shards are hydrated', () => {
+    const studioDir = path.resolve(process.cwd(), 'public/panini-data')
+    const manifest = JSON.parse(fs.readFileSync(path.join(studioDir, 'manifest.json'), 'utf-8')) as PaniniDataManifest
+    const refRaw: unknown = JSON.parse(fs.readFileSync(path.join(studioDir, 'studio-reference.json'), 'utf-8'))
+    const padantaBuckets = Object.keys(manifest.shards)
+      .filter((k) => /^padanta-b\d+\.json$/.test(k))
+      .map((rel) => JSON.parse(fs.readFileSync(path.join(studioDir, rel), 'utf-8')) as unknown)
+    hydrateExtendedFromShards(refRaw, padantaBuckets)
 
     const support = getVibhaktiSupport('रामाभ्याम्')
     expect(support).not.toBeNull()
     expect(support?.isTritiya || support?.isChaturthi).toBe(true)
     expect(getVibhaktiSupport('सीतया')?.isTritiya).toBe(true)
+    // Passive / causative / intensive Vidyut forms must be hydrated in sharded padanta buckets
+    expect(getVibhaktiSupport('भावयति')).not.toBeNull()
+    expect(getVibhaktiSupport('भाव्यते')).not.toBeNull()
+    expect(getVibhaktiSupport('बोभूयते')).not.toBeNull()
   })
 
   it('should handle yati samasa-split', () => {

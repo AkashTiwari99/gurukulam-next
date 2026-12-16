@@ -7,6 +7,12 @@
  * All Devanagari strings are NFC-normalized.
  */
 
+import type {
+  PadantaBucketArtifact,
+  PaniniKnowledgeExtendedArtifact,
+  StudioReferenceArtifact,
+  VriddhaPathaRuleRecord,
+} from './paniniTypes';
 import coreArtifact from './generated/paniniKnowledgeCore';
 
 /* ------------------------------------------------------------------ */
@@ -98,8 +104,12 @@ export interface ExtendedPaniniKnowledge {
   readonly shiksha_rules: ReadonlyArray<{
     readonly id: string;
     readonly text: string;
+    readonly pc?: string;
+    readonly anvaya?: string;
     readonly artha: string;
+    readonly tatparya?: string;
   }>;
+  readonly vriddha_patha?: ReadonlyArray<VriddhaPathaRuleRecord>;
 }
 
 /* ------------------------------------------------------------------ */
@@ -166,9 +176,10 @@ export function getSutraCompositeId(sutraOrRuleId: string): string | null {
 
 let extendedCache: ExtendedPaniniKnowledge | null = null;
 let extendedPromise: Promise<ExtendedPaniniKnowledge | null> | null = null;
-let tritiyaSet: ReadonlySet<string> | null = null;
-let chaturthiSet: ReadonlySet<string> | null = null;
-let padantaSet: ReadonlySet<string> | null = null;
+let padantaPromise: Promise<void> | null = null;
+let tritiyaSet: Set<string> | null = null;
+let chaturthiSet: Set<string> | null = null;
+let padantaSet: Set<string> | null = null;
 
 function validateExtended(value: unknown): ExtendedPaniniKnowledge {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -191,6 +202,28 @@ function validateExtended(value: unknown): ExtendedPaniniKnowledge {
   return obj as unknown as ExtendedPaniniKnowledge;
 }
 
+function validateReference(value: unknown): StudioReferenceArtifact {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new Error('Studio reference artifact is not an object');
+  }
+  const obj = value as Record<string, unknown>;
+  for (const key of ['schema_version', 'generated_at', 'kashika_notes', 'maheshvara_sutras', 'shiksha_rules']) {
+    if (!(key in obj)) throw new Error(`Missing required reference property: ${key}`);
+  }
+  return obj as unknown as StudioReferenceArtifact;
+}
+
+function validatePadantaBucket(value: unknown): PadantaBucketArtifact {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new Error('Padanta bucket artifact is not an object');
+  }
+  const obj = value as Record<string, unknown>;
+  for (const key of ['tritiya', 'chaturthi', 'padanta']) {
+    if (!Array.isArray(obj[key])) throw new Error(`Invalid padanta bucket property: ${key}`);
+  }
+  return obj as unknown as PadantaBucketArtifact;
+}
+
 export function hydrateExtendedArtifact(rawPayload: unknown): ExtendedPaniniKnowledge {
   const validated = validateExtended(rawPayload);
   extendedCache = validated;
@@ -200,38 +233,150 @@ export function hydrateExtendedArtifact(rawPayload: unknown): ExtendedPaniniKnow
   return validated;
 }
 
+export function hydrateExtendedFromShards(
+  rawRef: unknown,
+  rawBuckets: ReadonlyArray<unknown> = [],
+): ExtendedPaniniKnowledge {
+  const ref = validateReference(rawRef);
+  const nextTritiya = new Set<string>();
+  const nextChaturthi = new Set<string>();
+  const nextPadanta = new Set<string>();
+
+  for (const rawBucket of rawBuckets) {
+    const b = validatePadantaBucket(rawBucket);
+    for (const f of b.tritiya) nextTritiya.add(nfc(f));
+    for (const f of b.chaturthi) nextChaturthi.add(nfc(f));
+    for (const f of b.padanta) nextPadanta.add(nfc(f));
+  }
+
+  tritiyaSet = nextTritiya;
+  chaturthiSet = nextChaturthi;
+  padantaSet = nextPadanta;
+
+  const combined: ExtendedPaniniKnowledge = {
+    schema_version: ref.schema_version,
+    generated_at: ref.generated_at,
+    tritiya_forms: rawBuckets.length > 0 ? [...nextTritiya] : [],
+    chaturthi_forms: rawBuckets.length > 0 ? [...nextChaturthi] : [],
+    padanta_forms: rawBuckets.length > 0 ? [...nextPadanta] : [],
+    kashika_notes: ref.kashika_notes,
+    maheshvara_sutras: ref.maheshvara_sutras,
+    shiksha_rules: ref.shiksha_rules,
+    vriddha_patha: ref.vriddha_patha,
+  };
+  extendedCache = combined;
+  return combined;
+}
+
 export function isExtendedPaniniKnowledgeLoaded(): boolean {
   return extendedCache !== null;
 }
 
+export function isPadantaFormsLoaded(): boolean {
+  return padantaSet !== null && padantaSet.size > 0;
+}
+
 export async function loadExtendedPaniniKnowledge(
   basePath?: string,
+  options?: { readonly includePadanta?: boolean },
 ): Promise<ExtendedPaniniKnowledge | null> {
-  if (extendedCache !== null) return extendedCache;
-  if (extendedPromise !== null) return extendedPromise;
-  if (typeof fetch !== 'function') return null;
+  const includePadanta = options?.includePadanta ?? false;
+  if (typeof fetch !== 'function') return extendedCache;
 
   const maybeProcess = (
     globalThis as { readonly process?: { readonly env?: Readonly<Record<string, string | undefined>> } }
   ).process;
-  const rawBase = basePath ?? maybeProcess?.env?.NEXT_PUBLIC_BASE_PATH ?? DEFAULT_EXTENDED_PATH;
-  const cleanBase = rawBase.replace(/\/+$/, '');
-  const url = `${cleanBase}/panini-knowledge-extended.json`;
+  const rawDataBase =
+    basePath ??
+    maybeProcess?.env?.NEXT_PUBLIC_PANINI_DATA_URL ??
+    `${(maybeProcess?.env?.NEXT_PUBLIC_BASE_PATH ?? DEFAULT_EXTENDED_PATH).replace(/\/+$/, '')}/panini-data`;
+  const cleanDataBase = rawDataBase.replace(/\/+$/, '');
 
-  extendedPromise = (async () => {
-    try {
-      const res = await fetch(url);
-      if (!res.ok) return null;
-      const parsed: unknown = await res.json();
-      return hydrateExtendedArtifact(parsed);
-    } catch {
-      return null;
-    } finally {
-      extendedPromise = null;
-    }
-  })();
+  const loadRef = async (): Promise<ExtendedPaniniKnowledge | null> => {
+    if (extendedCache !== null) return extendedCache;
+    if (extendedPromise !== null) return extendedPromise;
 
-  return extendedPromise;
+    extendedPromise = (async () => {
+      try {
+        const res = await fetch(`${cleanDataBase}/studio-reference.json`);
+        if (res.ok) {
+          const parsed: unknown = await res.json();
+          const ref = validateReference(parsed);
+          const refOnly: ExtendedPaniniKnowledge = {
+            schema_version: ref.schema_version,
+            generated_at: ref.generated_at,
+            tritiya_forms: tritiyaSet ? [...tritiyaSet] : [],
+            chaturthi_forms: chaturthiSet ? [...chaturthiSet] : [],
+            padanta_forms: padantaSet ? [...padantaSet] : [],
+            kashika_notes: ref.kashika_notes,
+            maheshvara_sutras: ref.maheshvara_sutras,
+            shiksha_rules: ref.shiksha_rules,
+            vriddha_patha: ref.vriddha_patha,
+          };
+          extendedCache = refOnly;
+          return refOnly;
+        }
+        return null;
+      } catch {
+        return null;
+      } finally {
+        extendedPromise = null;
+      }
+    })();
+
+    return extendedPromise;
+  };
+
+  const loadedRef = await loadRef();
+  if (!loadedRef || !includePadanta || isPadantaFormsLoaded()) {
+    return loadedRef;
+  }
+
+  if (padantaPromise === null) {
+    padantaPromise = (async () => {
+      try {
+        const manifestRes = await fetch(`${cleanDataBase}/manifest.json`);
+        if (!manifestRes.ok) return;
+        const manifest = (await manifestRes.json()) as {
+          readonly shards?: Readonly<Record<string, { readonly path: string }>>;
+        };
+        const padantaPaths = Object.keys(manifest.shards ?? {}).filter((k) =>
+          /^padanta-b\d+\.json$/.test(k),
+        );
+        if (padantaPaths.length === 0) return;
+
+        const buckets = await Promise.all(
+          padantaPaths.map(async (relPath) => {
+            const bRes = await fetch(`${cleanDataBase}/${relPath}`);
+            if (!bRes.ok) return null;
+            return (await bRes.json()) as unknown;
+          }),
+        );
+        const validBuckets = buckets.filter((b): b is unknown => b !== null);
+        if (validBuckets.length > 0) {
+          const nextT = new Set<string>(tritiyaSet ?? []);
+          const nextC = new Set<string>(chaturthiSet ?? []);
+          const nextP = new Set<string>(padantaSet ?? []);
+          for (const rawB of validBuckets) {
+            const b = validatePadantaBucket(rawB);
+            for (const f of b.tritiya) nextT.add(nfc(f));
+            for (const f of b.chaturthi) nextC.add(nfc(f));
+            for (const f of b.padanta) nextP.add(nfc(f));
+          }
+          tritiyaSet = nextT;
+          chaturthiSet = nextC;
+          padantaSet = nextP;
+        }
+      } catch {
+        // Fallback gracefully to core + rules if offline
+      } finally {
+        padantaPromise = null;
+      }
+    })();
+  }
+
+  await padantaPromise;
+  return extendedCache;
 }
 
 /* ------------------------------------------------------------------ */
