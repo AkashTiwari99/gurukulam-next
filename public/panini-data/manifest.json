@@ -1,6 +1,6 @@
 {
   "schemaVersion": "3.0.0",
-  "generatedAt": "2026-12-16T16:32:59.777Z",
+  "generatedAt": "2026-12-16T16:54:26.895Z",
   "counts": {
     "sutras": 3983,
     "shabdas": 9007,
@@ -1029,7 +1029,7 @@
     "studio-reference.json": {
       "path": "studio-reference.json",
       "bytes": 224057,
-      "sha256": "9b7df68d063eb9e0cbfc847836ddb2b5171b61f0b358dcfc0b65ad20edc20f9a"
+      "sha256": "a6d69016f1cb7029f45b30d379c185b81e8fd78bd5e8055e3bc3c712fb05f051"
     },
     "shastra-mahabhashyam.json": {
       "path": "shastra-mahabhashyam.json",
