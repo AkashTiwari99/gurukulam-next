@@ -173,7 +173,8 @@ export function suggestSandhiCorrection(
     case 'AC_AYADI': {
       const ayadi = AYADI_MAP[v1];
       if (!ayadi) return undefined;
-      return composeDevanagari([...prevStem, ayadi[0], ayadi[1], ...next.phonemes]);
+      // लोपः शाकल्यस्य (8.3.19): य्/व् लोप के साथ स-अवकाश विवृति रूप प्राथमिक सुझाव
+      return `${composeDevanagari([...prevStem, ayadi[0]])} ${next.surface}`;
     }
 
     // --- विसर्ग-सन्धि ---

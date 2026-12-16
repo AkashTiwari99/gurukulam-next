@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { ShastraGrammarEngine } from '../src/lib/grammar/ShastraGrammarEngine';
 import type { VerseGrammarAudit } from '../src/lib/grammar/vyakaranaTypes';
+import { hydrateExtendedArtifact } from '../src/lib/panini/paniniKnowledgeLink';
 import { ALLOWED_CONTENT_RELATIVE_PATH_RE, type DatasetSchemaKind } from '../src/lib/prosody/shodhanTypes';
 
 interface RawVerseRecord {
@@ -168,6 +169,10 @@ async function main(): Promise<void> {
   const customDir = process.env.CORPUS_DIR;
   const contentDir = path.resolve(repoRoot, customDir ?? 'content');
   const outputPath = path.resolve(repoRoot, 'public/grammar-audits.json');
+
+  const extendedPath = path.resolve(repoRoot, 'public/panini-knowledge-extended.json');
+  const extendedRaw = await fs.readFile(extendedPath, 'utf-8');
+  hydrateExtendedArtifact(JSON.parse(extendedRaw) as unknown);
 
   const engine = new ShastraGrammarEngine();
   const candidateFiles = customDir

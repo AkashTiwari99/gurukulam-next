@@ -312,6 +312,67 @@ function isKtvaBaseForm(form: string): boolean {
   return KTVA_BASE_FORMS.has(form) || form === 'नमित्वा';
 }
 
+const UPASARGA_MATRA_TO_SVARA: Readonly<Record<string, string>> = {
+  '\u093E': 'आ',
+  '\u093F': 'इ',
+  '\u0940': 'ई',
+  '\u0941': 'उ',
+  '\u0942': 'ऊ',
+  '\u0943': 'ऋ',
+  '\u0947': 'ए',
+  '\u094B': 'ओ',
+};
+
+function pushCandidate(out: string[], candidate: string): void {
+  if (candidate.length > 2 && candidate.endsWith('त्वा')) {
+    out.push(candidate);
+  }
+}
+
+function pushVowelMergedRest(out: string[], after: string): void {
+  const head = after.charAt(0);
+  const svara = UPASARGA_MATRA_TO_SVARA[head];
+  if (svara !== undefined) {
+    pushCandidate(out, `${svara}${after.slice(1)}`);
+  } else if (head !== '\u094D' && head >= '\u0915' && head <= '\u0939') {
+    pushCandidate(out, `अ${after}`);
+  }
+}
+
+function stripOneUpasargaCandidates(word: string): ReadonlyArray<string> {
+  const candidates: string[] = [];
+
+  for (const up of NON_NAN_UPASARGAS) {
+    if (word.startsWith(up) && word.length > up.length + 2) {
+      const rest = word.slice(up.length);
+      pushCandidate(candidates, rest);
+      if (RETROFLEX_TRIGGER_UPASARGAS.has(up) && rest.startsWith('ण')) {
+        pushCandidate(candidates, `न${rest.slice(1)}`);
+      }
+      if ((up === 'वि' || up === 'परि' || up === 'अभि' || up === 'प्रति') && rest.startsWith('ी')) {
+        pushCandidate(candidates, `इ${rest.slice(1)}`);
+      }
+      if (up === 'आ') {
+        pushCandidate(candidates, `अ${rest}`);
+      }
+    }
+
+    // Consonant-final or yaṇ (इ->्य, उ->्व) upasarga fused with vowel-initial stem/upasarga
+    const mergedPrefix = up.endsWith('\u094D')
+      ? up.slice(0, -1)
+      : up.endsWith('\u093F')
+        ? `${up.slice(0, -1)}\u094Dय`
+        : up.endsWith('\u0941')
+          ? `${up.slice(0, -1)}\u094Dव`
+          : null;
+    if (mergedPrefix !== null && word.startsWith(mergedPrefix) && word.length > mergedPrefix.length + 2) {
+      pushVowelMergedRest(candidates, word.slice(mergedPrefix.length));
+    }
+  }
+
+  return candidates;
+}
+
 export function analyzeKtvaLyapCandidate(surface: string): KtvaLyapResult {
   const s = cleanLookupToken(surface);
   if (!s.endsWith('त्वा')) return 'NOMINAL_OR_UNKNOWN';
@@ -322,29 +383,23 @@ export function analyzeKtvaLyapCandidate(surface: string): KtvaLyapResult {
     return 'VALID_UNPREFIXED_KTVA';
   }
 
-  for (const up of NON_NAN_UPASARGAS) {
-    if (!s.startsWith(up) || s.length <= up.length + 2) continue;
-    const rest = s.slice(up.length);
-    if (isKtvaBaseForm(rest)) {
-      return 'PREFIXED_KTVA_DEFECT';
+  // Strip up to 3 stacked upasargas (e.g., सम् + उप + गत्वा, प्रति + उप + कृत्वा)
+  const visited = new Set<string>([s]);
+  let frontier: string[] = [s];
+  for (let depth = 0; depth < 3 && frontier.length > 0; depth += 1) {
+    const nextFrontier: string[] = [];
+    for (const current of frontier) {
+      for (const candidate of stripOneUpasargaCandidates(current)) {
+        if (isKtvaBaseForm(candidate)) {
+          return 'PREFIXED_KTVA_DEFECT';
+        }
+        if (!visited.has(candidate)) {
+          visited.add(candidate);
+          nextFrontier.push(candidate);
+        }
+      }
     }
-    if (
-      RETROFLEX_TRIGGER_UPASARGAS.has(up) &&
-      rest.startsWith('ण') &&
-      isKtvaBaseForm(`न${rest.slice(1)}`)
-    ) {
-      return 'PREFIXED_KTVA_DEFECT';
-    }
-    if (
-      (up === 'वि' || up === 'परि' || up === 'अभि' || up === 'प्रति') &&
-      rest.startsWith('ी') &&
-      isKtvaBaseForm(`इ${rest.slice(1)}`)
-    ) {
-      return 'PREFIXED_KTVA_DEFECT';
-    }
-    if (up === 'आ' && isKtvaBaseForm(`अ${rest}`)) {
-      return 'PREFIXED_KTVA_DEFECT';
-    }
+    frontier = nextFrontier;
   }
 
   if (s.startsWith('अन्') && s.length > 4 && KTVA_BASE_FORMS.has(s.slice(3))) {
@@ -401,6 +456,19 @@ export function getVibhaktiSupport(
 export function isKnownSubantaStem(surface: string): boolean {
   const s = cleanLookupToken(surface);
   return s.length > 0 && SUBANTA_STEMS.has(s);
+}
+
+export function isExactPadantaForm(surface: string): boolean {
+  const s = cleanLookupToken(surface);
+  return s.length > 0 && padantaSet !== null && padantaSet.has(s);
+}
+
+export function isLikelySamasaCompound(stemCandidate: string): boolean {
+  const s = cleanLookupToken(stemCandidate);
+  if (s.length < 4 || SUBANTA_STEMS.has(s)) {
+    return false;
+  }
+  return isSamasaCompoundOfKnownStems(s);
 }
 
 /* ------------------------------------------------------------------ */

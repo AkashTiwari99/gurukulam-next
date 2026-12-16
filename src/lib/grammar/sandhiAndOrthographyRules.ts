@@ -23,6 +23,11 @@ import {
   isPragrhyaWord,
   isValidShakalyaOrVisargaLopaHiatus,
 } from './falsePositiveGuards';
+import {
+  isExactPadantaForm,
+  isKnownSubantaStem,
+  isLikelySamasaCompound,
+} from '../panini/paniniKnowledgeLink';
 import { suggestSandhiCorrection } from './sandhiAutoSuggester';
 import type { VyakaranaDefect, WordToken } from './vyakaranaTypes';
 
@@ -183,17 +188,17 @@ export function checkInterWordSandhi(
         isArshaCandidate: false,
       });
     }
-    // 1.7 अयादि: एचोऽयवायावः (6.1.78)
+    // 1.7 अयादि / लोपः शाकल्यस्य (6.1.78 / 8.3.19)
     else if (ECH_SVARA.has(prev.lastPhoneme)) {
       defects.push({
         domain: 'VYAKARANA',
         ruleId: 'AC_AYADI',
-        sutraRef: 'अष्टाध्यायी 6.1.78',
-        sutraText: 'एचोऽयवायावः',
+        sutraRef: 'अष्टाध्यायी 6.1.78 / 8.3.19',
+        sutraText: 'एचोऽयवायावः / लोपः शाकल्यस्य',
         category: 'SVARA_SANDHI',
         severity: arsha ? 'ARSHA_NOTE' : 'WARNING',
         matchedText: pairText,
-        explanationDevanagari: `एच् (${prev.lastPhoneme}) के बाद स्वर आने पर अयादि आदेश (अथवा लोपः शाकल्यस्य 8.3.19) अपेक्षित है।`,
+        explanationDevanagari: `एच् (${prev.lastPhoneme}) के बाद स्वर आने पर लोपः शाकल्यस्य (8.3.19) द्वारा य्/व्-लोप (विवृति) अथवा अयादि आदेश अपेक्षित है।`,
         span,
         isArshaCandidate: arsha,
       });
@@ -274,7 +279,11 @@ export function checkInterWordSandhi(
         isArshaCandidate: false,
       });
     }
-    // 2.5 विसर्ग सत्व + श्चुत्व/ष्टुत्व: विसर्जनीयस्य सः (8.3.34) — मुद्रित पदच्छेद शैली हेतु WARNING
+    // 2.5 वा शरि (8.3.36): श्/ष्/स् परे रहने पर विसर्ग वैकल्पिक रूप से यथावत् रहता है (दोष नहीं)
+    else if ('शषस'.includes(next.firstPhoneme)) {
+      // वा शरि (8.3.36) preserves visarga optionally before śar ('श', 'ष', 'स')
+    }
+    // 2.6 विसर्ग सत्व + श्चुत्व/ष्टुत्व: विसर्जनीयस्य सः (8.3.34) — मुद्रित पदच्छेद शैली हेतु WARNING
     else if ('चछटठतथ'.includes(next.firstPhoneme)) {
       defects.push({
         domain: 'VYAKARANA',
@@ -493,8 +502,24 @@ export function checkIntraWordNatvaShatva(token: WordToken): VyakaranaDefect[] {
           );
         const inVerifiedSuffix =
           natvaSuffixMatch !== null && nCharPos >= natvaSuffixMatch.index;
+        const stemCandidate =
+          natvaSuffixMatch !== null ? token.surface.slice(0, natvaSuffixMatch.index) : '';
+        const natvaFixedSurface =
+          nCharPos >= 0
+            ? `${token.surface.slice(0, nCharPos)}ण${token.surface.slice(nCharPos + 1)}`
+            : '';
+        const isConfirmedSamanapada =
+          stemCandidate.length > 0 &&
+          !isLikelySamasaCompound(stemCandidate) &&
+          (isKnownSubantaStem(stemCandidate) || isExactPadantaForm(natvaFixedSurface));
 
-        if (!isPadantaN && postAllowedForNatva && inVerifiedSuffix && !isCompoundMemberAtN) {
+        if (
+          !isPadantaN &&
+          postAllowedForNatva &&
+          inVerifiedSuffix &&
+          !isCompoundMemberAtN &&
+          isConfirmedSamanapada
+        ) {
           defects.push({
             domain: 'VYAKARANA',
             ruleId: 'INTRA_NATVA',
@@ -512,6 +537,14 @@ export function checkIntraWordNatvaShatva(token: WordToken): VyakaranaDefect[] {
         }
       }
       if (!NATVA_ALLOWED_INTERVENING.has(ph)) {
+        natvaTriggerActive = false;
+      }
+      continue;
+    }
+
+    // 8.3.24 (नश्चापदान्तस्य झलि): झल् परे अनुस्वार णत्व-व्यवधान नहीं बन सकता
+    if (ph === '\u0902') {
+      if (JHAL.has(p[i + 1] ?? '')) {
         natvaTriggerActive = false;
       }
       continue;

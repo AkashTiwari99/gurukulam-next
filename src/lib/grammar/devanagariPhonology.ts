@@ -80,19 +80,24 @@ export const CHAVARGA: ReadonlySet<string> = new Set(['च', 'छ', 'ज', 'झ'
 export const TAVARGA_RETRO: ReadonlySet<string> = new Set(['ट', 'ठ', 'ड', 'ढ', 'ण']);
 export const NGAM: ReadonlySet<string> = new Set(['ङ', 'ण', 'न']);
 
-// णत्व-व्यवधान अनुमत वर्णाः: अट् (स्वर, ह, य, व, र) + कवर्ग + पवर्ग + आङ् + नुम् (अनुस्वार)
+// णत्व-व्यवधान अनुमत वर्णाः: अट् (स्वर, ह, य, व, र) + कवर्ग + पवर्ग (अनुस्वार 8.3.24 झल् निषेध सहित पृथक् परीक्षित)
 export const NATVA_ALLOWED_INTERVENING: ReadonlySet<string> = new Set([
   ...Array.from(ACH_SVARA),
   'ह', 'य', 'व', 'र',
   'क', 'ख', 'ग', 'घ', 'ङ',
   'प', 'फ', 'ब', 'भ', 'म',
-  ANUSVARA,
 ]);
 
-// इण् (अ/आ अतिरिक्त स्वर + य, व, र, ल, ह) एवं कवर्ग — षत्व (8.3.59) निमित्त
-export const IN_KU_SHATVA: ReadonlySet<string> = new Set([
+// इण् प्रत्याहार (1.1.71 परेण णकारेण लण् पर्यन्तम् — अ/आ अतिरिक्त स्वर + ह, य, व, र, ल)
+export const IN_PRATYAHARA: ReadonlySet<string> = new Set([
   'इ', 'ई', 'उ', 'ऊ', 'ऋ', 'ॠ', 'ऌ', 'ए', 'ऐ', 'ओ', 'औ',
-  'क', 'ख', 'ग', 'घ', 'ङ', 'र',
+  'ह', 'य', 'व', 'र', 'ल',
+]);
+
+// इण् एवं कवर्ग — षत्व (8.3.57 / 8.3.59) निमित्त
+export const IN_KU_SHATVA: ReadonlySet<string> = new Set([
+  ...Array.from(IN_PRATYAHARA),
+  'क', 'ख', 'ग', 'घ', 'ङ',
 ]);
 
 export const AT_PRATYAHARA: ReadonlySet<string> = new Set([
@@ -148,9 +153,41 @@ function countSyllables(phonemes: readonly string[]): number {
   return count;
 }
 
+function findHalfPadaBreak(
+  segTokens: ReadonlyArray<{ readonly syllableCount: number }>,
+  segSyllables: number,
+  targetA: number,
+  targetB?: number
+): number {
+  const half = segSyllables / 2;
+  const primary =
+    targetB !== undefined && Math.abs(half - targetB) < Math.abs(half - targetA)
+      ? targetB
+      : targetA;
+  const secondary = targetB !== undefined ? (primary === targetA ? targetB : targetA) : undefined;
+
+  let cum = 0;
+  let altIdx = -1;
+  for (let k = 0; k < segTokens.length - 1; k++) {
+    cum += segTokens[k]?.syllableCount ?? 0;
+    if (cum === primary) {
+      return k;
+    }
+    if (altIdx === -1 && secondary !== undefined && cum === secondary) {
+      altIdx = k;
+    }
+  }
+  if (altIdx !== -1 && secondary !== undefined && Math.abs(half - secondary) <= 1.5) {
+    return altIdx;
+  }
+  return -1;
+}
+
+const PADA_BOUNDARY_DELIMITER_RE = /^([।॥,;:"'“”‘’()]+)$/;
+
 /**
  * श्लोक को पादों में बाँटकर प्रत्येक पद के लिए O(n) में WordToken[] निर्मित करता है।
- * दण्ड-रहित अर्धाली (15–17 अथवा 21–25 अक्षर) के भीतर पादान्त पद को `isInternalPadaEnd = true` चिह्नित करता है।
+ * दण्ड-रहित अर्धाली (8, 11–12, 14–15, 19 अथवा 21 अक्षर-पाद) के भीतर पादान्त पद को `isInternalPadaEnd = true` चिह्नित करता है।
  */
 export function tokenizeVerse(rawVerse: string): WordToken[] {
   const tokens: WordToken[] = [];
@@ -159,9 +196,9 @@ export function tokenizeVerse(rawVerse: string): WordToken[] {
   let padaIndex = 0;
 
   for (const line of lines) {
-    const segments = line.split(/([।॥])/);
+    const segments = line.split(/([।॥,;:"'“”‘’()]+)/);
     for (const seg of segments) {
-      if (seg === '।' || seg === '॥') {
+      if (PADA_BOUNDARY_DELIMITER_RE.test(seg)) {
         padaIndex++;
         globalOffset += seg.length;
         continue;
@@ -179,14 +216,23 @@ export function tokenizeVerse(rawVerse: string): WordToken[] {
         syllableCount: number;
       }> = [];
 
-      const wordRegex = /[\u0900-\u097F]+/g;
+      const wordRegex = /[\u0900-\u097F\u200C\u200D]+/g;
       let match: RegExpExecArray | null = wordRegex.exec(seg);
       let segSyllables = 0;
 
       while (match !== null) {
-        const surface = match[0];
-        const start = globalOffset + match.index;
-        const end = start + surface.length;
+        const rawMatch = match[0];
+        const leadingTrimMatch = /^[\u200C\u200D]+/.exec(rawMatch);
+        const trailingTrimMatch = /[\u200C\u200D]+$/.exec(rawMatch);
+        const leadingTrim = leadingTrimMatch ? leadingTrimMatch[0].length : 0;
+        const trailingTrim = trailingTrimMatch ? trailingTrimMatch[0].length : 0;
+        const surface = rawMatch.replace(/[\u200C\u200D]/g, '');
+        if (surface.length === 0) {
+          match = wordRegex.exec(seg);
+          continue;
+        }
+        const start = globalOffset + match.index + leadingTrim;
+        const end = Math.max(start, globalOffset + match.index + rawMatch.length - trailingTrim);
         const phonemes = decomposeDevanagari(surface);
         if (phonemes.length > 0) {
           const syllableCount = countSyllables(phonemes);
@@ -206,37 +252,19 @@ export function tokenizeVerse(rawVerse: string): WordToken[] {
         match = wordRegex.exec(seg);
       }
 
-      // Compute cumulative syllables to detect internal half-verse pada end
+      // Compute cumulative syllables to detect internal half-verse pada end across standard & long meters
       let internalEndIdx = -1;
       if (segTokens.length >= 2) {
         if (segSyllables >= 15 && segSyllables <= 17) {
-          let cum = 0;
-          for (let k = 0; k < segTokens.length - 1; k++) {
-            cum += segTokens[k].syllableCount;
-            if (cum === 8) {
-              internalEndIdx = k;
-              break;
-            }
-          }
+          internalEndIdx = findHalfPadaBreak(segTokens, segSyllables, 8);
         } else if (segSyllables >= 21 && segSyllables <= 25) {
-          const half = segSyllables / 2;
-          const primaryTarget = Math.abs(half - 11) <= Math.abs(half - 12) ? 11 : 12;
-          const altTarget = primaryTarget === 11 ? 12 : 11;
-          let cum = 0;
-          let altIdx = -1;
-          for (let k = 0; k < segTokens.length - 1; k++) {
-            cum += segTokens[k].syllableCount;
-            if (cum === primaryTarget) {
-              internalEndIdx = k;
-              break;
-            }
-            if (altIdx === -1 && cum === altTarget) {
-              altIdx = k;
-            }
-          }
-          if (internalEndIdx === -1 && altIdx !== -1 && Math.abs(half - altTarget) <= 1.5) {
-            internalEndIdx = altIdx;
-          }
+          internalEndIdx = findHalfPadaBreak(segTokens, segSyllables, 11, 12);
+        } else if (segSyllables >= 27 && segSyllables <= 31) {
+          internalEndIdx = findHalfPadaBreak(segTokens, segSyllables, 14, 15);
+        } else if (segSyllables >= 37 && segSyllables <= 39) {
+          internalEndIdx = findHalfPadaBreak(segTokens, segSyllables, 19);
+        } else if (segSyllables >= 41 && segSyllables <= 43) {
+          internalEndIdx = findHalfPadaBreak(segTokens, segSyllables, 21);
         }
       }
 

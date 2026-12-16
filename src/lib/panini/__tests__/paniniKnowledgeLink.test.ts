@@ -1,5 +1,15 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { describe, it, expect } from 'vitest'
-import { analyzeKtvaLyapCandidate, isKnownPadantaOrStem, isKnownSubantaStem, getVibhaktiSupport, getSutraKnowledge, lookupPragrhyaStatus } from '@/lib/panini/paniniKnowledgeLink'
+import {
+  analyzeKtvaLyapCandidate,
+  getSutraKnowledge,
+  getVibhaktiSupport,
+  hydrateExtendedArtifact,
+  isKnownPadantaOrStem,
+  isKnownSubantaStem,
+  lookupPragrhyaStatus,
+} from '@/lib/panini/paniniKnowledgeLink'
 
 describe('Panini Knowledge Link Tests', () => {
   // 7.1.37 (kartruvya, akartruvya, *prakartruvya, sattva)
@@ -14,6 +24,9 @@ describe('Panini Knowledge Link Tests', () => {
   expect(analyzeKtvaLyapCandidate('*प्रकृत्वा')).toBe('NOMINAL_OR_UNKNOWN')
   // sattu (सत्त्वा) → NOMINAL_OR_UNKNOWN (excluded)
   expect(analyzeKtvaLyapCandidate('सत्त्वa')).toBe('NOMINAL_OR_UNKNOWN')
+  // Multi-upasarga epic forms (7.1.37): सम् + उप + गत्वा / प्रति + उप + कृत्वा
+  expect(analyzeKtvaLyapCandidate('समुपगत्वा')).toBe('PREFIXED_KTVA_DEFECT')
+  expect(analyzeKtvaLyapCandidate('प्रत्युपकृत्वा')).toBe('PREFIXED_KTVA_DEFECT')
 })
 
   it('should discriminate pragrhya duals from non-pragrhya singulars', () => {
@@ -22,14 +35,16 @@ describe('Panini Knowledge Link Tests', () => {
     expect(lookupPragrhyaStatus('नदी')).toBe('SINGULAR_IU_NON_PRAGRHYA')
   })
 
-  // 2.3.19/2.3.16 vibhakti equivalence (ramabhyam)
-  it('should handle 2.3.19/2.3.16 vibhakti', () => {
+  // 2.3.19/2.3.16 vibhakti equivalence (ramabhyam) with Node extended artifact hydration
+  it('should handle 2.3.19/2.3.16 vibhakti when extended artifact is hydrated', () => {
+    const extPath = path.resolve(process.cwd(), 'public/panini-knowledge-extended.json')
+    const extRaw: unknown = JSON.parse(fs.readFileSync(extPath, 'utf-8'))
+    hydrateExtendedArtifact(extRaw)
+
     const support = getVibhaktiSupport('रामाभ्याम्')
-    // Should return tritiya or chaturthi support
-    expect(support).toBeDefined()
-    if (support) {
-      expect(support.isTritiya || support.isChaturthi).toBe(true)
-    }
+    expect(support).not.toBeNull()
+    expect(support?.isTritiya || support?.isChaturthi).toBe(true)
+    expect(getVibhaktiSupport('सीतया')?.isTritiya).toBe(true)
   })
 
   it('should handle yati samasa-split', () => {
