@@ -374,7 +374,36 @@ function applyRootNatva(word: string, rootPhonemeCount: number): { readonly text
   return { text: changed ? composeDevanagari(out) : word, applied: changed };
 }
 
-function applyGunaToEndOrLaghu(phonemes: ReadonlyArray<string>, allowLaghu: boolean): {
+const SET_VOWEL_ROOTS: ReadonlySet<string> = new Set(['भू', 'पू', 'शी', 'डी', 'लू']);
+const ANIT_CONSONANT_TUMUN: ReadonlySet<string> = new Set(['गम्', 'नम्', 'यम्', 'रम्', 'हन्', 'मन्', 'दृश्', 'वच्', 'भुज्', 'त्यज्', 'पच्', 'दह्', 'वस्', 'प्रच्छ्']);
+const LRUT_SPECIAL_SET: ReadonlySet<string> = new Set(['गम्', 'कृ', 'हन्']);
+
+// 7.3.77 / 7.3.78 Pāṇinian Sārvadhātuka stem substitutions for Bhvādi roots
+const BHVADI_SHAP_STEM_SUBSTITUTION: Readonly<Record<string, readonly string[]>> = {
+  स्था: ['त', 'इ', 'ष', 'ठ', 'अ'],
+  पा: ['प', 'इ', 'ब', 'अ'],
+  दा: ['य', 'अ', 'च', 'छ', 'अ'],
+  गम्: ['ग', 'अ', 'च', 'छ', 'अ'],
+  दृश्: ['प', 'अ', 'श', 'य', 'अ'],
+};
+
+const IRREG_KRDANTA_OVERRIDES: Readonly<Record<string, { readonly kta?: string; readonly ktva?: string; readonly tumunStem?: string }>> = {
+  गम्: { kta: 'गतः', ktva: 'गत्वा', tumunStem: 'गन्' },
+  नम्: { kta: 'नतः', ktva: 'नत्वा', tumunStem: 'नन्' },
+  दा: { kta: 'दत्तः', ktva: 'दत्त्वा' },
+  स्था: { kta: 'स्थितः', ktva: 'स्थित्वा' },
+  पा: { kta: 'पीतः', ktva: 'पीत्वा' },
+  दृश्: { kta: 'दृष्टः', ktva: 'दृष्ट्वा', tumunStem: 'द्रष्' },
+  वच्: { kta: 'उक्तः', ktva: 'उक्त्वा', tumunStem: 'वक्' },
+  भुज्: { kta: 'भुक्तः', ktva: 'भुक्त्वा', tumunStem: 'भोक्' },
+  हन्: { kta: 'हतः', ktva: 'हत्वा', tumunStem: 'हन्' },
+};
+
+function applyGunaToEndOrLaghu(
+  phonemes: ReadonlyArray<string>,
+  allowLaghu: boolean,
+  applyAyadi = true,
+): {
   readonly ph: ReadonlyArray<string>;
   readonly applied: boolean;
 } {
@@ -383,7 +412,7 @@ function applyGunaToEndOrLaghu(phonemes: ReadonlyArray<string>, allowLaghu: bool
     const guna = GUNA_MAP[last]!;
     const replaced = [...phonemes.slice(0, -1), ...decomposeDevanagari(guna)];
     const newLast = replaced[replaced.length - 1] ?? '';
-    if (AYADI_END[newLast] !== undefined) {
+    if (applyAyadi && AYADI_END[newLast] !== undefined) {
       return { ph: [...replaced.slice(0, -1), ...AYADI_END[newLast]!], applied: true };
     }
     return { ph: replaced, applied: true };
@@ -609,18 +638,27 @@ function buildLrutTable(
     baseForSya = [...nichBase, 'अ', 'य', 'इ', 'ष', 'य', 'अ'];
     extraSutras = ['3.1.26', '7.2.35', '8.3.59'];
   } else {
-    const gunated = applyGunaToEndOrLaghu(rootPh, true);
-    const last = gunated.ph[gunated.ph.length - 1] ?? '';
-    if (CONSONANTS.has(last)) {
-      // सेद् default (इट् आगम 7.2.35 + षत्व 8.3.59)
-      baseForSya = [...gunated.ph, 'इ', 'ष', 'य', 'अ'];
+    const lastRootPh = rootPh[rootPh.length - 1] ?? '';
+    const isConsRoot = CONSONANTS.has(lastRootPh);
+    const isVowelSet = SET_VOWEL_ROOTS.has(rootDisplay);
+    const needsIt =
+      isVowelSet ||
+      LRUT_SPECIAL_SET.has(rootDisplay) ||
+      (isConsRoot && !ANIT_CONSONANT_TUMUN.has(rootDisplay));
+
+    if (lastRootPh === 'आ') {
+      baseForSya = [...rootPh, 'स', 'य', 'अ'];
+    } else if (needsIt) {
+      const gunAyadi = applyGunaToEndOrLaghu(rootPh, true, true);
+      baseForSya = [...gunAyadi.ph, 'इ', 'ष', 'य', 'अ'];
       extraSutras.push('7.2.35', '8.3.59');
-    } else if (last === 'आ') {
-      baseForSya = [...gunated.ph, 'स', 'य', 'अ'];
     } else {
-      // E.g. भू -> भवि + ष्या -> भविष्य (7.2.35 + 8.3.59)
-      baseForSya = [...gunated.ph, 'इ', 'ष', 'य', 'अ'];
-      extraSutras.push('7.2.35', '8.3.59');
+      // अनिट् vowel roots (नी->नेष्यति, जि->जेष्यति, श्रु->श्रोष्यति) keep pure guṇa + ष्य (8.3.59)
+      const pureGun = applyGunaToEndOrLaghu(rootPh, true, false);
+      const gunLast = pureGun.ph[pureGun.ph.length - 1] ?? '';
+      const sib = gunLast === 'ए' || gunLast === 'ओ' ? 'ष' : 'स';
+      baseForSya = [...pureGun.ph, sib, 'य', 'अ'];
+      if (sib === 'ष') extraSutras.push('8.3.59');
     }
   }
 
@@ -816,52 +854,92 @@ function buildKrdantas(rootDisplay: string, rootPh: ReadonlyArray<string>, voice
   if (voice === 'nich_kartari') {
     const nichRoot = applyVriddhiOrGunaForNich(rootPh);
     const tumunNat = applyRootNatva(composeDevanagari([...nichRoot, 'अ', 'य', 'इ', 'त', 'उ', 'म']), rootPh.length);
+    const ktva = composeDevanagari([...nichRoot, 'अ', 'य', 'इ', 'त', 'व', 'आ']);
     const tavya = composeDevanagari([...nichRoot, 'अ', 'य', 'इ', 'त', 'अ', 'व', 'य', 'अ', 'म']);
     const lyap = composeDevanagari(['प', 'र', 'अ', ...nichRoot, 'अ', 'य', 'य', 'अ']);
     const aniyarNat = applyRootNatva(composeDevanagari([...nichRoot, 'अ', 'य', 'अ', 'न', 'ई', 'य', 'अ', 'म']), rootPh.length);
+    const kta = composeDevanagari([...nichRoot, 'इ', 'त', 'अ', 'ः']);
+    const shatr = composeDevanagari([...nichRoot, 'अ', 'य', 'अ', 'न', 'त']).replace(/न्त्$/, 'न्');
     return [
       { pratyaya: 'तुमुन् (Infinitive)', sutraId: '3.3.10', form: tumunNat.text, role: 'Causative infinitive' },
+      { pratyaya: 'क्त्वा (Absolutive)', sutraId: '3.4.21', form: ktva, role: 'Having caused <verb>' },
       { pratyaya: 'ल्यप् (With उपसर्ग)', sutraId: '7.1.37', form: lyap, role: 'Prefixed absolutive' },
       { pratyaya: 'तव्यत्', sutraId: '3.1.96', form: tavya, role: 'Potential participle' },
       { pratyaya: 'अनीयर्', sutraId: '3.1.96', form: aniyarNat.text, role: 'Gerundive' },
+      { pratyaya: 'क्त (Past passive)', sutraId: '3.2.102', form: kta, role: 'Past participle' },
+      { pratyaya: 'शतृ (Present part.)', sutraId: '3.2.124', form: shatr, role: 'Causing <verb>' },
     ];
   }
 
-  const gun = applyGunaToEndOrLaghu(rootPh, true);
   const last = rootPh[rootPh.length - 1] ?? '';
   const isCons = CONSONANTS.has(last);
-  const rootNoHalanta = composeDevanagari(rootPh);
+  const isShortVowel = last === 'इ' || last === 'उ' || last === 'ऋ';
+  const isVowelSet = SET_VOWEL_ROOTS.has(rootDisplay);
+  const isSetRoot = isVowelSet || (isCons && !ANIT_CONSONANT_TUMUN.has(rootDisplay));
+  const irreg = IRREG_KRDANTA_OVERRIDES[rootDisplay];
 
-  const tumunPh = isCons
-    ? [...gun.ph, 'इ', 'त', 'उ', 'म']
+  // For pre-vocalic contexts (इट्-आगम / अनीयर् / शतृ): apply अयादि (6.1.78); for consonant contexts (अनिट् तुमुन्/तव्यत्): keep pure guṇa
+  const gunVocalic = applyGunaToEndOrLaghu(rootPh, true, true);
+  const gunPure = applyGunaToEndOrLaghu(rootPh, true, false);
+
+  let tumunPh: ReadonlyArray<string>;
+  let tavyaPh: ReadonlyArray<string>;
+  if (irreg?.tumunStem) {
+    const stemPh = decomposeDevanagari(irreg.tumunStem);
+    tumunPh = [...stemPh, 'त', 'उ', 'म'];
+    tavyaPh = [...stemPh, 'त', 'अ', 'व', 'य', 'अ', 'म'];
+  } else if (last === 'आ') {
+    tumunPh = [...rootPh, 'त', 'उ', 'म'];
+    tavyaPh = [...rootPh, 'त', 'अ', 'व', 'य', 'अ', 'म'];
+  } else if (isSetRoot) {
+    // 7.2.35 आर्धधातुकस्येड्वलादेः + 7.3.84 + 6.1.78 (e.g., भू -> भव् + इ + तुम् = भवितुम्, पठ् -> पठितुम्)
+    tumunPh = [...gunVocalic.ph, 'इ', 'त', 'उ', 'म'];
+    tavyaPh = [...gunVocalic.ph, 'इ', 'त', 'अ', 'व', 'य', 'अ', 'म'];
+  } else {
+    // 7.2.10 एकाच उपदेशेऽनुदात्तात् (अनिट्): नी->नेतुम्, जि->जेतुम्, श्रु->श्रोतुम्, कृ->कर्तुम्
+    tumunPh = [...gunPure.ph, 'त', 'उ', 'म'];
+    tavyaPh = [...gunPure.ph, 'त', 'अ', 'व', 'य', 'अ', 'म'];
+  }
+
+  const ktvaForm =
+    irreg?.ktva ??
+    composeDevanagari(isSetRoot && isCons ? [...rootPh, 'इ', 'त', 'व', 'आ'] : [...rootPh, 'त', 'व', 'आ']);
+
+  // 6.1.71 ह्रस्वस्य पिति कृति तुक्: short final vowel gets त् (प्रजित्य, प्रश्रुत्य, प्रकृत्य); long vowel & आ-ending do not (प्रभूय, प्रणीय, प्रदाय)
+  const lyapRaw = isCons
+    ? composeDevanagari(['प', 'र', 'अ', ...rootPh, 'य', 'अ'])
+    : isShortVowel
+      ? composeDevanagari(['प', 'र', 'अ', ...rootPh, 'त', 'य', 'अ'])
+      : composeDevanagari(['प', 'र', 'अ', ...rootPh, 'य', 'अ']);
+  const lyapNat = applyRootNatva(lyapRaw, 2);
+
+  // अनीयर्: आ + अ -> आ (दानीयम्), otherwise pre-vocalic guṇa/ayādi + अनीयम् (भवनीयम्, नयनीयम्, करणीयम्)
+  const aniyarPh =
+    last === 'आ'
+      ? [...rootPh, 'न', 'ई', 'य', 'अ', 'म']
+      : [...gunVocalic.ph, 'अ', 'न', 'ई', 'य', 'अ', 'म'];
+
+  const ktaForm =
+    irreg?.kta ??
+    composeDevanagari(isSetRoot && isCons ? [...rootPh, 'इ', 'त', 'अ', 'ः'] : [...rootPh, 'त', 'अ', 'ः']);
+
+  const shatrStem = BHVADI_SHAP_STEM_SUBSTITUTION[rootDisplay]
+    ? BHVADI_SHAP_STEM_SUBSTITUTION[rootDisplay]!.slice(0, -1)
     : last === 'आ'
-      ? [...rootPh, 'त', 'उ', 'म']
-      : [...gun.ph, 'त', 'उ', 'म'];
-  const ktvaPh = isCons ? [...rootPh, 'इ', 'त', 'व', 'आ'] : [...rootPh, 'त', 'व', 'आ'];
-  const tavyaPh = isCons
-    ? [...gun.ph, 'इ', 'त', 'अ', 'व', 'य', 'अ', 'म']
-    : last === 'आ'
-      ? [...rootPh, 'त', 'अ', 'व', 'य', 'अ', 'म']
-      : [...gun.ph, 'त', 'अ', 'व', 'य', 'अ', 'म'];
-  const aniyarPh = [...gun.ph, 'अ', 'न', 'ई', 'य', 'अ', 'म'];
-  const ktaPh = isCons ? [...rootPh, 'इ', 'त', 'अ', 'ः'] : [...rootPh, 'त', 'अ', 'ः'];
-  const shatrBase = composeDevanagari([...gun.ph, 'अ', 'न', 'त']);
+      ? rootPh
+      : gunVocalic.ph;
+  const shatrBase = composeDevanagari([...shatrStem, 'अ', 'न', 'त']);
 
   const tumunNat = applyRootNatva(composeDevanagari(tumunPh), rootPh.length);
   const aniyarNat = applyRootNatva(composeDevanagari(aniyarPh), rootPh.length);
-  const lyap = isCons
-    ? composeDevanagari(['प', 'र', 'अ', ...rootPh, 'य', 'अ'])
-    : composeDevanagari(['प', 'र', 'अ', ...rootPh, 'त', 'य', 'अ']);
 
-  void rootDisplay;
-  void rootNoHalanta;
   return [
     { pratyaya: 'तुमुन् (Infinitive)', sutraId: '3.3.10', form: tumunNat.text, role: 'To <verb>' },
-    { pratyaya: 'क्त्वा (Absolutive)', sutraId: '3.4.21', form: composeDevanagari(ktvaPh), role: 'Having <verbed>' },
-    { pratyaya: 'ल्यप् (Prefixed)', sutraId: '7.1.37', form: lyap, role: 'With upasarga' },
+    { pratyaya: 'क्त्वा (Absolutive)', sutraId: '3.4.21', form: ktvaForm, role: 'Having <verbed>' },
+    { pratyaya: 'ल्यप् (Prefixed)', sutraId: '7.1.37', form: lyapNat.text, role: 'With upasarga' },
     { pratyaya: 'तव्यत्', sutraId: '3.1.96', form: composeDevanagari(tavyaPh), role: 'Should be <verbed>' },
     { pratyaya: 'अनीयर्', sutraId: '3.1.96', form: aniyarNat.text, role: 'Worthy of <verb>' },
-    { pratyaya: 'क्त (Past passive)', sutraId: '3.2.102', form: composeDevanagari(ktaPh), role: 'Past participle' },
+    { pratyaya: 'क्त (Past passive)', sutraId: '3.2.102', form: ktaForm, role: 'Past participle' },
     { pratyaya: 'शतृ (Present part.)', sutraId: '3.2.124', form: shatrBase.replace(/न्त्$/, 'न्'), role: 'Doing <verb>' },
   ];
 }
@@ -945,8 +1023,9 @@ export function synthesizeDhatuParadigm(
       buildLrutTable(root, rootPh, pada, 'nich_kartari'),
     ];
   } else if (ganaCode === '01') {
-    const gun = applyGunaToEndOrLaghu(rootPh, true);
-    const stemPh = [...gun.ph, 'अ'];
+    const substStem = BHVADI_SHAP_STEM_SUBSTITUTION[root];
+    const gun = applyGunaToEndOrLaghu(rootPh, true, true);
+    const stemPh = substStem ?? (rootPh[rootPh.length - 1] === 'आ' ? rootPh : [...gun.ph, 'अ']);
     angaDisplay = composeDevanagari(stemPh);
     lakaras = [
       ...conjugateThematic(root, rootPh.length, stemPh, pada, '3.1.68', 'शप्', gun.applied ? ['7.3.84'] : []),
@@ -973,7 +1052,7 @@ export function synthesizeDhatuParadigm(
     ];
   }
 
-  const rawKrdantas = buildKrdantas(root, rootPh, voice);
+  const rawKrdantas = buildKrdantas(root, rootPh, ganaCode === '10' ? 'nich_kartari' : voice);
   const krdantas = rawKrdantas.map((item) => {
     const itemMorpheme = createPaninianMorpheme({
       surfaceNfc: root,

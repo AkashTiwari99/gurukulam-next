@@ -126,9 +126,44 @@ describe('paniniDhatuEngine', () => {
     const khelNich = synthesizeDhatuParadigm('खेल', '01', 'P', 'nich_kartari');
     expect(khelNich.krdantas.map((k) => k.form)).toEqual([
       'खेलयितुम्',
+      'खेलयित्वा',
       'प्रखेलय्य',
       'खेलयितव्यम्',
       'खेलयनीयम्',
+      'खेलितः',
+      'खेलयन्',
     ]);
+
+    // Fundamental Pāṇinian सेट्/अनिट् + गुण/अयादि + तुक् checks across vowel & anit roots
+    const bhu = synthesizeDhatuParadigm('भू', '01', 'P', 'kartari');
+    expect(bhu.krdantas.map((k) => k.form)).toEqual([
+      'भवितुम्',
+      'भूत्वा',
+      'प्रभूय',
+      'भवितव्यम्',
+      'भवनीयम्',
+      'भूतः',
+      'भवन्',
+    ]);
+    expect(bhu.lakaras[4].rows[0][0].surface).toBe('भविष्यति');
+
+    const ni = synthesizeDhatuParadigm('नी', '01', 'P', 'kartari');
+    expect(ni.krdantas.find((k) => k.pratyaya.startsWith('तुमुन्'))?.form).toBe('नेतुम्');
+    expect(ni.krdantas.find((k) => k.pratyaya.startsWith('ल्यप्'))?.form).toBe('प्रणीय');
+    expect(ni.lakaras[4].rows[0][0].surface).toBe('नेष्यति');
+
+    const ji = synthesizeDhatuParadigm('जि', '01', 'P', 'kartari');
+    expect(ji.krdantas.find((k) => k.pratyaya.startsWith('तुमुन्'))?.form).toBe('जेतुम्');
+    expect(ji.krdantas.find((k) => k.pratyaya.startsWith('ल्यप्'))?.form).toBe('प्रजित्य');
+
+    const stha = synthesizeDhatuParadigm('स्था', '01', 'P', 'kartari');
+    expect(stha.lakaras[0].rows[0][0].surface).toBe('तिष्ठति');
+    expect(stha.krdantas.find((k) => k.pratyaya.startsWith('तुमुन्'))?.form).toBe('स्थातुम्');
+    expect(stha.krdantas.find((k) => k.pratyaya.startsWith('क्त्वा'))?.form).toBe('स्थित्वा');
+
+    const gam = synthesizeDhatuParadigm('गम्', '01', 'P', 'kartari');
+    expect(gam.lakaras[0].rows[0][0].surface).toBe('गच्छति');
+    expect(gam.krdantas.find((k) => k.pratyaya.startsWith('तुमुन्'))?.form).toBe('गन्तुम्');
+    expect(gam.lakaras[4].rows[0][0].surface).toBe('गमिष्यति');
   });
 });
