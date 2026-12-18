@@ -13,6 +13,15 @@ import {
   decomposeDevanagari,
 } from '@/lib/grammar/devanagariPhonology';
 import { composeDevanagari, type PrakriyaDerivationStep } from '@/lib/panini/paniniSubantaEngine';
+import {
+  createPaninianMorpheme,
+  normalizePaninianScript,
+  repairDhatuSurfaceHalant,
+  validateMorphologicalAttachment,
+  type BaseEntityKind,
+  type PaninianMorpheme,
+  type PratyayaKind,
+} from '@/lib/panini/paniniCategoryGuards';
 
 export type DhatuGanaCode = '01' | '02' | '03' | '04' | '05' | '06' | '07' | '08' | '09' | '10';
 export type DhatuSynthPada = 'P' | 'A';
@@ -323,7 +332,7 @@ function asciiOrIastToDevanagari(raw: string): string {
  * Devanagari with proper halanta for consonant-ending roots.
  */
 export function normalizeDhatuRoot(raw: string): string {
-  let clean = raw.normalize('NFC').trim();
+  let clean = normalizePaninianScript(raw).text;
   if (!clean) return 'पठ्';
   if (!/[\u0900-\u097F]/.test(clean) && /[A-Za-z]/.test(clean)) {
     clean = asciiOrIastToDevanagari(clean);
@@ -857,6 +866,14 @@ function buildKrdantas(rootDisplay: string, rootPh: ReadonlyArray<string>, voice
   ];
 }
 
+export interface DhatuGuardOptions {
+  readonly baseKind?: BaseEntityKind;
+  readonly morpheme?: PaninianMorpheme;
+  readonly pratyayaKind?: PratyayaKind;
+  readonly pratyayaName?: string;
+  readonly manifestDhatuRoots?: ReadonlySet<string>;
+}
+
 /**
  * Generates Tiṅanta conjugations, Kṛdantas, and step-by-step Aṣṭādhyāyī Prakriyā
  * for ANY Sanskrit dhātu root across all 10 Gaṇas and 3 Voices.
@@ -866,8 +883,31 @@ export function synthesizeDhatuParadigm(
   ganaCode: DhatuGanaCode = '01',
   pada: DhatuSynthPada = 'P',
   voice: DhatuSynthVoice = 'kartari',
+  guardOptions?: DhatuGuardOptions,
 ): GeneratedDhatuParadigm {
   const root = normalizeDhatuRoot(rawRoot);
+  const effectiveBaseKind: BaseEntityKind =
+    guardOptions?.baseKind ??
+    guardOptions?.morpheme?.baseKind ??
+    (ganaCode === '10' || voice === 'nich_kartari' ? 'SANADYANTA_DHATU' : 'DHATU');
+  const activeMorpheme: PaninianMorpheme =
+    guardOptions?.morpheme ??
+    createPaninianMorpheme({
+      surfaceNfc: root,
+      baseKind: effectiveBaseKind,
+      domain: 'PANINI_PRAKRIYA',
+    });
+  const check = validateMorphologicalAttachment({
+    baseSurface: root,
+    baseKind: effectiveBaseKind,
+    morpheme: activeMorpheme,
+    pratyayaKind: guardOptions?.pratyayaKind ?? 'TIN',
+    pratyayaName: guardOptions?.pratyayaName ?? 'तिङ्',
+    manifestDhatuRoots: guardOptions?.manifestDhatuRoots,
+  });
+  if (check.ok === 0) {
+    throw new Error(`[CATEGORY_BOUNDARY] ${check.detail} (${check.sutraRef})`);
+  }
   const rootPh = decomposeDevanagari(root);
   const gana = GANA_MAP[ganaCode];
 
@@ -933,6 +973,19 @@ export function synthesizeDhatuParadigm(
     ];
   }
 
+  const rawKrdantas = buildKrdantas(root, rootPh, voice);
+  const krdantas = rawKrdantas.map((item) => {
+    const itemMorpheme = createPaninianMorpheme({
+      surfaceNfc: root,
+      baseKind: effectiveBaseKind,
+      domain: 'PANINI_PRAKRIYA',
+    });
+    const repaired = repairDhatuSurfaceHalant(item.form, itemMorpheme, root);
+    return repaired.ok === 1 && repaired.surface !== item.form
+      ? { ...item, form: repaired.surface }
+      : item;
+  });
+
   return {
     root,
     gana,
@@ -940,6 +993,6 @@ export function synthesizeDhatuParadigm(
     voice,
     angaDisplay,
     lakaras,
-    krdantas: buildKrdantas(root, rootPh, voice),
+    krdantas,
   };
 }

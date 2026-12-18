@@ -4,7 +4,62 @@ import {
   checkInterWordSandhi,
   checkIntraWordNatvaShatva,
 } from './sandhiAndOrthographyRules';
-import type { VerseGrammarAudit, VyakaranaDefect } from './vyakaranaTypes';
+import { createPaninianMorpheme, repairDhatuSurfaceHalant } from '../panini/paniniCategoryGuards';
+import type { VerseGrammarAudit, VyakaranaDefect, WordToken } from './vyakaranaTypes';
+
+const ZWJ_ZWNJ_WORD_RE = /[\u0900-\u097F]*[\u200C\u200D][\u0900-\u097F\u200C\u200D]*/g;
+
+function checkScriptAndHalantBoundaries(rawText: string, tokens: readonly WordToken[]): VyakaranaDefect[] {
+  const defects: VyakaranaDefect[] = [];
+
+  for (const match of rawText.matchAll(ZWJ_ZWNJ_WORD_RE)) {
+    const start = match.index ?? 0;
+    const rawWord = match[0];
+    const end = start + rawWord.length;
+    const clean = rawWord.replace(/[\u200C\u200D]/g, '');
+    defects.push({
+      domain: 'VYAKARANA',
+      ruleId: 'ORTHOGRAPHY_ZWJ_ARTIFACT',
+      sutraRef: 'अष्टाध्यायी 1.3.9',
+      sutraText: 'तस्य लोपः · शुद्ध-देवनागरी NFC',
+      category: 'ORTHOGRAPHY',
+      severity: 'WARNING',
+      matchedText: rawWord,
+      suggestedText: clean,
+      explanationDevanagari: `देवनागरी पद '${clean}' में अवांछित ZWJ/ZWNJ (शून्य-चौड़ाई योजक) है; शुद्ध NFC रूप '${clean}' अपेक्षित है।`,
+      span: { start, end, padaIndex: 0 },
+      isArshaCandidate: false,
+    });
+  }
+
+  for (const tok of tokens) {
+    if (/(?:इतुम|तुम)$/.test(tok.surface)) {
+      const morpheme = createPaninianMorpheme({
+        surfaceNfc: tok.surface,
+        baseKind: 'DHATU',
+        domain: 'ARSHA_ITIHASA',
+      });
+      const repair = repairDhatuSurfaceHalant(tok.surface, morpheme);
+      if (repair.ok === 1 && repair.repaired && repair.surface !== tok.surface) {
+        defects.push({
+          domain: 'VYAKARANA',
+          ruleId: 'MORPH_HALANT_TUMUN',
+          sutraRef: 'अष्टाध्यायी 3.3.10 / 1.3.9',
+          sutraText: 'तुमुन्ण्वुलौ क्रियायां क्रियार्थायाम्',
+          category: 'ORTHOGRAPHY',
+          severity: 'WARNING',
+          matchedText: tok.surface,
+          suggestedText: repair.surface,
+          explanationDevanagari: `तुमन्त रूप '${tok.surface}' में अन्त्य हल् (्) लुप्त है; शुद्ध रूप '${repair.surface}' अपेक्षित है।`,
+          span: { start: tok.start, end: tok.end, padaIndex: tok.padaIndex },
+          isArshaCandidate: false,
+        });
+      }
+    }
+  }
+
+  return defects;
+}
 
 export class ShastraGrammarEngine {
   /**
@@ -28,6 +83,7 @@ export class ShastraGrammarEngine {
     }
 
     rawDefects.push(...checkMorphologyAndKarakaCues(tokens));
+    rawDefects.push(...checkScriptAndHalantBoundaries(normalizedText, tokens));
 
     const defects = this.deduplicateDefects(rawDefects);
     let errorCount = 0;

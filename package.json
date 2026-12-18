@@ -13,7 +13,8 @@
     "audit:grammar": "tsx scripts/auditGrammar.ts",
     "audit:all": "npm run audit:prosody && npm run audit:grammar",
     "build:search-index": "tsx scripts/buildSearchIndex.ts",
-    "build:panini-link": "tsx scripts/buildPaniniKnowledgeLink.ts"
+    "build:panini-link": "tsx scripts/buildPaniniKnowledgeLink.ts",
+    "build:dhatu-manifest": "tsx scripts/buildDhatuManifest.ts"
   },
   "dependencies": {
     "clsx": "^2.1.1",

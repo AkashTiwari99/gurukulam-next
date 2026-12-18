@@ -186,6 +186,22 @@ async function main(): Promise<void> {
   );
   hydrateExtendedFromShards(JSON.parse(refRaw) as unknown, padantaBuckets);
 
+  // Validate optional raw dhatu_manifest provenance when present
+  const manifestAuditPath = path.resolve(repoRoot, 'artifacts/panini-audit/dhatu_manifest.json');
+  try {
+    const dmRaw = await fs.readFile(manifestAuditPath, 'utf-8');
+    const dm = JSON.parse(dmRaw) as {
+      readonly stats?: { readonly total_dhatu_entries?: number; readonly unique_root_nfc_count?: number };
+    };
+    if ((dm.stats?.unique_root_nfc_count ?? 0) > 0) {
+      console.log(
+        `[auditGrammar] DhatuManifest=verified (entries=${dm.stats?.total_dhatu_entries ?? 0}, uniqueRoots=${dm.stats?.unique_root_nfc_count ?? 0})`,
+      );
+    }
+  } catch {
+    // Manifest artifact optional in clean CI checkouts without src/ashtadhyayi_data
+  }
+
   const engine = new ShastraGrammarEngine();
   const candidateFiles = customDir
     ? (await collectJsonFiles(contentDir)).sort()

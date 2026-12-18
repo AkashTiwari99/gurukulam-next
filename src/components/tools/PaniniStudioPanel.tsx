@@ -22,6 +22,9 @@ import { ShastraDarshanaTab } from '@/components/tools/ShastraDarshanaTab';
 import { SkCourseTab } from '@/components/tools/SkCourseTab';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import {
+  createPaninianMorpheme,
+} from '@/lib/panini/paniniCategoryGuards';
+import {
   loadExtendedPaniniKnowledge,
   normalizeSutraKey,
   type ExtendedPaniniKnowledge,
@@ -571,7 +574,8 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
 
     if (selectedParadigm !== 'AUTO') {
       const targetStem = cleanInput || selectedStem?.w || 'राम';
-      return synthesizeSubantaParadigm(targetStem, selectedParadigm);
+      const stemMorpheme = createPaninianMorpheme({ surfaceNfc: targetStem, baseKind: 'PRATIPADIKA' });
+      return synthesizeSubantaParadigm(targetStem, selectedParadigm, { baseKind: 'PRATIPADIKA', morpheme: stemMorpheme });
     }
     if (synthReverseSelection) {
       return synthReverseSelection.generated;
@@ -593,12 +597,14 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                   : selectedStem.l === 'S' && inferred === 'r_p_pitri'
                     ? 'r_s_matri'
                     : inferred;
-      return synthesizeSubantaParadigm(selectedStem.w, candidateId);
+      const stemMorpheme = createPaninianMorpheme({ surfaceNfc: selectedStem.w, baseKind: 'PRATIPADIKA' });
+      return synthesizeSubantaParadigm(selectedStem.w, candidateId, { baseKind: 'PRATIPADIKA', morpheme: stemMorpheme });
     }
     if (liveReverseAnalyses.length > 0) {
       return liveReverseAnalyses[0]!.generated;
     }
-    return synthesizeSubantaParadigm(cleanInput);
+    const cleanMorpheme = createPaninianMorpheme({ surfaceNfc: cleanInput || 'राम', baseKind: 'PRATIPADIKA' });
+    return synthesizeSubantaParadigm(cleanInput, undefined, { baseKind: 'PRATIPADIKA', morpheme: cleanMorpheme });
   }, [normalizedWordInput, selectedParadigm, synthReverseSelection, selectedStem, liveReverseAnalyses]);
 
   const splitCandidates = React.useMemo<ReadonlyArray<SandhiSplitCandidate>>(
@@ -1266,8 +1272,13 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
           DHATU_GANA_CURRICULUM[0]!;
         const effectiveSynthActive = dhatuSynthOpen || (dhatuHits.length === 0 && dhatuQuery.trim().length > 0);
         const activeSynthInput = dhatuSynthOpen ? synthRoot : dhatuQuery.trim() || synthRoot;
+        const activeDhatuKind = synthGana === '10' || synthVoice === 'nich_kartari' ? 'SANADYANTA_DHATU' : 'DHATU';
+        const dhatuMorpheme = createPaninianMorpheme({ surfaceNfc: activeSynthInput, baseKind: activeDhatuKind });
         const synthParadigm = effectiveSynthActive
-          ? synthesizeDhatuParadigm(activeSynthInput, synthGana, synthPada, synthVoice)
+          ? synthesizeDhatuParadigm(activeSynthInput, synthGana, synthPada, synthVoice, {
+              baseKind: activeDhatuKind,
+              morpheme: dhatuMorpheme,
+            })
           : null;
         const activeSynthLakara = synthParadigm?.lakaras[synthLakaraIdx] ?? synthParadigm?.lakaras[0];
 

@@ -14,6 +14,14 @@ import {
   NATVA_ALLOWED_INTERVENING,
   decomposeDevanagari,
 } from '@/lib/grammar/devanagariPhonology';
+import {
+  createPaninianMorpheme,
+  normalizePaninianScript,
+  validateMorphologicalAttachment,
+  type BaseEntityKind,
+  type PaninianMorpheme,
+  type PratyayaKind,
+} from '@/lib/panini/paniniCategoryGuards';
 
 export type SubantaParadigmId =
   | 'a_p'
@@ -1014,7 +1022,7 @@ function synthesizeSakarantaNapumsaka(stem: string): ReadonlyArray<GeneratedSuba
  * like `बालकः` -> `बालक`, or normalizes NFC).
  */
 export function normalizePratipadikaInput(rawStem: string): string {
-  const clean = rawStem.normalize('NFC').trim();
+  const clean = normalizePaninianScript(rawStem).text;
   if (!clean) return '';
   if (clean.endsWith(VISARGA) && clean.length > 1) {
     return clean.slice(0, -1);
@@ -1049,14 +1057,42 @@ export function inferParadigmFromStem(rawStem: string): SubantaParadigmId {
   return 'a_p';
 }
 
+export interface SubantaGuardOptions {
+  readonly baseKind?: BaseEntityKind;
+  readonly morpheme?: PaninianMorpheme;
+  readonly pratyayaKind?: PratyayaKind;
+  readonly pratyayaName?: string;
+  readonly manifestNominalStems?: ReadonlySet<string>;
+}
+
 /**
  * Generates all 24 declension forms + Prakriyā derivations for ANY Sanskrit prātipadika.
  */
 export function synthesizeSubantaParadigm(
   rawStem: string,
   paradigmId?: SubantaParadigmId,
+  guardOptions?: SubantaGuardOptions,
 ): GeneratedSubantaParadigm {
   const stem = normalizePratipadikaInput(rawStem) || 'राम';
+  const expectedBaseKind = guardOptions?.baseKind ?? guardOptions?.morpheme?.baseKind ?? 'PRATIPADIKA';
+  const morpheme =
+    guardOptions?.morpheme ??
+    createPaninianMorpheme({
+      surfaceNfc: stem,
+      baseKind: expectedBaseKind,
+      domain: 'PANINI_PRAKRIYA',
+    });
+  const check = validateMorphologicalAttachment({
+    baseSurface: stem,
+    baseKind: expectedBaseKind,
+    morpheme,
+    pratyayaKind: guardOptions?.pratyayaKind ?? 'SUP',
+    pratyayaName: guardOptions?.pratyayaName ?? 'सुप्',
+    manifestNominalStems: guardOptions?.manifestNominalStems,
+  });
+  if (check.ok === 0) {
+    throw new Error(`[CATEGORY_BOUNDARY] ${check.detail} (${check.sutraRef})`);
+  }
   const resolvedId = paradigmId ?? inferParadigmFromStem(stem);
   const meta = getParadigmMeta(resolvedId);
 
@@ -1265,7 +1301,16 @@ export function analyzeUnknownSubantaForm(
     const key = `${stemCandidate}:${paradigmId}`;
     if (seen.has(key)) return;
 
-    const generated = synthesizeSubantaParadigm(stemCandidate, paradigmId);
+    const morpheme = createPaninianMorpheme({
+      surfaceNfc: stemCandidate,
+      baseKind: 'PRATIPADIKA',
+      domain: 'PANINI_PRAKRIYA',
+    });
+    const generated = synthesizeSubantaParadigm(stemCandidate, paradigmId, {
+      baseKind: 'PRATIPADIKA',
+      morpheme,
+      pratyayaKind: 'SUP',
+    });
     for (const cell of generated.cells) {
       const variants = cell.surface.split('-').map((v) => v.replace(/^हे\s+/, '').trim());
       if (variants.includes(word)) {

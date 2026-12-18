@@ -2,6 +2,7 @@ import {
   CONSONANTS,
   TAVARGA,
 } from './devanagariPhonology';
+import { normalizePaninianScript } from '../panini/paniniCategoryGuards';
 import type { TextSpan, WordToken } from './vyakaranaTypes';
 
 const VIRAMA = '\u094D';
@@ -114,7 +115,7 @@ export function composeDevanagari(phonemes: readonly string[]): string {
     }
   }
 
-  return out.join('').normalize('NFC');
+  return normalizePaninianScript(out.join('')).text;
 }
 
 /**
