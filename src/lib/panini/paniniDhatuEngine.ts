@@ -805,41 +805,54 @@ function buildAthematicTableSet(
 
 function buildKrdantas(rootDisplay: string, rootPh: ReadonlyArray<string>, voice: DhatuSynthVoice): ReadonlyArray<DhatuKrdantaItem> {
   if (voice === 'nich_kartari') {
-    const nich = composeDevanagari([...applyVriddhiOrGunaForNich(rootPh), 'अ', 'य']);
-    const stemStem = nich.slice(0, -1); // ...अय -> ...अय् base
+    const nichRoot = applyVriddhiOrGunaForNich(rootPh);
+    const tumunNat = applyRootNatva(composeDevanagari([...nichRoot, 'अ', 'य', 'इ', 'त', 'उ', 'म']), rootPh.length);
+    const tavya = composeDevanagari([...nichRoot, 'अ', 'य', 'इ', 'त', 'अ', 'व', 'य', 'अ', 'म']);
+    const lyap = composeDevanagari(['प', 'र', 'अ', ...nichRoot, 'अ', 'य', 'य', 'अ']);
+    const aniyarNat = applyRootNatva(composeDevanagari([...nichRoot, 'अ', 'य', 'अ', 'न', 'ई', 'य', 'अ', 'म']), rootPh.length);
     return [
-      { pratyaya: 'तुमुन् (Infinitive)', sutraId: '3.3.10', form: `${stemStem}यितुम्`, role: 'Purpose / infinitive' },
-      { pratyaya: 'ल्यप् (With उपसर्ग)', sutraId: '7.1.37', form: `प्र${stemStem}य्य`, role: 'Prefixed absolutive' },
-      { pratyaya: 'तव्यत्', sutraId: '3.1.96', form: `${stemStem}यितव्यम्`, role: 'Potential participle' },
-      { pratyaya: 'अनीयर्', sutraId: '3.1.96', form: `${stemStem}यनीयम्`, role: 'Gerundive' },
+      { pratyaya: 'तुमुन् (Infinitive)', sutraId: '3.3.10', form: tumunNat.text, role: 'Causative infinitive' },
+      { pratyaya: 'ल्यप् (With उपसर्ग)', sutraId: '7.1.37', form: lyap, role: 'Prefixed absolutive' },
+      { pratyaya: 'तव्यत्', sutraId: '3.1.96', form: tavya, role: 'Potential participle' },
+      { pratyaya: 'अनीयर्', sutraId: '3.1.96', form: aniyarNat.text, role: 'Gerundive' },
     ];
   }
 
   const gun = applyGunaToEndOrLaghu(rootPh, true);
   const last = rootPh[rootPh.length - 1] ?? '';
   const isCons = CONSONANTS.has(last);
-  const gunStem = composeDevanagari(gun.ph);
-  const rootPlain = composeDevanagari(rootPh);
+  const rootNoHalanta = composeDevanagari(rootPh);
 
-  const tumunBase = isCons ? `${gunStem}इ` : last === 'आ' ? rootPlain : gunStem;
-  const ktva = isCons ? `${rootPlain.replace(/्$/, '')}ित्वा` : `${rootPlain}त्वा`;
-  const tavya = isCons ? `${gunStem}इतव्यम्` : last === 'आ' ? `${rootPlain}तव्यम्` : `${gunStem}तव्यम्`;
-  const aniyar = `${gunStem}नीयम्`.replace(/([क-ह])्नीयम्$/, '$1नीयम्');
-  const kta = isCons ? `${rootPlain.replace(/्$/, '')}ितः` : `${rootPlain}तः`;
+  const tumunPh = isCons
+    ? [...gun.ph, 'इ', 'त', 'उ', 'म']
+    : last === 'आ'
+      ? [...rootPh, 'त', 'उ', 'म']
+      : [...gun.ph, 'त', 'उ', 'म'];
+  const ktvaPh = isCons ? [...rootPh, 'इ', 'त', 'व', 'आ'] : [...rootPh, 'त', 'व', 'आ'];
+  const tavyaPh = isCons
+    ? [...gun.ph, 'इ', 'त', 'अ', 'व', 'य', 'अ', 'म']
+    : last === 'आ'
+      ? [...rootPh, 'त', 'अ', 'व', 'य', 'अ', 'म']
+      : [...gun.ph, 'त', 'अ', 'व', 'य', 'अ', 'म'];
+  const aniyarPh = [...gun.ph, 'अ', 'न', 'ई', 'य', 'अ', 'म'];
+  const ktaPh = isCons ? [...rootPh, 'इ', 'त', 'अ', 'ः'] : [...rootPh, 'त', 'अ', 'ः'];
   const shatrBase = composeDevanagari([...gun.ph, 'अ', 'न', 'त']);
 
-  const tumunNat = applyRootNatva(`${tumunBase}तुम्`, rootPh.length);
-  const aniyarNat = applyRootNatva(aniyar, rootPh.length);
-  const lyap = isCons ? `प्र${rootPlain}य` : `प्र${rootPlain}त्य`;
+  const tumunNat = applyRootNatva(composeDevanagari(tumunPh), rootPh.length);
+  const aniyarNat = applyRootNatva(composeDevanagari(aniyarPh), rootPh.length);
+  const lyap = isCons
+    ? composeDevanagari(['प', 'र', 'अ', ...rootPh, 'य', 'अ'])
+    : composeDevanagari(['प', 'र', 'अ', ...rootPh, 'त', 'य', 'अ']);
 
   void rootDisplay;
+  void rootNoHalanta;
   return [
     { pratyaya: 'तुमुन् (Infinitive)', sutraId: '3.3.10', form: tumunNat.text, role: 'To <verb>' },
-    { pratyaya: 'क्त्वा (Absolutive)', sutraId: '3.4.21', form: ktva, role: 'Having <verbed>' },
+    { pratyaya: 'क्त्वा (Absolutive)', sutraId: '3.4.21', form: composeDevanagari(ktvaPh), role: 'Having <verbed>' },
     { pratyaya: 'ल्यप् (Prefixed)', sutraId: '7.1.37', form: lyap, role: 'With upasarga' },
-    { pratyaya: 'तव्यत्', sutraId: '3.1.96', form: tavya, role: 'Should be <verbed>' },
+    { pratyaya: 'तव्यत्', sutraId: '3.1.96', form: composeDevanagari(tavyaPh), role: 'Should be <verbed>' },
     { pratyaya: 'अनीयर्', sutraId: '3.1.96', form: aniyarNat.text, role: 'Worthy of <verb>' },
-    { pratyaya: 'क्त (Past passive)', sutraId: '3.2.102', form: kta, role: 'Past participle' },
+    { pratyaya: 'क्त (Past passive)', sutraId: '3.2.102', form: composeDevanagari(ktaPh), role: 'Past participle' },
     { pratyaya: 'शतृ (Present part.)', sutraId: '3.2.124', form: shatrBase.replace(/न्त्$/, 'न्'), role: 'Doing <verb>' },
   ];
 }

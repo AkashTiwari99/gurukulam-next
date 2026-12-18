@@ -117,5 +117,18 @@ describe('paniniDhatuEngine', () => {
 
     const jna = synthesizeDhatuParadigm('ज्ञा', '09', 'P', 'kartari');
     expect(jna.lakaras[0].rows[0][0].surface).toBe('जानाति');
+
+    // Verify clean Devanagari vowel-joining in Kartari and Nich Krdantas (zero virama+vowel or doubled-y)
+    const khelKartari = synthesizeDhatuParadigm('खेल', '01', 'P', 'kartari');
+    expect(khelKartari.krdantas.find((k) => k.pratyaya.startsWith('तुमुन्'))?.form).toBe('खेलितुम्');
+    expect(khelKartari.krdantas.find((k) => k.pratyaya === 'तव्यत्')?.form).toBe('खेलितव्यम्');
+
+    const khelNich = synthesizeDhatuParadigm('खेल', '01', 'P', 'nich_kartari');
+    expect(khelNich.krdantas.map((k) => k.form)).toEqual([
+      'खेलयितुम्',
+      'प्रखेलय्य',
+      'खेलयितव्यम्',
+      'खेलयनीयम्',
+    ]);
   });
 });

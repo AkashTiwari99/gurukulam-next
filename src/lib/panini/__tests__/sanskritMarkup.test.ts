@@ -35,6 +35,12 @@ describe('sanskritMarkup', () => {
       { kind: 'text', text: ' ' },
       { kind: 'highlight', text: 'प्रथमैकवचने' },
     ]);
+
+    expect(parseSanskritMarkup('<!संज्ञोपसर्जनीभूतास्तु न सर्वादयः !> `न बहुव्रीहौ`')).toEqual([
+      { kind: 'varttika', text: 'संज्ञोपसर्जनीभूतास्तु न सर्वादयः' },
+      { kind: 'text', text: ' ' },
+      { kind: 'quote', text: 'न बहुव्रीहौ' },
+    ]);
   });
 
   it('allows safe https links and strips unsafe javascript links', () => {

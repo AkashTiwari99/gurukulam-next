@@ -736,6 +736,34 @@ function main(): void {
   mkdirSync(STUDIO_DATA_DIR, { recursive: true });
   const studioShards: Record<string, ShardMeta> = {};
 
+  const skCourseRaw = readJson<{
+    readonly data: ReadonlyArray<{
+      readonly id: number;
+      readonly name: string;
+      readonly lessons: ReadonlyArray<{ readonly lessonid: number; readonly contents: string }>;
+    }>;
+  }>(path.join(DATA_DIR, 'courses', 'sk_with_bm.json'));
+  const skCourseClean: ReadonlyArray<StudioSkPrakarana> = skCourseRaw.data.map((p) => ({
+    id: p.id,
+    name: nfc(p.name),
+    lessons: p.lessons.map((l) => ({
+      lessonid: l.lessonid,
+      contents: nfc(l.contents),
+    })),
+  }));
+
+  const skSutraTitleMap = new Map<string, string>();
+  for (const prak of skCourseClean) {
+    for (const lesson of prak.lessons) {
+      for (const m of lesson.contents.matchAll(/<<([^|>\n]+)>>\s*\[\[([0-9]+\.[0-9]+\.[0-9]+)\]\]/g)) {
+        if (!skSutraTitleMap.has(m[2]!)) skSutraTitleMap.set(m[2]!, m[1]!.trim());
+      }
+      for (const m of lesson.contents.matchAll(/\*\*([0-9]+\.[0-9]+\.[0-9]+)\s*[-–—:\s]*([^\n*]+)\*\*/g)) {
+        if (!skSutraTitleMap.has(m[1]!)) skSutraTitleMap.set(m[1]!, m[2]!.trim());
+      }
+    }
+  }
+
   // 1. Sutras (3,983) -> sutras-index.json + sutras-1-4.json + sutras-5-8.json + commentaries-1-4.json + commentaries-5-8.json
   const sutraIndexItems: StudioSutraIndexItem[] = [];
   const sutrasPart1: Record<string, StudioSutraDetail> = {};
@@ -749,7 +777,17 @@ function main(): void {
     const pada = compositeId.charAt(1);
     const tbText = tattvabodhini[compositeId] ?? '';
     const headerMatch = tbText.match(/<<([^>]+)>>/);
-    const sutraTitle = headerMatch?.[1] ? nfc(headerMatch[1].trim()) : '';
+    const lskHeaderMatch = (laghukaumudi[compositeId] ?? '').match(/<<([^>]+)>>/);
+    const tbLeadMatch = tbText.match(/^\s*([^\s।॥`][^।॥\n`]{0,55}?)\s*।/);
+    const bhLeadMatch = (bhashya[compositeId] ?? '').match(/^\s*([^।॥\n?!()]+?)\s*(?:\(\d+\)|किमर्थ|॥|\?)/);
+    const rawSutraTitle =
+      headerMatch?.[1]?.trim() ||
+      lskHeaderMatch?.[1]?.trim() ||
+      skSutraTitleMap.get(sutraId) ||
+      tbLeadMatch?.[1]?.trim() ||
+      (bhLeadMatch?.[1] && bhLeadMatch[1].trim().length <= 55 ? bhLeadMatch[1].trim() : '') ||
+      '';
+    const sutraTitle = rawSutraTitle ? nfc(rawSutraTitle) : '';
     const kaumudiNfc = nfc((kaumudi[compositeId] ?? '').trim());
     const laghuNfc = nfc((laghukaumudi[compositeId] ?? '').trim());
     const kashikaNfc = nfc((kashika[compositeId] ?? '').trim());
@@ -1217,22 +1255,6 @@ function main(): void {
     upasarga: upasargaClean,
     akhyata: akhyataFile.data,
   } satisfies StudioCandrikaBundle);
-
-  const skCourseRaw = readJson<{
-    readonly data: ReadonlyArray<{
-      readonly id: number;
-      readonly name: string;
-      readonly lessons: ReadonlyArray<{ readonly lessonid: number; readonly contents: string }>;
-    }>;
-  }>(path.join(DATA_DIR, 'courses', 'sk_with_bm.json'));
-  const skCourseClean: ReadonlyArray<StudioSkPrakarana> = skCourseRaw.data.map((p) => ({
-    id: p.id,
-    name: nfc(p.name),
-    lessons: p.lessons.map((l) => ({
-      lessonid: l.lessonid,
-      contents: nfc(l.contents),
-    })),
-  }));
 
   const skaRaw = readJson<{ readonly data: ReadonlyArray<StudioSkaEntry> }>(
     path.join(DATA_DIR, 'ska', 'data.json'),

@@ -285,6 +285,11 @@ export function normalizePhoneticInput(raw: string): string {
   return approximateLatinToDevanagari(trimmed).normalize('NFC').trim();
 }
 
+export async function loadAllSutrasIndex(): Promise<ReadonlyArray<StudioSutraIndexItem>> {
+  const index = await fetchVerifiedShard<ReadonlyArray<StudioSutraIndexItem>>('sutras-index.json');
+  return index ?? [];
+}
+
 export async function searchSutras(
   rawQuery: string,
   adhyayaFilter = 'ALL',

@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
 import {
   ArrowRight,
   BookOpen,
@@ -16,6 +15,7 @@ import {
   Search,
   Split,
 } from 'lucide-react';
+import { AshtadhyayiTreeExplorer } from '@/components/tools/AshtadhyayiTreeExplorer';
 import { CandrikaReferenceView } from '@/components/tools/CandrikaReferenceView';
 import { SanskritRichText } from '@/components/tools/SanskritRichText';
 import { ShastraDarshanaTab } from '@/components/tools/ShastraDarshanaTab';
@@ -28,24 +28,18 @@ import {
 } from '@/lib/panini/paniniKnowledgeLink';
 import {
   getDailyPaniniQuiz,
-  getSutraStructuralMeta,
   KARAKA_GUIDES,
   STHANA_PRAYATNA_GUIDES,
   type DailyQuizQuestion,
 } from '@/lib/panini/paniniReferenceData';
 import {
-  loadCorpusExamplesForSutra,
   loadDhatuPrayogas,
   loadDhatuVoiceForms,
   loadPrakriyaForWord,
   loadStudioManifest,
-  loadSutraCommentary,
-  loadSutraDetail,
   lookupShabda,
   normalizePhoneticInput,
   searchDhatuIndex,
-  searchSutras,
-  type CorpusSutraExample,
   type ShabdaLookupResult,
 } from '@/lib/panini/paniniStudioClient';
 import type {
@@ -55,9 +49,6 @@ import type {
   StudioDhatuPrayogaItem,
   StudioPrakriyaEntry,
   StudioShabdaRecord,
-  StudioSutraCommentaryEntry,
-  StudioSutraDetail,
-  StudioSutraIndexItem,
 } from '@/lib/panini/paniniStudioTypes';
 import {
   DHATU_GANA_CURRICULUM,
@@ -293,15 +284,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
   const [inspectedDhatuCell, setInspectedDhatuCell] = React.useState<DhatuSynthCell | null>(null);
 
   // Sutra Explorer state
-  const [sutraSearch, setSutraSearch] = React.useState<string>('6.1.77');
-  const [adhyayaFilter, setAdhyayaFilter] = React.useState<string>('ALL');
-  const [sutraHits, setSutraHits] = React.useState<ReadonlyArray<StudioSutraIndexItem>>([]);
   const [selectedSutraId, setSelectedSutraId] = React.useState<string>('6.1.77');
-  const [sutraDetail, setSutraDetail] = React.useState<StudioSutraDetail | null>(null);
-  const [commentaryTab, setCommentaryTab] = React.useState<'none' | 'tb' | 'bh' | 'pm' | 'navya'>('none');
-  const [sutraCommentary, setSutraCommentary] = React.useState<StudioSutraCommentaryEntry | null>(null);
-  const [corpusExamples, setCorpusExamples] = React.useState<ReadonlyArray<CorpusSutraExample>>([]);
-  const [corpusOpen, setCorpusOpen] = React.useState<boolean>(false);
 
   // Sandhi & Karaka state
   const [joinW1, setJoinW1] = React.useState<string>('इति');
@@ -335,8 +318,6 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
 
   const openSutraById = React.useCallback((rawId: string): void => {
     const norm = normalizeSutraKey(rawId);
-    setAdhyayaFilter('ALL');
-    setSutraSearch(norm);
     setSelectedSutraId(norm);
     setMode('sutra');
   }, []);
@@ -394,7 +375,6 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
     if (isStudioMode(urlMode)) setMode(urlMode);
     if (urlId) {
       setSelectedSutraId(normalizeSutraKey(urlId));
-      setSutraSearch(urlId);
     }
     if (urlQ) {
       setSmartQuery(urlQ);
@@ -524,42 +504,6 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
     };
   }, [selectedDhatu, selectedVoice, prayogasOpen]);
 
-  // Fetch Sutra search hits
-  React.useEffect(() => {
-    let active = true;
-    void searchSutras(sutraSearch, adhyayaFilter, 40).then((hits) => {
-      if (!active) return;
-      setSutraHits(hits);
-      if (hits.length > 0 && !hits.some((h) => h.id === selectedSutraId)) {
-        const exact = hits.find((h) => h.id === normalizeSutraKey(sutraSearch));
-        if (exact) setSelectedSutraId(exact.id);
-      }
-    });
-    return () => {
-      active = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sutraSearch, adhyayaFilter]);
-
-  // Fetch Sutra detail & sync commentary shard when commentaryTab is open
-  React.useEffect(() => {
-    let active = true;
-    setCorpusOpen(false);
-    setCorpusExamples([]);
-    setSutraCommentary(null);
-    void loadSutraDetail(selectedSutraId).then((detail) => {
-      if (active) setSutraDetail(detail);
-    });
-    if (commentaryTab !== 'none') {
-      void loadSutraCommentary(selectedSutraId).then((entry) => {
-        if (active) setSutraCommentary(entry);
-      });
-    }
-    return () => {
-      active = false;
-    };
-  }, [selectedSutraId, commentaryTab]);
-
   const handleSmartSearchSubmit = (rawInput?: string): void => {
     const q = (rawInput ?? smartQuery).trim();
     if (!q) return;
@@ -675,11 +619,6 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
     return normalizePhoneticInput(t);
   }, [smartQuery]);
 
-  const sutraMeta = React.useMemo(
-    () => getSutraStructuralMeta(selectedSutraId),
-    [selectedSutraId],
-  );
-
   const filteredShiksha = React.useMemo(() => {
     const all = extData?.shiksha_rules ?? [];
     const q = shikshaQuery.trim();
@@ -687,11 +626,6 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
     const qDev = normalizePhoneticInput(q);
     return all.filter((r) => r.text.includes(qDev) || r.artha.includes(qDev) || r.id === q).slice(0, 20);
   }, [extData, shikshaQuery]);
-
-  const handleOpenCorpusExamples = (): void => {
-    setCorpusOpen(true);
-    void loadCorpusExamplesForSutra(selectedSutraId).then((items) => setCorpusExamples(items));
-  };
 
   return (
     <div className="space-y-6">
@@ -2032,383 +1966,14 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
         );
       })()}
 
-      {/* MODE 3: Complete Ashtadhyayi 3,983-Sutra Explorer */}
+      {/* MODE 3: Complete Ashtadhyayi Tree & Fundamentals Knowledge Tree */}
       {mode === 'sutra' && (
-        <div
-          role="tabpanel"
-          id="studio-panel-sutra"
-          aria-labelledby="studio-tab-sutra"
-          className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start"
-        >
-          <div className="rounded-xl border border-border-subtle bg-surface p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-medium text-textPrimary">
-                Aṣṭādhyāyī Index
-              </h3>
-              <span className="text-xs text-textMuted tabular-nums">3,983 sūtras</span>
-            </div>
-            <input
-              type="text"
-              aria-label="Search sutras"
-              value={sutraSearch}
-              onChange={(e) => setSutraSearch(e.target.value)}
-              placeholder="Search ID (6.1.77), sūtra, or meaning"
-              className="h-9 w-full rounded-lg border border-border-subtle bg-canvas px-3 text-sm text-textPrimary placeholder:text-textMuted focus:border-accent focus:outline-none"
-            />
-            <div className="flex flex-wrap gap-1">
-              {['ALL', '1', '2', '3', '4', '5', '6', '7', '8'].map((ad) => (
-                <button
-                  key={ad}
-                  type="button"
-                  onClick={() => setAdhyayaFilter(ad)}
-                  className={`rounded-md px-2 py-1 text-xs font-medium tabular-nums transition-colors ${
-                    adhyayaFilter === ad
-                      ? 'bg-accent text-on-accent'
-                      : 'border border-border-subtle bg-canvas text-textSecondary hover:text-textPrimary'
-                  }`}
-                >
-                  {ad === 'ALL' ? 'All' : `A${ad}`}
-                </button>
-              ))}
-            </div>
-
-            {sutraHits.length === 0 ? (
-              <p className="rounded-lg border border-border-subtle bg-canvas p-3 text-xs text-textMuted">
-                No sūtras matched &ldquo;{sutraSearch}&rdquo;.
-              </p>
-            ) : (
-              <ul className="max-h-96 overflow-y-auto divide-y divide-border-subtle rounded-lg border border-border-subtle bg-canvas">
-                {sutraHits.map((st) => (
-                  <li key={st.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedSutraId(st.id)}
-                      className={`w-full px-3 py-2.5 text-left transition-colors ${
-                        selectedSutraId === st.id ? 'bg-surface text-accent' : 'hover:bg-surface/60'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-medium text-accent tabular-nums">{st.id}</span>
-                        {st.p > 0 && (
-                          <span className="text-xs text-textMuted tabular-nums">{st.p} prayogas</span>
-                        )}
-                      </div>
-                      {st.s && <div className="font-devanagari text-sm text-textPrimary">{formatOut(st.s)}</div>}
-                      <div className="text-xs text-textSecondary line-clamp-1">{st.e}</div>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          <div className="lg:col-span-2 space-y-4">
-            {sutraDetail ? (
-              <div className="rounded-xl border border-border-subtle bg-surface p-5 space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border-subtle pb-4">
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-md bg-accent px-2.5 py-0.5 font-mono text-xs font-medium text-on-accent tabular-nums">
-                        {selectedSutraId}
-                      </span>
-                      <span className="rounded-md border border-border-subtle bg-canvas px-2.5 py-0.5 text-xs text-textSecondary">
-                        {sutraMeta.visibilityLabel}
-                      </span>
-                    </div>
-                    {sutraDetail.s && (
-                      <h4 className="font-devanagari text-2xl font-semibold text-textPrimary">
-                        {formatOut(sutraDetail.s)}
-                      </h4>
-                    )}
-                    <p className="text-sm text-textSecondary">{sutraDetail.e}</p>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={handleOpenCorpusExamples}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 text-xs font-medium text-textPrimary hover:border-border-strong transition-colors"
-                    >
-                      <BookOpen className="w-4 h-4 stroke-[1.5] text-textMuted" />
-                      <span>Ramayana Corpus Examples</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        triggerCopy(
-                          'sutra',
-                          `Ashtadhyayi ${selectedSutraId}${sutraDetail.s ? ` (${sutraDetail.s})` : ''}: ${sutraDetail.e}`,
-                        )
-                      }
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 text-xs font-medium text-textSecondary hover:text-textPrimary transition-colors"
-                    >
-                      {copiedKey === 'sutra' ? (
-                        <Check className="w-4 h-4 stroke-[1.5] text-accent" />
-                      ) : (
-                        <Copy className="w-4 h-4 stroke-[1.5] text-textMuted" />
-                      )}
-                      <span>{copiedKey === 'sutra' ? 'Copied' : 'Cite'}</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Enclosing Adhikara headers */}
-                {sutraMeta.adhikaras.length > 0 && (
-                  <div className="space-y-2">
-                    <div className="text-xs font-medium text-textMuted">Enclosing Adhikāra scope</div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {sutraMeta.adhikaras.map((ad) => (
-                        <button
-                          key={ad.headerSutraId}
-                          type="button"
-                          onClick={() => openSutraById(ad.headerSutraId)}
-                          className="rounded-md border border-border-subtle bg-canvas px-2.5 py-1 text-xs text-textSecondary hover:border-accent hover:text-textPrimary transition-colors"
-                        >
-                          <span className="font-mono text-accent tabular-nums">{ad.headerSutraId}</span>{' '}
-                          {formatOut(ad.headerText)}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Commentaries */}
-                <div className="space-y-3 text-sm">
-                  {sutraDetail.k && (
-                    <div className="rounded-lg border border-border-subtle bg-canvas p-4 space-y-1">
-                      <div className="text-xs font-medium text-textMuted">Siddhānta Kaumudī</div>
-                      <p className="font-devanagari text-textPrimary leading-relaxed">
-                        <SanskritRichText
-                          text={sutraDetail.k}
-                          formatOut={formatOut}
-                          onSelectSutra={openSutraById}
-                        />
-                      </p>
-                    </div>
-                  )}
-                  {sutraDetail.l && sutraDetail.l !== sutraDetail.k && (
-                    <div className="rounded-lg border border-border-subtle bg-canvas p-4 space-y-1">
-                      <div className="text-xs font-medium text-textMuted">Laghu Siddhānta Kaumudī</div>
-                      <p className="font-devanagari text-textSecondary leading-relaxed">
-                        <SanskritRichText
-                          text={sutraDetail.l}
-                          formatOut={formatOut}
-                          onSelectSutra={openSutraById}
-                        />
-                      </p>
-                    </div>
-                  )}
-                  {sutraDetail.ks && (
-                    <div className="rounded-lg border border-border-subtle bg-canvas p-4 space-y-1">
-                      <div className="text-xs font-medium text-textMuted">Kāśikā Vṛtti</div>
-                      <p className="font-devanagari text-xs text-textSecondary leading-relaxed">
-                        <SanskritRichText
-                          text={sutraDetail.ks}
-                          formatOut={formatOut}
-                          onSelectSutra={openSutraById}
-                        />
-                      </p>
-                    </div>
-                  )}
-                </div>
-
-                {/* Lazy Adhyaya-Pada Classical Commentary Layers */}
-                <div className="border-t border-border-subtle pt-4 space-y-3">
-                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                    <span className="font-medium text-textMuted mr-1">Deep commentaries:</span>
-                    {(
-                      [
-                        ['tb', 'Tattvabodhinī'],
-                        ['bh', 'Mahābhāṣya'],
-                        ['pm', 'Padamañjarī'],
-                        ['navya', 'Navya (Manoramā / Śekhara)'],
-                      ] as const
-                    ).map(([tabKey, tabLabel]) => {
-                      const active = commentaryTab === tabKey;
-                      return (
-                        <button
-                          key={tabKey}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => {
-                            if (active) {
-                              setCommentaryTab('none');
-                              return;
-                            }
-                            setCommentaryTab(tabKey);
-                            void loadSutraCommentary(selectedSutraId).then((entry) => {
-                              setSutraCommentary(entry);
-                            });
-                          }}
-                          className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
-                            active
-                              ? 'bg-accent text-on-accent'
-                              : 'border border-border-subtle bg-canvas text-textSecondary hover:text-textPrimary'
-                          }`}
-                        >
-                          {tabLabel}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {commentaryTab !== 'none' && (
-                    <div className="rounded-lg border border-border-subtle bg-canvas p-4 space-y-2 text-xs max-h-72 overflow-y-auto">
-                      {!sutraCommentary ? (
-                        <p className="text-textMuted">Loading commentary shard</p>
-                      ) : commentaryTab === 'tb' ? (
-                        <p className="font-devanagari text-sm text-textPrimary leading-relaxed whitespace-pre-line">
-                          <SanskritRichText
-                            text={sutraCommentary.tb || 'No Tattvabodhinī entry recorded.'}
-                            formatOut={formatOut}
-                            onSelectSutra={openSutraById}
-                          />
-                        </p>
-                      ) : commentaryTab === 'bh' ? (
-                        <p className="font-devanagari text-sm text-textPrimary leading-relaxed whitespace-pre-line">
-                          <SanskritRichText
-                            text={sutraCommentary.bh || 'No Mahābhāṣya entry on this sūtra.'}
-                            formatOut={formatOut}
-                            onSelectSutra={openSutraById}
-                          />
-                        </p>
-                      ) : commentaryTab === 'pm' ? (
-                        <p className="font-devanagari text-sm text-textPrimary leading-relaxed whitespace-pre-line">
-                          <SanskritRichText
-                            text={sutraCommentary.pm || 'No Padamañjarī entry recorded.'}
-                            formatOut={formatOut}
-                            onSelectSutra={openSutraById}
-                          />
-                        </p>
-                      ) : (
-                        <div className="space-y-3">
-                          {sutraCommentary.prm && (
-                            <div>
-                              <div className="font-medium text-textMuted mb-1">Prauḍhamanoramā</div>
-                              <p className="font-devanagari text-sm text-textPrimary leading-relaxed">
-                                <SanskritRichText
-                                  text={sutraCommentary.prm}
-                                  formatOut={formatOut}
-                                  onSelectSutra={openSutraById}
-                                />
-                              </p>
-                            </div>
-                          )}
-                          {sutraCommentary.lss && (
-                            <div>
-                              <div className="font-medium text-textMuted mb-1">Laghuśabdenduśekhara</div>
-                              <p className="font-devanagari text-sm text-textPrimary leading-relaxed">
-                                <SanskritRichText
-                                  text={sutraCommentary.lss}
-                                  formatOut={formatOut}
-                                  onSelectSutra={openSutraById}
-                                />
-                              </p>
-                            </div>
-                          )}
-                          {sutraCommentary.su && (
-                            <div>
-                              <div className="font-medium text-textMuted mb-1">Sudhā</div>
-                              <p className="font-devanagari text-sm text-textPrimary leading-relaxed">
-                                <SanskritRichText
-                                  text={sutraCommentary.su}
-                                  formatOut={formatOut}
-                                  onSelectSutra={openSutraById}
-                                />
-                              </p>
-                            </div>
-                          )}
-                          {!sutraCommentary.prm && !sutraCommentary.lss && !sutraCommentary.su && (
-                            <p className="text-textMuted">No Navya-Vyākaraṇa sub-commentary recorded on this sūtra.</p>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {/* Extracted Kāśikā / Tattvabodhinī Cross-References */}
-                {sutraDetail.refs.length > 0 && (
-                  <div className="space-y-2">
-                    <div className="text-xs font-medium text-textMuted">
-                      Referenced sūtras in commentary
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {sutraDetail.refs.map((refId) => (
-                        <button
-                          key={refId}
-                          type="button"
-                          onClick={() => openSutraById(refId)}
-                          className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5 font-mono text-xs text-accent tabular-nums hover:border-accent transition-colors"
-                        >
-                          {refId}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Classical Prayogas */}
-                {sutraDetail.pr.length > 0 && (
-                  <div className="space-y-2 border-t border-border-subtle pt-4">
-                    <div className="text-xs font-medium text-textMuted">Classical literary prayogas</div>
-                    <ul className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-canvas text-xs">
-                      {sutraDetail.pr.map((p, idx) => (
-                        <li key={`${p.word}-${idx}`} className="p-3 space-y-0.5">
-                          <div className="font-devanagari font-medium text-textPrimary">
-                            {formatOut(p.word)} —{' '}
-                            <span className="font-normal text-textSecondary">
-                              {formatOut(p.text)} ({p.loc})
-                            </span>
-                          </div>
-                          {p.ref && <div className="font-devanagari text-textMuted">{formatOut(p.ref)}</div>}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {/* Ramayana Corpus Examples */}
-                {corpusOpen && (
-                  <div className="space-y-2 border-t border-border-subtle pt-4">
-                    <div className="text-xs font-medium text-textPrimary tabular-nums">
-                      Valmiki Ramayana corpus matches (Sutra {selectedSutraId})
-                    </div>
-                    {corpusExamples.length === 0 ? (
-                      <p className="text-xs text-textMuted">
-                        No audited Ramayana occurrences indexed under rule {selectedSutraId} in grammar-audits.json.
-                      </p>
-                    ) : (
-                      <ul className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-canvas text-xs">
-                        {corpusExamples.map((ex, idx) => (
-                          <li key={`${ex.verseId}-${idx}`} className="p-3 flex flex-wrap items-center justify-between gap-2">
-                            <div className="space-y-0.5">
-                              <div className="font-mono text-textMuted">
-                                Ramayana {ex.verseId} · <span className="text-textPrimary">{ex.matchedText}</span>
-                              </div>
-                              <div className="text-textSecondary">{ex.explanation}</div>
-                            </div>
-                            <Link
-                              href={ex.routeHref ?? `/books/ramayana/${ex.kandaSlug}/sarga-${ex.sargaNumber}`}
-                              className="inline-flex items-center gap-1 text-accent font-medium hover:underline"
-                            >
-                              <span>Open Sarga</span>
-                              <ArrowRight className="w-4 h-4 stroke-[1.5]" />
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="rounded-xl border border-border-subtle bg-surface p-5 text-xs text-textMuted">
-                No sūtra detail found for &ldquo;{selectedSutraId}&rdquo;. Try an Adhyāya.Pāda.Sūtra ID like 6.1.77 or 1.1.1.
-              </div>
-            )}
-          </div>
-        </div>
+        <AshtadhyayiTreeExplorer
+          formatOut={formatOut}
+          selectedSutraId={selectedSutraId}
+          onSelectSutraId={setSelectedSutraId}
+          onJumpToMode={(targetMode) => setMode(targetMode)}
+        />
       )}
 
       {/* MODE 4: Sandhi Joiner/Splitter & Karaka Helper */}

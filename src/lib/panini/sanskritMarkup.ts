@@ -31,9 +31,9 @@ const DEVANAGARI_DIGITS: Readonly<Record<string, string>> = {
 const SUTRA_ID_RE = /^[1-8]\.[1-4]\.[1-9][0-9]{0,2}$/;
 const DHATU_CODE_RE = /\b\d{2}\.\d{4}\b/g;
 
-// Ordered token matcher: anchors, paired inline tags, sutra brackets, and stray tags.
+// Ordered token matcher: anchors, varttika <!...!>, backtick quotes, paired inline tags, sutra brackets, and stray tags.
 const TOKEN_RE =
-  /(<a\b[^>]*href=['"]([^'"]+)['"][^>]*>([\s\S]*?)<\/a>)|(<(hl|w|qt|v|x|y|b|big)>([\s\S]*?)<\/\5>)|(<<([^<>]+)>>)|(\[\[([^\[\]]+)\]\])|(<\/?(?:hl|w|qt|v|x|y|b|big|a)\b[^>]*>)/gi;
+  /(<a\b[^>]*href=['"]([^'"]+)['"][^>]*>([\s\S]*?)<\/a>)|(<!([\s\S]*?)!>)|(`([^`\n]+)`)|(<(hl|w|qt|v|x|y|b|big)>([\s\S]*?)<\/\9>)|(<<([^<>]+)>>)|(\[\[([^\[\]]+)\]\])|(<\/?(?:hl|w|qt|v|x|y|b|big|a)\b[^>]*>)/gi;
 
 export function toAsciiSutraDigits(raw: string): string {
   return raw
@@ -72,11 +72,13 @@ export function parseSanskritMarkup(raw: string): ReadonlyArray<SanskritSegment>
     const fullMatch = match[0];
     const anchorHref = match[2];
     const anchorLabel = match[3];
-    const tagName = match[5]?.toLowerCase();
-    const tagInner = match[6];
-    const sutraQuoteInner = match[8];
-    const bracketInner = match[10];
-    const strayTag = match[11];
+    const varttikaBangInner = match[5];
+    const backtickInner = match[7];
+    const tagName = match[9]?.toLowerCase();
+    const tagInner = match[10];
+    const sutraQuoteInner = match[12];
+    const bracketInner = match[14];
+    const strayTag = match[15];
 
     if (anchorHref !== undefined && anchorLabel !== undefined) {
       const cleanLabel = anchorLabel.replace(/<[^>]+>/g, '');
@@ -85,6 +87,10 @@ export function parseSanskritMarkup(raw: string): ReadonlyArray<SanskritSegment>
       } else {
         segments.push({ kind: 'text', text: cleanLabel });
       }
+    } else if (varttikaBangInner !== undefined) {
+      segments.push({ kind: 'varttika', text: varttikaBangInner.trim() });
+    } else if (backtickInner !== undefined) {
+      segments.push({ kind: 'quote', text: backtickInner.trim() });
     } else if (tagName !== undefined && tagInner !== undefined) {
       const cleanInner = tagInner.replace(/<\/?(?:hl|w|qt|v|x|y|b|big|a)\b[^>]*>/gi, '');
       if (tagName === 'v') {

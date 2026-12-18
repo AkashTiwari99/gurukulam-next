@@ -138,4 +138,35 @@ describe('Panini Studio GUI & SSR contracts', () => {
     expect(html).not.toContain('text-[10px]');
     expect(html).not.toContain('text-[11px]');
   });
+
+  it('renders AshtadhyayiTreeExplorer with dual Ashtadhyayi & Fundamentals trees and sutra-only reading toggle', () => {
+    const loadModule = createTsxModuleLoader();
+    const { AshtadhyayiTreeExplorer } = loadModule(
+      path.resolve(process.cwd(), 'src/components/tools/AshtadhyayiTreeExplorer.tsx'),
+    ) as {
+      readonly AshtadhyayiTreeExplorer: React.ComponentType<{
+        readonly formatOut: (v: string) => string;
+        readonly selectedSutraId: string;
+        readonly onSelectSutraId: (id: string) => void;
+        readonly onJumpToMode: (m: 'word' | 'dhatu' | 'sandhi' | 'pratyahara' | 'shastra' | 'course') => void;
+      }>;
+    };
+
+    const html = renderToStaticMarkup(
+      React.createElement(AshtadhyayiTreeExplorer, {
+        formatOut: (v: string) => v,
+        selectedSutraId: '6.1.77',
+        onSelectSutraId: () => {},
+        onJumpToMode: () => {},
+      }),
+    );
+
+    expect(html).toContain('Tree 1 · Complete Aṣṭādhyāyī');
+    expect(html).toContain('Tree 2 · Fundamentals, Techniques &amp; Śāstra Files');
+    expect(html).toContain('Sūtra + Gloss');
+    expect(html).toContain('aria-pressed="false"');
+    expect(html).toContain('14 Māheśvara Sūtrāṇi');
+    expect(html).toContain('Open Pratyāhāra &amp; Śikṣā Lab');
+    expect(html).not.toContain('text-[10px]');
+  });
 });

@@ -226,6 +226,239 @@ export const STHANA_PRAYATNA_GUIDES: ReadonlyArray<SthanaGuideItem> = [
   },
 ];
 
+export interface FundamentalsTreeLeaf {
+  readonly id: string;
+  readonly title: string;
+  readonly sanskritLabel: string;
+  readonly summary: string;
+  readonly techniquePoints: ReadonlyArray<string>;
+  readonly keySutras: ReadonlyArray<string>;
+  readonly targetMode?: 'word' | 'dhatu' | 'sandhi' | 'pratyahara' | 'shastra' | 'course';
+  readonly targetLabel?: string;
+}
+
+export interface FundamentalsTreeBranch {
+  readonly id: string;
+  readonly title: string;
+  readonly sanskritLabel: string;
+  readonly subtitle: string;
+  readonly items: ReadonlyArray<FundamentalsTreeLeaf>;
+}
+
+export const PANINI_FUNDAMENTALS_TREE: ReadonlyArray<FundamentalsTreeBranch> = [
+  {
+    id: 'foundations',
+    title: '1. Phonetics, Māheśvara Sūtras & Pratyāhāras',
+    sanskritLabel: 'वर्णसमाम्नायः शिक्षा प्रत्याहारश्च',
+    subtitle: 'Sound classes, place of articulation, and shorthand notation underlying the entire grammar.',
+    items: [
+      {
+        id: 'maheshvara-14',
+        title: '14 Māheśvara Sūtrāṇi & Akṣarasamāmnāya',
+        sanskritLabel: 'अइउण् … हल् (१४ सूत्राणि)',
+        summary: 'Orders all Sanskrit vowels, semivowels, nasals, voiced/voiceless stops, and sibilants so any natural phonological class becomes a contiguous span.',
+        techniquePoints: [
+          '1–4 (अच्): Vowels arranged simple -> guṇa -> vṛddhi.',
+          '5–6 (यण्): Semivowels ह य व र ल; two ण् markers (अइउण् vs लण्) disambiguated per tradition.',
+          '7–14 (हल्): Nasal stops -> voiced aspirates -> voiced unaspirates -> voiceless -> spirants.',
+        ],
+        keySutras: ['1.1.71', '1.1.69', '8.4.68'],
+        targetMode: 'pratyahara',
+        targetLabel: 'Open Pratyāhāra & Śikṣā Lab',
+      },
+      {
+        id: 'pratyahara-tech',
+        title: 'Pratyāhāra Compression Technique',
+        sanskritLabel: 'आदिरन्त्येन सहेता',
+        summary: 'Pairs any initial letter with a following final it-consonant to denote all intervening phonemes while skipping intermediate it-markers.',
+        techniquePoints: [
+          'इक् (इ उ ऋ ऌ) triggers यण् (य् व् र् ल्) cleanly in 6.1.77 इको यणचि.',
+          'अल् covers every phoneme; झल् groups non-nasal stops + sibilants for consonant sandhi.',
+          'Dual णकार rule: 1.1.69 अणुदित्सवर्णस्य uses later लण्; all other rules use earlier अइउण्.',
+        ],
+        keySutras: ['1.1.71', '1.1.70', '1.1.69'],
+        targetMode: 'pratyahara',
+        targetLabel: 'Try 2-Click Pratyāhāra Builder',
+      },
+      {
+        id: 'shiksha-uccarana',
+        title: 'Pāṇinīya Śikṣā & Sthāna-Prayatna',
+        sanskritLabel: 'उच्चारणस्थानानि तुल्यास्यप्रयत्नम्',
+        summary: 'Defines homogeneity (सावर्ण्य) by matching articulatory place (स्थान) and intra-oral effort (आभ्यन्तरप्रयत्न), governing vowel coalescence and stop assimilation.',
+        techniquePoints: [
+          'कण्ठ्य (अ क ह ः), तालव्य (इ च य श), मूर्धन्य (ऋ ट र ष), दन्त्य (ऌ त ल स), ओष्ठ्य (उ प).',
+          'ह्रस्व अ is विवृत during derivation so it pairs with आ, then restored to संवृत at 8.4.68.',
+        ],
+        keySutras: ['1.1.9', '1.1.10', '6.1.101'],
+        targetMode: 'pratyahara',
+        targetLabel: 'Explore Articulation & 60 Śikṣā Verses',
+      },
+    ],
+  },
+  {
+    id: 'techniques',
+    title: '2. Sixfold Sūtra Architecture & Derivation Techniques',
+    sanskritLabel: 'षड्विधसूत्राणि अनुवृत्तिः असिद्धकाण्डम्',
+    subtitle: 'How Pāṇini encodes inheritance, rule-ordering zones, conflict precedence, and ghost-state markers.',
+    items: [
+      {
+        id: 'sadvidha-sutra',
+        title: 'Six Types of Sūtras (Ṣaḍvidha Sūtra Taxonomy)',
+        sanskritLabel: 'संज्ञा परिभाषा विधिः नियमोऽतिदेशोऽधिकारः',
+        summary: 'Every Aṣṭādhyāyī aphorism acts as either a technical definition, metarule, transformation rule, restriction, analogical extension, or domain header.',
+        techniquePoints: [
+          'संज्ञा (Definition): 1.1.1 वृद्धिरादैच्, 1.1.2 अदेङ् गुणः.',
+          'परिभाषा (Metarule): 1.1.49 षष्ठी स्थानेयोगा (genitive = "in place of"), 1.1.50 स्थानेऽन्तरतमः.',
+          'विधि (Operation): 6.1.77 इको यणचि | नियम (Restriction) | अतिदेश (Extension): 1.1.56 | अधिकार (Header): 3.1.1.',
+        ],
+        keySutras: ['1.1.1', '1.1.49', '1.1.50', '1.1.56', '6.1.77'],
+      },
+      {
+        id: 'anuvritti-adhikara',
+        title: 'Anuvṛtti (Inheritance) & Adhikāra (Scope Headers)',
+        sanskritLabel: 'अनुवृत्ति-अधिकार-सञ्चारः',
+        summary: 'Instead of repeating words across rules, Pāṇini carries terms downward via anuvṛtti from prior sūtras and frames blocks under adhikāra headings marked by svarita.',
+        techniquePoints: [
+          '1.3.1 भूवादयो धातवः anchors dhātu rules; 3.1.1 प्रत्ययः + 3.1.2 परश्च govern suffix placement across Adhyāyas 3–5.',
+          '6.1.72 संहितायाम् sets the continuous sandhi context across Paadas 6.1–6.3.',
+        ],
+        keySutras: ['1.3.1', '1.3.11', '3.1.1', '6.1.72'],
+      },
+      {
+        id: 'three-zones-precedence',
+        title: 'Visibility Zones (Tripādī / Ābhīya) & Conflict Resolution',
+        sanskritLabel: 'सपादसप्ताध्यायी · आभीय · त्रिपादी',
+        summary: 'Defines which rules can see prior outputs and resolves collisions between competing applicable operations.',
+        techniquePoints: [
+          'Sapādasaptādhyāyī (1.1.1–8.1.74): Mutually visible; conflicts resolve via पूर्व-पर-नित्य-अन्तरङ्ग-अपवाद (1.4.2 विप्रतिषेधे परं कार्यम्).',
+          'Ābhīya (6.4.22–6.4.175 असिद्धवदत्राभात्): Rules within this zone are mutually invisible.',
+          'Tripādī (8.2.1–8.4.68 पूर्वत्रासिद्धम्): Strictly unidirectional; later rules see earlier outputs, never vice versa.',
+        ],
+        keySutras: ['1.4.2', '6.4.22', '8.2.1', '8.4.2'],
+      },
+      {
+        id: 'it-anubandha',
+        title: 'It-Markers (Anubandha Ghost State)',
+        sanskritLabel: 'इत्संज्ञा (१.३.२–१.३.९ तस्य लोपः)',
+        summary: 'Tag letters attached to affixes and roots are deleted before speech output (1.3.9), yet leave morphological instructions behind (1.1.62 प्रत्ययलक्षणम्).',
+        techniquePoints: [
+          'क्/ङ्-it affixes (क्त, क्त्वा, ङित्-लकार) block guṇa and vṛddhi via 1.1.5 क्क्ङिति च.',
+          'ञ्/ण्-it affixes trigger vṛddhi via 7.2.115 अचो ञ्णिति.',
+          'ट्/क् augments attach before/after the stem via 1.1.46 आद्यन्तौ टकितौ.',
+        ],
+        keySutras: ['1.3.2', '1.3.9', '1.1.5', '1.1.46', '1.1.62'],
+      },
+    ],
+  },
+  {
+    id: 'prakriyas',
+    title: '3. Core Operational Grammars (Prakriyā Machines)',
+    sanskritLabel: 'सन्धि-सुबन्त-तिङन्त-कृदन्त-प्रक्रियाः',
+    subtitle: 'First-principles morphological and phonological pipelines implemented live in Panini Studio.',
+    items: [
+      {
+        id: 'sandhi-engine',
+        title: 'Sandhi Joining & Inverse Splitting',
+        sanskritLabel: 'संहितायां सन्धिप्रक्रिया',
+        summary: 'Computes vowel (यण्, गुण, वृद्धि, दीर्घ, पूर्वरूप), consonant (श्चुत्व, ष्टुत्व, जश्त्व, अनुनासिक, णत्व), and visarga transformations with step-by-step sūtras.',
+        techniquePoints: [
+          'यण् 6.1.77 (इ/उ/ऋ + असवर्ण अच् -> य्/व्/र्) & अयादि 6.1.78 (ए/ऐ/ओ/औ -> अय्/आय्/अव्/आव्).',
+          'णत्व 8.4.2 turns न -> ण across अट्-कु-पु-आङ्-नुम् interveners after र/ष.',
+        ],
+        keySutras: ['6.1.77', '6.1.87', '6.1.88', '6.1.101', '8.4.40', '8.4.2'],
+        targetMode: 'sandhi',
+        targetLabel: 'Open Sandhi & Kāraka Lab',
+      },
+      {
+        id: 'subanta-machine',
+        title: 'Subanta Nominal Declension & Kāraka System',
+        sanskritLabel: 'सुबन्त-कारक-प्रक्रिया (२१ प्रत्ययाः)',
+        summary: 'Attaches the 21 सुप् endings across 8 vibhaktis and 3 vacanas to any Devanagari stem using phonological stem-ending rules and णत्व/षत्व propagation.',
+        techniquePoints: [
+          '4.1.2 स्वौजसमौट्… defines the 3×7 case-number matrix from any prātipadika.',
+          'Kāraka relations (2.3.*) map syntactic roles (कर्ता, कर्म, करण, सम्प्रदान, अपादान, अधिकरण) to vibhakti forms.',
+        ],
+        keySutras: ['4.1.2', '1.2.45', '2.3.2', '2.3.13', '2.3.18', '7.3.102'],
+        targetMode: 'word',
+        targetLabel: 'Open Subanta Synthesizer',
+      },
+      {
+        id: 'tinanta-krdanta',
+        title: 'Tiṅanta 10-Gaṇa Verbs & Kṛdanta Participles',
+        sanskritLabel: 'तिङन्त-दशगण-कृदन्त-प्रक्रिया',
+        summary: 'Combines 10 Gaṇa vikaraṇas (शप् through णिच्), 18 Tiṅ suffixes across लट्/लोट्/लङ्/विधिलिङ्/लृट्, Karmaṇi यक् (3.1.67), and Kṛdantas.',
+        techniquePoints: [
+          'कर्तरि शप् (3.1.68) vs दिवादि श्यन् (3.1.69) vs रुधादि श्नम् infix (3.1.78) vs क्र्यादि श्ना (3.1.81).',
+          'लङ् adds उदात्त अट्/आट् augment via 6.4.71–6.4.72; क्त्वा vs ल्यप् controlled by 7.1.37.',
+        ],
+        keySutras: ['3.1.68', '3.1.67', '3.1.78', '3.4.78', '6.4.71', '7.1.37'],
+        targetMode: 'dhatu',
+        targetLabel: 'Open 10-Gaṇa Dhātu Synthesizer',
+      },
+    ],
+  },
+  {
+    id: 'shastras-files',
+    title: '4. Classical Śāstras, Textbooks & Lexicon Files',
+    sanskritLabel: 'शास्त्रग्रन्थ-पाठ्यक्रम-कोशसङ्ग्रहः',
+    subtitle: 'Direct learning access to all classical commentaries and pedagogical corpora bundled in Gurukulam.',
+    items: [
+      {
+        id: 'mahabhashya-file',
+        title: 'Patañjali’s Mahābhāṣya (Paspaśāhnika & Āhnikas)',
+        sanskritLabel: 'महाभाष्यम् (प्रदीप-उद्योत-सहितम्)',
+        summary: 'Patañjali’s foundational dialogue on why grammar is studied, word-meaning permanence, and philosophical defense of Pāṇini and Kātyāyana’s Vārttikas.',
+        techniquePoints: [
+          'Includes Bhāṣya chunks paired with Kaiyaṭa’s Pradīpa and Nāgeśa’s Uddyota.',
+          'Also indexed per-sūtra under Bhāṣya commentary tabs in the Aṣṭādhyāyī Tree.',
+        ],
+        keySutras: ['1.1.1', '1.1.21', '1.4.2'],
+        targetMode: 'shastra',
+        targetLabel: 'Read Mahābhāṣya in Śāstra Tab',
+      },
+      {
+        id: 'vakyapadiya-bhushana',
+        title: 'Vākyapadīyam & Vaiyākaraṇabhūṣaṇasāra',
+        sanskritLabel: 'वाक्यपदीयम् · भूषणसारः',
+        summary: 'Bhartṛhari’s 3-Kāṇḍa philosophy of Śabda-Brahman, Sphoṭa, and sentence holism alongside Kauṇḍabhaṭṭa’s 73-verse semantic synthesis.',
+        techniquePoints: [
+          'Vākyapadīyam Kāṇḍa 1 (Brahmakāṇḍa) with Svopajñavṛtti, Kāṇḍa 2 (Vākyakāṇḍa), Kāṇḍa 3 (Padakāṇḍa).',
+          'Bhūṣaṇasāra defines Dhātu-artha (व्यापार vs फल), Tiṅ-artha, and Kāraka ontology.',
+        ],
+        keySutras: ['1.4.23', '3.1.26'],
+        targetMode: 'shastra',
+        targetLabel: 'Read Vākyapadīyam & Bhūṣaṇasāra',
+      },
+      {
+        id: 'sk-course-linga',
+        title: 'Siddhānta Kaumudī (91 Prakaraṇas) & Liṅgānuśāsanam',
+        sanskritLabel: 'सिद्धान्तकौमुदी-पाठ्यक्रमः लिङ्गानुशासनम्',
+        summary: 'Bhaṭṭoji Dīkṣita’s thematic rearrangement of all ~3,983 sūtras into step-by-step prakaraṇas with Bālamanoramā commentary, plus 189 gender rules.',
+        techniquePoints: [
+          'Topic-by-topic learning path from संज्ञा -> परिभाषा -> सन्धि -> सुबन्त -> तिङन्त -> कृदन्त -> समास.',
+          'All 6,481 Kaumudī sūtra-topic cross-references indexed with clickable links.',
+        ],
+        keySutras: ['1.1.1', '2.1.1', '4.1.3'],
+        targetMode: 'course',
+        targetLabel: 'Open 91-Prakaraṇa SK Course',
+      },
+      {
+        id: 'candrika-kavya',
+        title: 'Upasargārtha Candrikā & Kāvya Prayogas (514 Sūtras)',
+        sanskritLabel: 'उपसर्गार्थचन्द्रिका काव्यप्रयोगाश्च',
+        summary: 'Semantic shifts induced by the 22 Sanskrit preverbs (प्रादयः, 236 roots) plus classical illustrations from Kālidāsa’s Raghuvaṃśam and epics.',
+        techniquePoints: [
+          'Shows how प्र, परा, अनु, उत्, वि shift both meaning and परस्मैपद/आत्मनेपद voice (1.3.19–1.3.71).',
+          'Classical Kāvya examples appear inline under each sūtra inside the Aṣṭādhyāyī Tree.',
+        ],
+        keySutras: ['1.4.58', '1.4.59', '1.3.19', '1.3.30'],
+        targetMode: 'dhatu',
+        targetLabel: 'Open Dhātu & Candrikā Explorer',
+      },
+    ],
+  },
+];
+
 export interface DailyQuizQuestion {
   readonly id: string;
   readonly category: 'PRATYAHARA' | 'KARAKA' | 'SANDHI';
