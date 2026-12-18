@@ -3,10 +3,10 @@
  * static shards (`public/panini-data/`). Zero Node-only imports for browser safety.
  */
 
-export const PANINI_DATA_SCHEMA_VERSION = '3.0.0';
-export const DEVANAGARI_BUCKET_COUNT = 16;
-export const DHATU_BUCKET_COUNT = 8;
-export const PADANTA_BUCKET_COUNT = 64;
+export const PANINI_DATA_SCHEMA_VERSION = '4.1.0';
+export const DEVANAGARI_BUCKET_COUNT = 1;
+export const DHATU_BUCKET_COUNT = 1;
+export const PADANTA_BUCKET_COUNT = 4;
 
 export function getDevanagariBucket(token: string): number {
   const clean = token.normalize('NFC').trim();
@@ -101,10 +101,7 @@ export type DhatuVoiceKey =
   | 'shuddha_kartari'
   | 'shuddha_karmani'
   | 'nich_kartari'
-  | 'nich_karmani'
-  | 'yang_karmani'
-  | 'yangluk_kartari'
-  | 'yangluk_karmani';
+  | 'nich_karmani';
 
 export interface StudioDhatuIndexItem {
   readonly c: string;
@@ -273,4 +270,21 @@ export interface StudioPrakriyaEntry {
 
 export interface StudioPrakriyaBucket {
   readonly items: ReadonlyArray<StudioPrakriyaEntry>;
+}
+
+export interface StudioCandrikaBundle {
+  readonly upasarga: ReadonlyArray<StudioUpasargaGroup>;
+  readonly akhyata: ReadonlyArray<StudioAkhyataKanda>;
+}
+
+export interface StudioShastraBundle {
+  readonly mahabhashyam: ReadonlyArray<StudioMahabhashyaChunk>;
+  readonly vakyapadeeyam: Readonly<Record<'1' | '2' | '3', StudioVakyapadiyaKandaShard>>;
+  readonly bhushanasara: ReadonlyArray<StudioBhushanasaraItem>;
+  readonly linganushasanam: ReadonlyArray<StudioLinganushasanaItem>;
+}
+
+export interface StudioSkCourseBundle {
+  readonly syllabus: ReadonlyArray<StudioSkPrakarana>;
+  readonly skaIndex: ReadonlyArray<StudioSkaEntry>;
 }

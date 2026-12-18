@@ -1,0 +1,141 @@
+import * as fs from 'node:fs';
+import { createRequire } from 'node:module';
+import * as path from 'node:path';
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import ts from 'typescript';
+import { describe, expect, it } from 'vitest';
+
+const nodeRequire = createRequire(import.meta.url);
+
+function resolveLocalModulePath(specifier: string, fromFile: string): string | null {
+  let candidateBase: string | null = null;
+  if (specifier.startsWith('@/')) {
+    candidateBase = path.resolve(process.cwd(), 'src', specifier.slice(2));
+  } else if (specifier.startsWith('./') || specifier.startsWith('../')) {
+    candidateBase = path.resolve(path.dirname(fromFile), specifier);
+  }
+  if (!candidateBase) return null;
+
+  for (const ext of ['', '.tsx', '.ts', '.mts', '.js']) {
+    const full = `${candidateBase}${ext}`;
+    if (fs.existsSync(full) && fs.statSync(full).isFile()) {
+      return full;
+    }
+  }
+  return null;
+}
+
+function createTsxModuleLoader() {
+  const cache = new Map<string, Record<string, unknown>>();
+
+  const loadModule = (absPath: string): Record<string, unknown> => {
+    const cached = cache.get(absPath);
+    if (cached) return cached;
+
+    const moduleExports: Record<string, unknown> = {};
+    cache.set(absPath, moduleExports);
+
+    const source = fs.readFileSync(absPath, 'utf8');
+    const transpiled = ts.transpileModule(source, {
+      fileName: absPath,
+      compilerOptions: {
+        jsx: ts.JsxEmit.ReactJSX,
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+        esModuleInterop: true,
+      },
+    }).outputText;
+
+    const localRequire = (specifier: string): unknown => {
+      if (specifier === 'next/link') {
+        return {
+          __esModule: true,
+          default: (props: { readonly href: string; readonly children?: React.ReactNode; readonly className?: string }) =>
+            React.createElement('a', { href: props.href, className: props.className }, props.children),
+        };
+      }
+      const localPath = resolveLocalModulePath(specifier, absPath);
+      if (localPath) return loadModule(localPath);
+      return nodeRequire(specifier);
+    };
+
+    const fn = new Function(
+      'exports',
+      'require',
+      'module',
+      '__filename',
+      '__dirname',
+      transpiled,
+    ) as (
+      exports: Record<string, unknown>,
+      require: (id: string) => unknown,
+      module: { exports: Record<string, unknown> },
+      filename: string,
+      dirname: string,
+    ) => void;
+
+    const mod = { exports: moduleExports };
+    fn(moduleExports, localRequire, mod, absPath, path.dirname(absPath));
+    cache.set(absPath, mod.exports);
+    return mod.exports;
+  };
+
+  return loadModule;
+}
+
+describe('Panini Studio GUI & SSR contracts', () => {
+  it('renders SanskritRichText without raw markup tags and converts Devanagari sutra refs to clickable buttons', () => {
+    const loadModule = createTsxModuleLoader();
+    const { SanskritRichText } = loadModule(
+      path.resolve(process.cwd(), 'src/components/tools/SanskritRichText.tsx'),
+    ) as {
+      readonly SanskritRichText: React.ComponentType<{
+        readonly text: string;
+        readonly formatOut: (v: string) => string;
+        readonly onSelectSutra?: (id: string) => void;
+      }>;
+    };
+
+    const html = renderToStaticMarkup(
+      React.createElement(SanskritRichText, {
+        text: '<<हलन्त्यम्>> [[८.१.१]] <hl>पदम्</hl> <v>वार्त्तिकम्</v>',
+        formatOut: (v: string) => v,
+        onSelectSutra: () => {},
+      }),
+    );
+
+    expect(html).not.toContain('<<');
+    expect(html).not.toContain('[[');
+    expect(html).not.toContain('<hl>');
+    expect(html).not.toContain('<v>');
+    expect(html).toContain('<button');
+    expect(html).toContain('>8.1.1</button>');
+    expect(html).toContain('हलन्त्यम्');
+    expect(html).toContain('पदम्');
+    expect(html).toContain('वार्त्तिकम्');
+  });
+
+  it('renders PaniniStudioPanel via SSR with accessible tablist, tabpanel, and zero micro-text slop', () => {
+    const loadModule = createTsxModuleLoader();
+    const { PaniniStudioPanel } = loadModule(
+      path.resolve(process.cwd(), 'src/components/tools/PaniniStudioPanel.tsx'),
+    ) as {
+      readonly PaniniStudioPanel: React.ComponentType<{ readonly isActiveTab: boolean }>;
+    };
+
+    const html = renderToStaticMarkup(
+      React.createElement(PaniniStudioPanel, { isActiveTab: true }),
+    );
+
+    expect(html).toContain('role="tablist"');
+    expect(html).toContain('aria-label="Panini Studio Modes"');
+    expect(html).toContain('role="tab"');
+    expect(html).toContain('role="tabpanel"');
+    expect(html).toContain('aria-labelledby="studio-tab-word"');
+    expect(html).toContain('aria-label="Paradigm class template"');
+    expect(html).toContain('बालक (रामवत्)');
+    expect(html).not.toContain('text-[10px]');
+    expect(html).not.toContain('text-[11px]');
+  });
+});

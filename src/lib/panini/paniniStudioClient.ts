@@ -13,11 +13,11 @@ import { approximateLatinToDevanagari } from '../search/sanskritQueryNormalizer'
 import { normalizeSutraKey } from './paniniKnowledgeLink';
 import {
   getDevanagariBucket,
-  getDhatuBucket,
   type DhatuVoiceKey,
   type PaniniDataManifest,
   type StudioAkhyataKanda,
   type StudioBhushanasaraItem,
+  type StudioCandrikaBundle,
   type StudioDhatuGanaShard,
   type StudioDhatuIndexItem,
   type StudioDhatuPrayogaItem,
@@ -29,6 +29,8 @@ import {
   type StudioPrakriyaEntry,
   type StudioShabdaBucket,
   type StudioShabdaRecord,
+  type StudioShastraBundle,
+  type StudioSkCourseBundle,
   type StudioSkPrakarana,
   type StudioSkaEntry,
   type StudioSutraCommentaryEntry,
@@ -95,7 +97,7 @@ interface GrammarAuditsPayload {
   >;
 }
 
-const IDB_NAME = 'gurukulam-panini-v1';
+const IDB_NAME = 'gurukulam-panini-v3';
 const IDB_STORE = 'shards';
 const IDB_VERSION = 1;
 
@@ -318,9 +320,8 @@ export async function loadSutraDetail(sutraId: string): Promise<StudioSutraDetai
   const norm = normalizeSutraKey(sutraId);
   const adhyaya = norm.split('.')[0];
   if (!adhyaya || !/^[1-8]$/.test(adhyaya)) return null;
-  const shard = await fetchVerifiedShard<Readonly<Record<string, StudioSutraDetail>>>(
-    `sutras-a${adhyaya}.json`,
-  );
+  const relPath = Number(adhyaya) <= 4 ? 'sutras-1-4.json' : 'sutras-5-8.json';
+  const shard = await fetchVerifiedShard<Readonly<Record<string, StudioSutraDetail>>>(relPath);
   return shard?.[norm] ?? null;
 }
 
@@ -330,12 +331,12 @@ export async function loadSutraCommentary(
   const norm = normalizeSutraKey(sutraId);
   const parts = norm.split('.');
   const adhyaya = parts[0];
-  const pada = parts[1];
-  if (!adhyaya || !pada || !/^[1-8]$/.test(adhyaya) || !/^[1-4]$/.test(pada)) {
+  const adhyayaNum = Number(adhyaya);
+  if (!Number.isInteger(adhyayaNum) || adhyayaNum < 1 || adhyayaNum > 8) {
     return null;
   }
   const shard = await fetchVerifiedShard<StudioSutraCommentaryShard>(
-    `commentaries-a${adhyaya}-p${pada}.json`,
+    adhyayaNum <= 4 ? 'commentaries-1-4.json' : 'commentaries-5-8.json',
   );
   return shard?.[norm] ?? null;
 }
@@ -375,55 +376,27 @@ export async function lookupShabda(rawQuery: string): Promise<ShabdaLookupResult
   }
 
   const altM = queryDevanagari.replace(/ं$/, 'म्');
-  const revBucketIdx = getDevanagariBucket(queryDevanagari);
-  const altBucketIdx = getDevanagariBucket(altM);
-
-  const [stemHits, reverseBucket, altReverseBucket] = await Promise.all([
+  const [stemHits, shabdaBucket] = await Promise.all([
     searchShabdaIndex(queryDevanagari, 8),
-    fetchVerifiedShard<StudioShabdaBucket>(`shabda-b${revBucketIdx}.json`),
-    altM !== queryDevanagari && altBucketIdx !== revBucketIdx
-      ? fetchVerifiedShard<StudioShabdaBucket>(`shabda-b${altBucketIdx}.json`)
-      : Promise.resolve(null),
+    fetchVerifiedShard<StudioShabdaBucket>('shabda-forms.json'),
   ]);
 
-  // Fetch buckets for top stem hits
-  const neededBuckets = [...new Set(stemHits.map((h) => h.b))];
-  const loadedBuckets = new Map<number, StudioShabdaBucket>();
-  if (reverseBucket) loadedBuckets.set(revBucketIdx, reverseBucket);
-  if (altReverseBucket) loadedBuckets.set(altBucketIdx, altReverseBucket);
-
-  await Promise.all(
-    neededBuckets.map(async (b) => {
-      if (!loadedBuckets.has(b)) {
-        const shard = await fetchVerifiedShard<StudioShabdaBucket>(`shabda-b${b}.json`);
-        if (shard) loadedBuckets.set(b, shard);
-      }
-    }),
-  );
-
   const stemMatches: StudioShabdaRecord[] = [];
-  for (const hit of stemHits) {
-    const rec = loadedBuckets.get(hit.b)?.stems[hit.i];
-    if (rec) stemMatches.push(rec);
+  if (shabdaBucket) {
+    for (const hit of stemHits) {
+      const rec = shabdaBucket.stems[hit.i];
+      if (rec) stemMatches.push(rec);
+    }
   }
 
   const reverseMatches: ReverseShabdaMatch[] = [];
   const revCoords =
-    reverseBucket?.reverse[queryDevanagari] ??
-    (altM !== queryDevanagari ? loadedBuckets.get(altBucketIdx)?.reverse[altM] : undefined) ??
+    shabdaBucket?.reverse[queryDevanagari] ??
+    (altM !== queryDevanagari ? shabdaBucket?.reverse[altM] : undefined) ??
     [];
-  const extraRevBuckets = [...new Set(revCoords.map((c) => c[0]))].filter(
-    (b) => !loadedBuckets.has(b),
-  );
-  await Promise.all(
-    extraRevBuckets.map(async (b) => {
-      const shard = await fetchVerifiedShard<StudioShabdaBucket>(`shabda-b${b}.json`);
-      if (shard) loadedBuckets.set(b, shard);
-    }),
-  );
 
-  for (const [stemBucket, stemIdx, cellIdx] of revCoords) {
-    const rec = loadedBuckets.get(stemBucket)?.stems[stemIdx];
+  for (const [, stemIdx, cellIdx] of revCoords) {
+    const rec = shabdaBucket?.stems[stemIdx];
     if (!rec) continue;
     const rawRow = Math.floor(cellIdx / 3);
     let vibhaktiIndex = rawRow;
@@ -449,9 +422,7 @@ export async function loadPrakriyaForWord(
 ): Promise<ReadonlyArray<StudioPrakriyaEntry>> {
   const cleanWord = stemWord.normalize('NFC').trim();
   if (!cleanWord) return [];
-  const shard = await fetchVerifiedShard<StudioPrakriyaBucket>(
-    `prakriya-b${getDevanagariBucket(cleanWord)}.json`,
-  );
+  const shard = await fetchVerifiedShard<StudioPrakriyaBucket>('prakriya.json');
   if (!shard) return [];
   return shard.items.filter(
     (it) => it.w === cleanWord && (targetForm === undefined || it.f === targetForm),
@@ -494,9 +465,7 @@ export async function loadDhatuForms(code: string): Promise<{
   readonly kartariA: ReadonlyArray<string>;
   readonly krut: Readonly<Record<string, string>>;
 } | null> {
-  const shard = await fetchVerifiedShard<StudioDhatuGanaShard>(
-    `dhatu-b${getDhatuBucket(code)}.json`,
-  );
+  const shard = await fetchVerifiedShard<StudioDhatuGanaShard>('dhatu-shuddha.json');
   if (!shard) return null;
   return {
     kartari: shard.kartari[code] ?? [],
@@ -505,13 +474,10 @@ export async function loadDhatuForms(code: string): Promise<{
   };
 }
 
-const VOICE_SHARD_PREFIX: Readonly<Record<Exclude<DhatuVoiceKey, 'shuddha_kartari'>, string>> = {
-  shuddha_karmani: 'dhatu-karmani',
-  nich_kartari: 'dhatu-nich-kartari',
-  nich_karmani: 'dhatu-nich-karmani',
-  yang_karmani: 'dhatu-yang',
-  yangluk_kartari: 'dhatu-yangluk-kartari',
-  yangluk_karmani: 'dhatu-yangluk-karmani',
+const VOICE_SHARD_FILE: Readonly<Record<Exclude<DhatuVoiceKey, 'shuddha_kartari'>, string>> = {
+  shuddha_karmani: 'dhatu-karmani.json',
+  nich_kartari: 'dhatu-nich-kartari.json',
+  nich_karmani: 'dhatu-nich-karmani.json',
 };
 
 export async function loadDhatuVoiceForms(
@@ -527,10 +493,8 @@ export async function loadDhatuVoiceForms(
     if (!base) return null;
     return { p: base.kartari, a: base.kartariA, krut: base.krut };
   }
-  const prefix = VOICE_SHARD_PREFIX[voice];
-  const shard = await fetchVerifiedShard<StudioDhatuVoiceShard>(
-    `${prefix}-b${getDhatuBucket(code)}.json`,
-  );
+  const relFile = VOICE_SHARD_FILE[voice];
+  const shard = await fetchVerifiedShard<StudioDhatuVoiceShard>(relFile);
   if (!shard) return null;
   return {
     p: shard.p?.[code] ?? [],
@@ -542,53 +506,50 @@ export async function loadDhatuVoiceForms(
 export async function loadDhatuPrayogas(
   code: string,
 ): Promise<ReadonlyArray<StudioDhatuPrayogaItem>> {
-  const shard = await fetchVerifiedShard<StudioDhatuPrayogaShard>(
-    `dhatu-prayogas-b${getDhatuBucket(code)}.json`,
-  );
+  const shard = await fetchVerifiedShard<StudioDhatuPrayogaShard>('dhatu-prayogas.json');
   return shard?.items[code] ?? [];
 }
 
 export async function loadUpasargaCandrika(): Promise<ReadonlyArray<StudioUpasargaGroup>> {
-  const [part1, part2] = await Promise.all([
-    fetchVerifiedShard<ReadonlyArray<StudioUpasargaGroup>>('candrika-upasarga-1.json'),
-    fetchVerifiedShard<ReadonlyArray<StudioUpasargaGroup>>('candrika-upasarga-2.json'),
-  ]);
-  return [...(part1 ?? []), ...(part2 ?? [])];
+  const bundle = await fetchVerifiedShard<StudioCandrikaBundle>('candrika.json');
+  return bundle?.upasarga ?? [];
 }
 
 export async function loadAkhyataCandrika(): Promise<ReadonlyArray<StudioAkhyataKanda>> {
-  return (await fetchVerifiedShard<ReadonlyArray<StudioAkhyataKanda>>('candrika-akhyata.json')) ?? [];
+  const bundle = await fetchVerifiedShard<StudioCandrikaBundle>('candrika.json');
+  return bundle?.akhyata ?? [];
 }
 
 export async function loadMahabhashyam(): Promise<ReadonlyArray<StudioMahabhashyaChunk>> {
-  return (await fetchVerifiedShard<ReadonlyArray<StudioMahabhashyaChunk>>('shastra-mahabhashyam.json')) ?? [];
+  const bundle = await fetchVerifiedShard<StudioShastraBundle>('shastra-texts.json');
+  return bundle?.mahabhashyam ?? [];
 }
 
 export async function loadVakyapadiyaKanda(
   kanda: '1' | '2' | '3',
 ): Promise<StudioVakyapadiyaKandaShard | null> {
-  return fetchVerifiedShard<StudioVakyapadiyaKandaShard>(`shastra-vakyapadeeyam-k${kanda}.json`);
+  const bundle = await fetchVerifiedShard<StudioShastraBundle>('shastra-texts.json');
+  return bundle?.vakyapadeeyam[kanda] ?? null;
 }
 
 export async function loadBhushanasara(): Promise<ReadonlyArray<StudioBhushanasaraItem>> {
-  return (await fetchVerifiedShard<ReadonlyArray<StudioBhushanasaraItem>>('shastra-bhushanasara.json')) ?? [];
+  const bundle = await fetchVerifiedShard<StudioShastraBundle>('shastra-texts.json');
+  return bundle?.bhushanasara ?? [];
 }
 
 export async function loadLinganushasanam(): Promise<ReadonlyArray<StudioLinganushasanaItem>> {
-  return (await fetchVerifiedShard<ReadonlyArray<StudioLinganushasanaItem>>('shastra-linganushasanam.json')) ?? [];
+  const bundle = await fetchVerifiedShard<StudioShastraBundle>('shastra-texts.json');
+  return bundle?.linganushasanam ?? [];
 }
 
 export async function loadSkCourseData(): Promise<{
   readonly syllabus: ReadonlyArray<StudioSkPrakarana>;
   readonly skaIndex: ReadonlyArray<StudioSkaEntry>;
 }> {
-  const [syllabus, skaIndex] = await Promise.all([
-    fetchVerifiedShard<ReadonlyArray<StudioSkPrakarana>>('course-sk-syllabus.json'),
-    fetchVerifiedShard<ReadonlyArray<StudioSkaEntry>>('course-ska-index.json'),
-  ]);
+  const bundle = await fetchVerifiedShard<StudioSkCourseBundle>('course-sk.json');
   return {
-    syllabus: syllabus ?? [],
-    skaIndex: skaIndex ?? [],
+    syllabus: bundle?.syllabus ?? [],
+    skaIndex: bundle?.skaIndex ?? [],
   };
 }
 

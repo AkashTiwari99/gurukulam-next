@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { ArrowRight, BookMarked, Layers } from 'lucide-react';
+import { SanskritRichText } from '@/components/tools/SanskritRichText';
 import {
   loadAkhyataCandrika,
   loadUpasargaCandrika,
@@ -10,27 +11,13 @@ import type {
   StudioAkhyataKanda,
   StudioUpasargaGroup,
 } from '@/lib/panini/paniniStudioTypes';
+import { parseDhatuCodes } from '@/lib/panini/sanskritMarkup';
 
 type CandrikaSubMode = 'upasarga' | 'akhyata';
 
 interface CandrikaReferenceViewProps {
   readonly formatOut: (text: string) => string;
   readonly onSelectDhatuCode?: (code: string) => void;
-}
-
-function renderCleanExample(raw: string, formatOut: (text: string) => string): React.ReactNode {
-  const parts = raw.split(/(<hl>.*?<\/hl>)/g);
-  return parts.map((part, idx) => {
-    if (part.startsWith('<hl>') && part.endsWith('</hl>')) {
-      const inner = part.slice(4, -5);
-      return (
-        <span key={idx} className="text-textPrimary font-medium">
-          {formatOut(inner)}
-        </span>
-      );
-    }
-    return <React.Fragment key={idx}>{formatOut(part)}</React.Fragment>;
-  });
 }
 
 export function CandrikaReferenceView({
@@ -47,8 +34,8 @@ export function CandrikaReferenceView({
 
   React.useEffect(() => {
     let active = true;
-    setLoading(true);
     if (subMode === 'upasarga' && upasargaGroups.length === 0) {
+      setLoading(true);
       void loadUpasargaCandrika().then((groups) => {
         if (!active) return;
         setUpasargaGroups(groups);
@@ -58,6 +45,7 @@ export function CandrikaReferenceView({
         setLoading(false);
       });
     } else if (subMode === 'akhyata' && akhyataKandas.length === 0) {
+      setLoading(true);
       void loadAkhyataCandrika().then((kandas) => {
         if (!active) return;
         setAkhyataKandas(kandas);
@@ -106,8 +94,8 @@ export function CandrikaReferenceView({
   }, [akhyataKandas, selectedKandaIdx, query]);
 
   return (
-    <div className="rounded-2xl border border-border-subtle bg-surface p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-3">
+    <div className="rounded-xl border border-border-subtle bg-surface p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -115,14 +103,14 @@ export function CandrikaReferenceView({
               setSubMode('upasarga');
               setQuery('');
             }}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
               subMode === 'upasarga'
                 ? 'bg-accent text-on-accent'
                 : 'border border-border-subtle bg-canvas text-textSecondary hover:text-textPrimary'
             }`}
           >
-            <Layers className="w-4 h-4" strokeWidth={1.5} />
-            <span>Upasargārtha Candrikā (236)</span>
+            <Layers className="w-4 h-4 stroke-[1.5]" />
+            <span>Upasargārtha Candrikā</span>
           </button>
           <button
             type="button"
@@ -130,14 +118,14 @@ export function CandrikaReferenceView({
               setSubMode('akhyata');
               setQuery('');
             }}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
               subMode === 'akhyata'
                 ? 'bg-accent text-on-accent'
                 : 'border border-border-subtle bg-canvas text-textSecondary hover:text-textPrimary'
             }`}
           >
-            <BookMarked className="w-4 h-4" strokeWidth={1.5} />
-            <span>Ākhyāta Candrikā (Verb Thesaurus)</span>
+            <BookMarked className="w-4 h-4 stroke-[1.5]" />
+            <span>Ākhyāta Candrikā</span>
           </button>
         </div>
 
@@ -147,11 +135,11 @@ export function CandrikaReferenceView({
           onChange={(e) => setQuery(e.target.value)}
           placeholder={subMode === 'upasarga' ? 'Filter dhātu or artha' : 'Filter meaning or verb'}
           aria-label="Filter Candrika entries"
-          className="w-56 rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 text-xs text-textPrimary focus:border-accent focus:outline-none"
+          className="w-full sm:w-56 rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 text-xs text-textPrimary placeholder:text-textMuted focus:border-accent focus:outline-none"
         />
       </div>
 
-      {loading && <p className="text-xs text-textMuted">Loading Candrikā shard…</p>}
+      {loading && <p className="text-xs text-textMuted">Loading Candrikā shard</p>}
 
       {!loading && subMode === 'upasarga' && upasargaGroups.length > 0 && (
         <div className="space-y-4">
@@ -161,9 +149,9 @@ export function CandrikaReferenceView({
                 key={`${grp.num}-${grp.name}`}
                 type="button"
                 onClick={() => setSelectedGroupName(grp.name)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-devanagari transition-colors ${
+                className={`rounded-md px-2.5 py-1 text-xs font-devanagari tabular-nums transition-colors ${
                   selectedGroupName === grp.name
-                    ? 'bg-accent text-on-accent'
+                    ? 'bg-accent text-on-accent font-medium'
                     : 'border border-border-subtle bg-canvas text-textSecondary hover:text-textPrimary'
                 }`}
               >
@@ -172,39 +160,52 @@ export function CandrikaReferenceView({
             ))}
           </div>
 
-          <div className="space-y-2.5 max-h-96 overflow-y-auto">
-            {filteredUpasargaItems.map((item, idx) => (
-              <div
-                key={`${item.dhatu}-${idx}`}
-                className="rounded-xl border border-border-subtle bg-canvas p-3.5 space-y-1.5 text-xs"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="font-devanagari text-sm font-semibold text-textPrimary">
-                    {formatOut(item.dhatu)} — <span className="font-normal text-textSecondary">{formatOut(item.artha)}</span>
+          {filteredUpasargaItems.length === 0 ? (
+            <p className="text-xs text-textMuted py-4">No Upasarga entries matched your filter.</p>
+          ) : (
+            <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
+              {filteredUpasargaItems.map((item, idx) => {
+                const validCodes = parseDhatuCodes(item.baseindex);
+                return (
+                  <div
+                    key={`${item.dhatu}-${idx}`}
+                    className="rounded-lg border border-border-subtle bg-canvas p-3.5 space-y-2 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="font-devanagari text-sm font-medium text-textPrimary">
+                        {formatOut(item.dhatu)} —{' '}
+                        <span className="font-normal text-textSecondary">{formatOut(item.artha)}</span>
+                      </div>
+                      {onSelectDhatuCode && validCodes.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {validCodes.map((code) => (
+                            <button
+                              key={code}
+                              type="button"
+                              onClick={() => onSelectDhatuCode(code)}
+                              className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-surface px-2 py-0.5 font-mono text-xs text-accent tabular-nums hover:border-accent transition-colors"
+                            >
+                              <span>{code}</span>
+                              <ArrowRight className="w-3.5 h-3.5 stroke-[1.5]" />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    {item.examples.length > 0 && (
+                      <ul className="space-y-1 pt-2 border-t border-border-subtle text-textSecondary">
+                        {item.examples.map((ex, eIdx) => (
+                          <li key={eIdx} className="font-devanagari leading-relaxed">
+                            <SanskritRichText text={ex} formatOut={formatOut} />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
-                  {item.baseindex && onSelectDhatuCode && (
-                    <button
-                      type="button"
-                      onClick={() => onSelectDhatuCode(item.baseindex!)}
-                      className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-surface px-2 py-0.5 font-mono text-[11px] text-accent hover:border-accent"
-                    >
-                      <span>{item.baseindex}</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </button>
-                  )}
-                </div>
-                {item.examples.length > 0 && (
-                  <ul className="space-y-1 pt-1 border-t border-border-subtle text-textSecondary">
-                    {item.examples.map((ex, eIdx) => (
-                      <li key={eIdx} className="font-devanagari leading-relaxed">
-                        {renderCleanExample(ex, formatOut)}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ))}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -216,9 +217,9 @@ export function CandrikaReferenceView({
                 key={k.kanda_id}
                 type="button"
                 onClick={() => setSelectedKandaIdx(idx)}
-                className={`rounded-lg px-3 py-1 text-xs font-devanagari transition-colors ${
+                className={`rounded-md px-3 py-1 text-xs font-devanagari transition-colors ${
                   selectedKandaIdx === idx
-                    ? 'bg-accent text-on-accent'
+                    ? 'bg-accent text-on-accent font-medium'
                     : 'border border-border-subtle bg-canvas text-textSecondary hover:text-textPrimary'
                 }`}
               >
@@ -227,53 +228,62 @@ export function CandrikaReferenceView({
             ))}
           </div>
 
-          <div className="space-y-3 max-h-96 overflow-y-auto">
-            {filteredAkhyataVargas.map((varga) => (
-              <div key={varga.varga_id} className="space-y-2">
-                <div className="text-xs font-semibold text-accent font-devanagari">
-                  {formatOut(varga.varga_name)}
-                </div>
-                {varga.shlokas.slice(0, 20).map((sh) => (
-                  <div
-                    key={`${varga.varga_id}-${sh.num}`}
-                    className="rounded-xl border border-border-subtle bg-canvas p-3.5 space-y-2 text-xs"
-                  >
-                    <p className="font-devanagari text-sm text-textPrimary leading-relaxed">
-                      {formatOut(sh.text)}
-                    </p>
-                    <div className="space-y-1.5">
-                      {sh.verbs.map((vg, vIdx) => (
-                        <div key={vIdx} className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-devanagari font-medium text-textSecondary">
-                            {formatOut(vg.artha)}:
-                          </span>
-                          {vg.entries.map((entry, eIdx) =>
-                            entry.dhatu_id && onSelectDhatuCode ? (
-                              <button
-                                key={eIdx}
-                                type="button"
-                                onClick={() => onSelectDhatuCode(entry.dhatu_id)}
-                                className="rounded-md border border-border-subtle bg-surface px-2 py-0.5 font-devanagari text-textPrimary hover:border-accent"
-                              >
-                                {formatOut(entry.form)} <span className="font-mono text-[10px] text-accent">({entry.dhatu_id})</span>
-                              </button>
-                            ) : (
-                              <span
-                                key={eIdx}
-                                className="rounded-md border border-border-subtle bg-surface px-2 py-0.5 font-devanagari text-textPrimary"
-                              >
-                                {formatOut(entry.form)}
-                              </span>
-                            ),
-                          )}
-                        </div>
-                      ))}
-                    </div>
+          {filteredAkhyataVargas.length === 0 ? (
+            <p className="text-xs text-textMuted py-4">No Ākhyāta entries matched your filter.</p>
+          ) : (
+            <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
+              {filteredAkhyataVargas.map((varga) => (
+                <div key={varga.varga_id} className="space-y-2">
+                  <div className="text-xs font-medium text-textMuted font-devanagari">
+                    {formatOut(varga.varga_name)}
                   </div>
-                ))}
-              </div>
-            ))}
-          </div>
+                  {varga.shlokas.slice(0, 20).map((sh) => (
+                    <div
+                      key={`${varga.varga_id}-${sh.num}`}
+                      className="rounded-lg border border-border-subtle bg-canvas p-3.5 space-y-2 text-xs"
+                    >
+                      <p className="font-devanagari text-sm text-textPrimary leading-relaxed">
+                        {formatOut(sh.text)}
+                      </p>
+                      <div className="space-y-1.5">
+                        {sh.verbs.map((vg, vIdx) => (
+                          <div key={vIdx} className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-devanagari font-medium text-textSecondary">
+                              {formatOut(vg.artha)}:
+                            </span>
+                            {vg.entries.map((entry, eIdx) => {
+                              const validCodes = parseDhatuCodes(entry.dhatu_id);
+                              if (validCodes.length > 0 && onSelectDhatuCode) {
+                                return validCodes.map((code) => (
+                                  <button
+                                    key={`${eIdx}-${code}`}
+                                    type="button"
+                                    onClick={() => onSelectDhatuCode(code)}
+                                    className="rounded-md border border-border-subtle bg-surface px-2 py-0.5 font-devanagari text-xs text-textPrimary hover:border-accent transition-colors"
+                                  >
+                                    {formatOut(entry.form)}{' '}
+                                    <span className="font-mono text-xs text-accent tabular-nums">({code})</span>
+                                  </button>
+                                ));
+                              }
+                              return (
+                                <span
+                                  key={eIdx}
+                                  className="rounded-md border border-border-subtle bg-surface px-2 py-0.5 font-devanagari text-xs text-textSecondary"
+                                >
+                                  {formatOut(entry.form)}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

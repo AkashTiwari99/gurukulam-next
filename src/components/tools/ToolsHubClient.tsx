@@ -6,11 +6,11 @@ import {
   ArrowRight,
   BookOpen,
   Check,
+  CheckCircle2,
   Copy,
   Keyboard,
   Languages,
   SearchCheck,
-  Sparkles,
   Wrench,
 } from 'lucide-react';
 import { VedicKeyboard } from '@/components/keyboard/VedicKeyboard';
@@ -204,7 +204,7 @@ export function ToolsHubClient() {
         role="tablist"
         aria-label="Gurukulam Tools"
         onKeyDown={handleTabKeyDown}
-        className="flex items-center gap-2 overflow-x-auto border-b border-border-subtle pb-2"
+        className="flex items-center gap-1 overflow-x-auto border-b border-border-subtle"
       >
         {TOOL_TABS.map((tab) => {
           const Icon = tab.icon;
@@ -221,18 +221,18 @@ export function ToolsHubClient() {
               aria-selected={isSelected}
               tabIndex={isSelected ? 0 : -1}
               onClick={() => setActiveTab(tab.id)}
-              className={`relative flex-none inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors whitespace-nowrap min-h-[40px] ${
+              className={`relative flex-none inline-flex items-center gap-2 rounded-t-lg px-4 py-2.5 text-sm font-medium transition-colors whitespace-nowrap h-10 ${
                 isSelected
-                  ? 'bg-surface text-accent border border-border-strong'
-                  : 'text-textSecondary hover:text-textPrimary hover:bg-subtle border border-transparent'
+                  ? 'text-textPrimary'
+                  : 'text-textMuted hover:text-textPrimary'
               }`}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className="w-4 h-4 stroke-[1.5]" />
               <span>{tab.label}</span>
               {isSelected && (
                 <span
                   aria-hidden="true"
-                  className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-accent"
+                  className="absolute inset-x-0 bottom-0 h-0.5 bg-accent"
                 />
               )}
             </button>
@@ -258,14 +258,14 @@ export function ToolsHubClient() {
         hidden={activeTab !== 'analyzer'}
         className="space-y-6"
       >
-        <div className="rounded-2xl border border-border-subtle bg-surface p-5 space-y-4">
+        <div className="rounded-xl border border-border-subtle bg-surface p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-semibold text-textPrimary">
+            <div className="space-y-1">
+              <h2 className="text-base font-medium text-textPrimary">
                 Sanskrit Shloka &amp; Sandhi Analyzer
               </h2>
               <p className="text-xs text-textSecondary">
-                Test Pingala Chandas prosody, Paninian Sandhi rules, 7.1.37 Ktva/Lyap, and 2.3.19/2.3.16 Karaka checks live.
+                Test Pingala Chandas prosody, Paninian Sandhi rules, 7.1.37 Ktva/Lyap, and 2.3.19/2.3.16 Karaka checks.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -274,7 +274,7 @@ export function ToolsHubClient() {
                   key={sample.label}
                   type="button"
                   onClick={() => setDraftText(sample.text)}
-                  className="rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 text-xs font-medium text-textSecondary hover:text-textPrimary hover:border-border-strong transition-colors"
+                  className="rounded-md border border-border-subtle bg-canvas px-3 py-1.5 text-xs font-medium text-textSecondary hover:text-textPrimary hover:border-border-strong transition-colors"
                 >
                   {sample.label}
                 </button>
@@ -291,16 +291,16 @@ export function ToolsHubClient() {
               value={draftText}
               onChange={(e) => setDraftText(e.target.value)}
               rows={3}
-              placeholder="देवनागरी श्लोकः वा वाक्यं लिखन्तु..."
-              className="w-full rounded-xl border border-border-subtle bg-canvas p-4 font-devanagari text-lg text-textPrimary placeholder:text-textMuted focus:border-accent focus:outline-none"
+              placeholder="देवनागरी श्लोकः वा वाक्यम्"
+              className="w-full rounded-lg border border-border-subtle bg-canvas p-4 font-devanagari text-lg text-textPrimary placeholder:text-textMuted focus:border-accent focus:outline-none"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-          <div className="rounded-2xl border border-border-subtle bg-surface p-5 space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-textPrimary">
-              <Sparkles className="w-4 h-4 text-accent" />
+          <div className="rounded-xl border border-border-subtle bg-surface p-5 space-y-3">
+            <div className="flex items-center gap-2 text-sm font-medium text-textPrimary">
+              <CheckCircle2 className="w-4 h-4 text-textMuted stroke-[1.5]" />
               <span>Chandas &amp; Prastara Diagnostics</span>
             </div>
             <ShlokaDiagnosticCard
@@ -330,21 +330,21 @@ export function ToolsHubClient() {
         hidden={activeTab !== 'keyboard'}
         className="space-y-4"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-subtle bg-surface px-5 py-4">
-          <div>
-            <h2 className="text-base font-semibold text-textPrimary">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface px-5 py-4">
+          <div className="space-y-1">
+            <h2 className="text-base font-medium text-textPrimary">
               Vedic Devanagari Virtual Keyboard
             </h2>
             <p className="text-xs text-textSecondary">
-              Includes vowels, matra toggle, consonants, Rigvedic svaras, Samavedic notations, and Siddhanta/Adishila fonts.
+              Vowels, matra toggle, consonants, Rigvedic svaras, Samavedic notations, and Siddhanta/Adishila fonts.
             </p>
           </div>
           <Link
             href="/keyboard"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-canvas px-3 py-2 text-xs font-medium text-textPrimary hover:border-accent hover:text-accent transition-colors"
+            className="inline-flex items-center gap-2 rounded-lg border border-border-subtle bg-canvas px-3 py-2 text-xs font-medium text-textPrimary hover:border-border-strong transition-colors"
           >
             <span>Open standalone keyboard</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-4 h-4 stroke-[1.5] text-textMuted" />
           </Link>
         </div>
 
@@ -359,10 +359,10 @@ export function ToolsHubClient() {
         hidden={activeTab !== 'transliterate'}
         className="space-y-6"
       >
-        <div className="rounded-2xl border border-border-subtle bg-surface p-5 space-y-4">
+        <div className="rounded-xl border border-border-subtle bg-surface p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-semibold text-textPrimary">
+            <div className="space-y-1">
+              <h2 className="text-base font-medium text-textPrimary">
                 Multi-Script Transliterator
               </h2>
               <p className="text-xs text-textSecondary">
@@ -375,7 +375,7 @@ export function ToolsHubClient() {
                   key={opt.id}
                   type="button"
                   onClick={() => setTargetScript(opt.id)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                  className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                     targetScript === opt.id
                       ? 'bg-accent text-on-accent'
                       : 'border border-border-subtle bg-canvas text-textSecondary hover:text-textPrimary'
@@ -388,7 +388,7 @@ export function ToolsHubClient() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <label htmlFor="tools-trans-source" className="text-xs font-medium text-textMuted">
                 Devanagari Input
               </label>
@@ -397,11 +397,11 @@ export function ToolsHubClient() {
                 value={transSource}
                 onChange={(e) => setTransSource(e.target.value)}
                 rows={4}
-                className="w-full rounded-xl border border-border-subtle bg-canvas p-3.5 font-devanagari text-base text-textPrimary focus:border-accent focus:outline-none"
+                className="w-full rounded-lg border border-border-subtle bg-canvas p-4 font-devanagari text-base text-textPrimary focus:border-accent focus:outline-none"
               />
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-textMuted">
                   Output ({SUPPORTED_SCRIPTS.find((s) => s.id === targetScript)?.label ?? targetScript})
@@ -409,14 +409,14 @@ export function ToolsHubClient() {
                 <button
                   type="button"
                   onClick={handleCopyTrans}
-                  className="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-canvas px-2.5 py-1 text-xs font-medium text-textSecondary hover:text-textPrimary"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-canvas px-2.5 py-1 text-xs font-medium text-textSecondary hover:text-textPrimary transition-colors"
                 >
-                  {copiedTrans ? <Check className="w-3.5 h-3.5 text-accent" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedTrans ? <Check className="w-4 h-4 stroke-[1.5] text-accent" /> : <Copy className="w-4 h-4 stroke-[1.5] text-textMuted" />}
                   <span>{copiedTrans ? 'Copied' : 'Copy'}</span>
                 </button>
               </div>
               <div
-                className={`min-h-[112px] rounded-xl border border-border-subtle bg-canvas p-3.5 text-base text-textPrimary whitespace-pre-wrap ${getScriptFontClass(
+                className={`min-h-28 rounded-lg border border-border-subtle bg-canvas p-4 text-base text-textPrimary whitespace-pre-wrap ${getScriptFontClass(
                   targetScript,
                 )}`}
               >
@@ -427,8 +427,8 @@ export function ToolsHubClient() {
         </div>
 
         <div className="space-y-3">
-          <div className="flex items-center gap-2 text-sm font-semibold text-textPrimary">
-            <Wrench className="w-4 h-4 text-accent" />
+          <div className="flex items-center gap-2 text-sm font-medium text-textPrimary">
+            <Wrench className="w-4 h-4 stroke-[1.5] text-textMuted" />
             <span>Gurukulam Shastra &amp; Corpus Workspaces</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -436,13 +436,13 @@ export function ToolsHubClient() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="group rounded-2xl border border-border-subtle bg-surface p-4 hover:border-accent transition-colors flex flex-col justify-between gap-2"
+                className="group rounded-xl border border-border-subtle bg-surface p-4 hover:border-border-strong transition-colors flex flex-col justify-between gap-2"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-textPrimary group-hover:text-accent transition-colors">
+                  <span className="text-sm font-medium text-textPrimary group-hover:text-accent transition-colors">
                     {item.title}
                   </span>
-                  <ArrowRight className="w-4 h-4 text-textMuted group-hover:text-accent transition-colors" />
+                  <ArrowRight className="w-4 h-4 stroke-[1.5] text-textMuted group-hover:text-accent transition-colors" />
                 </div>
                 <p className="text-xs text-textSecondary leading-relaxed">{item.description}</p>
               </Link>

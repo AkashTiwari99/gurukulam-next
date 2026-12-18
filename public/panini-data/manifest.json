@@ -1,13 +1,13 @@
 {
-  "schemaVersion": "3.0.0",
-  "generatedAt": "2026-12-16T16:54:26.895Z",
+  "schemaVersion": "4.1.0",
+  "generatedAt": "2026-12-18T16:23:44.069Z",
   "counts": {
     "sutras": 3983,
     "shabdas": 9007,
     "dhatus": 2259,
     "prakriyas": 4863,
     "padantaForms": 1433748,
-    "commentaries": 32,
+    "commentaries": 2,
     "prakaranas": 91
   },
   "shards": {
@@ -16,1075 +16,110 @@
       "bytes": 408446,
       "sha256": "0c1078c8d95187558f3624dcad80a4fe8c13d8af47b2980e9b9d93d2556a24fa"
     },
-    "sutras-a1.json": {
-      "path": "sutras-a1.json",
-      "bytes": 670606,
-      "sha256": "c6bbc24d2c48c486463bf261429d2e5b3fb82827cfa8531dd88fba8bb4505206"
+    "sutras-1-4.json": {
+      "path": "sutras-1-4.json",
+      "bytes": 3043316,
+      "sha256": "8878ad4c1ee889f5640a76af6b92b52de18578156b4f750ad11e59a5b5e8ed05"
     },
-    "sutras-a2.json": {
-      "path": "sutras-a2.json",
-      "bytes": 507056,
-      "sha256": "9f3dddafacd44ab8b17bb28dd036b9e5fce2d3dbfda78549abd4f2bc4f030e43"
+    "sutras-5-8.json": {
+      "path": "sutras-5-8.json",
+      "bytes": 3769081,
+      "sha256": "25342d430a266dbd9734dfd0853f0fb4d918a569fdb950a7b525c0bd7fca1e10"
     },
-    "sutras-a3.json": {
-      "path": "sutras-a3.json",
-      "bytes": 989576,
-      "sha256": "1045afb16c20ee8b2f1e4d85760b93bf266823daa970aca6e83ed2f82eb4b989"
+    "commentaries-1-4.json": {
+      "path": "commentaries-1-4.json",
+      "bytes": 11157570,
+      "sha256": "4c5b8887b36227e3237a083571ffca7aafa9c110b4941f51c715a215cdda20c4"
     },
-    "sutras-a4.json": {
-      "path": "sutras-a4.json",
-      "bytes": 876081,
-      "sha256": "8fd4f94c5c42ab56da54e93488e0ec777b5bdcf9abb945cec20abb235d4f0eb9"
-    },
-    "sutras-a5.json": {
-      "path": "sutras-a5.json",
-      "bytes": 761667,
-      "sha256": "60f39d0fe9af3adff8d50c633cbd15257d3e8ba4c145fff09a07154d6fadf1ef"
-    },
-    "sutras-a6.json": {
-      "path": "sutras-a6.json",
-      "bytes": 1317402,
-      "sha256": "417805eed4477d219c42f6e340c88dbf88f2acebbaaf4278ebcbbbf7ada5e9ba"
-    },
-    "sutras-a7.json": {
-      "path": "sutras-a7.json",
-      "bytes": 957883,
-      "sha256": "4614a777c77d35d242c455bffe00558888221f429849d36dd9538ec28778f925"
-    },
-    "sutras-a8.json": {
-      "path": "sutras-a8.json",
-      "bytes": 732132,
-      "sha256": "02b7a40193c59c3a3e096339b3d20371f1ae7ca3775d9e2cdee4c874c6d5e946"
-    },
-    "commentaries-a1-p1.json": {
-      "path": "commentaries-a1-p1.json",
-      "bytes": 1762314,
-      "sha256": "4314e3cfb4d20dcc77fb78666ae940f024a7f8ab15907bbe17fe6c281b4b0d1f"
-    },
-    "commentaries-a1-p2.json": {
-      "path": "commentaries-a1-p2.json",
-      "bytes": 749661,
-      "sha256": "54f10111fe9fd028d0f51fbdadf61aa34cf1aaffae7b94c9564356224e4e1c73"
-    },
-    "commentaries-a1-p3.json": {
-      "path": "commentaries-a1-p3.json",
-      "bytes": 567922,
-      "sha256": "c7731275bf9df5d9a4f3e9b10fea65371f492d05ea3fe98fdbb9d718800cc935"
-    },
-    "commentaries-a1-p4.json": {
-      "path": "commentaries-a1-p4.json",
-      "bytes": 1003556,
-      "sha256": "d81de3801e093d189ce830a69cec606d0d17a801a107b34c696ea06b7773e143"
-    },
-    "commentaries-a2-p1.json": {
-      "path": "commentaries-a2-p1.json",
-      "bytes": 615094,
-      "sha256": "94f3cbb2f04aa35efaa73a278509450597dec8be996bf59a1208585098b8157c"
-    },
-    "commentaries-a2-p2.json": {
-      "path": "commentaries-a2-p2.json",
-      "bytes": 462350,
-      "sha256": "071d69ecf10c4ae89997e33b76097a612dc12a2dbc07bcf9007510ce88028c05"
-    },
-    "commentaries-a2-p3.json": {
-      "path": "commentaries-a2-p3.json",
-      "bytes": 547156,
-      "sha256": "88aff24a5fa723a27e1aa9fbb1a437c4cd78775c144bd6d8031bb2350b447206"
-    },
-    "commentaries-a2-p4.json": {
-      "path": "commentaries-a2-p4.json",
-      "bytes": 475008,
-      "sha256": "5ce69bc6ead2505baaf2c2d91f250988c6be47b7a1ca561f78d073ca18e8dd8b"
-    },
-    "commentaries-a3-p1.json": {
-      "path": "commentaries-a3-p1.json",
-      "bytes": 1260627,
-      "sha256": "fff0845acd38aa23842365583d26cca602e40dbd2d56b82899936a29017a5691"
-    },
-    "commentaries-a3-p2.json": {
-      "path": "commentaries-a3-p2.json",
-      "bytes": 581129,
-      "sha256": "df97ef077e9288c34a93b10860700490b00ae1666dda567cbf1190e821a5f456"
-    },
-    "commentaries-a3-p3.json": {
-      "path": "commentaries-a3-p3.json",
-      "bytes": 474638,
-      "sha256": "98ab1d3da2fac238afeb886c4937cbaba9695955aaafef091de886f3de10dfd6"
-    },
-    "commentaries-a3-p4.json": {
-      "path": "commentaries-a3-p4.json",
-      "bytes": 427105,
-      "sha256": "20f05be37dd230ec2ee92bf05adaeeacf5547b6eb2879c4fce87ff1e84ead338"
-    },
-    "commentaries-a4-p1.json": {
-      "path": "commentaries-a4-p1.json",
-      "bytes": 1310539,
-      "sha256": "ac8e811d4c41544900e05d75fcbd6b98727d337264d534055e6b89359deaa687"
-    },
-    "commentaries-a4-p2.json": {
-      "path": "commentaries-a4-p2.json",
-      "bytes": 358060,
-      "sha256": "4a3248763264c6cfef4e4f248b799cedd046d353719a69ac05772144f7fe1c94"
-    },
-    "commentaries-a4-p3.json": {
-      "path": "commentaries-a4-p3.json",
-      "bytes": 379237,
-      "sha256": "ca612fbdc35476bbc7118a266e870fcd15c55131d01f616eb77a1dfc2c4c7db9"
-    },
-    "commentaries-a4-p4.json": {
-      "path": "commentaries-a4-p4.json",
-      "bytes": 183189,
-      "sha256": "41c40226eb316a4002c0ebd2e089207f6f2c218a5f640d9fa4b3aab23abfa5dc"
-    },
-    "commentaries-a5-p1.json": {
-      "path": "commentaries-a5-p1.json",
-      "bytes": 528914,
-      "sha256": "cc372dafaa851e4a4fe7bbc898bb3e55bb2973b23f56373aaad9494918515e4e"
-    },
-    "commentaries-a5-p2.json": {
-      "path": "commentaries-a5-p2.json",
-      "bytes": 475931,
-      "sha256": "1823149ff27f6d54d48903a71ae2c1e7f510c88a9550582a0764a1f1b60c09a2"
-    },
-    "commentaries-a5-p3.json": {
-      "path": "commentaries-a5-p3.json",
-      "bytes": 358441,
-      "sha256": "27b5c64d67f23ff0b27ea5c191feabdd9ddcf276868714f4249930a08c32a245"
-    },
-    "commentaries-a5-p4.json": {
-      "path": "commentaries-a5-p4.json",
-      "bytes": 363041,
-      "sha256": "55ade47178074fe91a08e72ad3d1266ee339dd00332d980348fffe4758776041"
-    },
-    "commentaries-a6-p1.json": {
-      "path": "commentaries-a6-p1.json",
-      "bytes": 1325852,
-      "sha256": "de3ffad17d3ee3b891f8787d39c9ff729cb72f2340690e6c02c1600c173533ec"
-    },
-    "commentaries-a6-p2.json": {
-      "path": "commentaries-a6-p2.json",
-      "bytes": 297835,
-      "sha256": "c03f354a0c93198d4aad0324629882edbffa1105294129dc3c733eaaff88943a"
-    },
-    "commentaries-a6-p3.json": {
-      "path": "commentaries-a6-p3.json",
-      "bytes": 520598,
-      "sha256": "a502c0031bec9074d872304170f3082740d646802b9ed941702042d2fb007af7"
-    },
-    "commentaries-a6-p4.json": {
-      "path": "commentaries-a6-p4.json",
-      "bytes": 1010275,
-      "sha256": "4590a7c133b54c481e1d0b90b1f719f2d31010db0a05f2f5cffaa65bf4dd4c69"
-    },
-    "commentaries-a7-p1.json": {
-      "path": "commentaries-a7-p1.json",
-      "bytes": 867320,
-      "sha256": "9166f81e66016ebae54f1d77ff6be2e95b704976fbc8c9405ede38a57d6c7422"
-    },
-    "commentaries-a7-p2.json": {
-      "path": "commentaries-a7-p2.json",
-      "bytes": 631395,
-      "sha256": "dba4ae1f24b5e45c14f6816d14b30773de971a0fd38a7976ff15953d8ba82080"
-    },
-    "commentaries-a7-p3.json": {
-      "path": "commentaries-a7-p3.json",
-      "bytes": 548109,
-      "sha256": "5398ca5b0d2def6066cf5243d617bde08d32933d3d29ff1b277a809811ffd9d7"
-    },
-    "commentaries-a7-p4.json": {
-      "path": "commentaries-a7-p4.json",
-      "bytes": 421310,
-      "sha256": "ad5ed0174d6105ae03897e1e7c9dd8c11d4447362088ad8307cfbce222b0399f"
-    },
-    "commentaries-a8-p1.json": {
-      "path": "commentaries-a8-p1.json",
-      "bytes": 368721,
-      "sha256": "c4daa428a98b05af6b7a5fd084f236c202ab052f7a1cc3903148f0bfdd49bcf2"
-    },
-    "commentaries-a8-p2.json": {
-      "path": "commentaries-a8-p2.json",
-      "bytes": 621664,
-      "sha256": "0380a9b78e749a5c5b400dc8f6f8dc0d5520ed133cc65db3a37478c19aeca18b"
-    },
-    "commentaries-a8-p3.json": {
-      "path": "commentaries-a8-p3.json",
-      "bytes": 871751,
-      "sha256": "e1f098acfa62195af6d57e2b56e2ba57a18d3278d3245a433f202183617a556e"
-    },
-    "commentaries-a8-p4.json": {
-      "path": "commentaries-a8-p4.json",
-      "bytes": 324827,
-      "sha256": "72072f40828a00979fad9b302b45f9e1ab7ef9a63a3c242896882ad239209a58"
+    "commentaries-5-8.json": {
+      "path": "commentaries-5-8.json",
+      "bytes": 9535969,
+      "sha256": "4504235304a1dfc1da567aca5d405ad0b494a55c8484fad6401f74d1c3befc27"
     },
     "shabda-index.json": {
       "path": "shabda-index.json",
-      "bytes": 1281169,
-      "sha256": "a026c7a2051963dc8c15339dbbfdd5514e7a271810724d5e65be013e3cffd16b"
+      "bytes": 1287985,
+      "sha256": "e8527cf7f024d54e3b2fa5cca8d43a618cdf0f5c982daf07cdc05c1d7437eaec"
     },
-    "shabda-b0.json": {
-      "path": "shabda-b0.json",
-      "bytes": 677320,
-      "sha256": "556717723af5580fcedfb6c626859359911661fce53a5d9dacc1391db4b0a9b9"
-    },
-    "shabda-b1.json": {
-      "path": "shabda-b1.json",
-      "bytes": 807045,
-      "sha256": "c3007f772f153f6d992c5785ab6df9dc07fc82a5dd4ba1fc6f0c2d95becb4e81"
-    },
-    "shabda-b2.json": {
-      "path": "shabda-b2.json",
-      "bytes": 671685,
-      "sha256": "739c22ce40c94c9594689a7e5eae4de79010733af6de8951e15ddd3e349c8487"
-    },
-    "shabda-b3.json": {
-      "path": "shabda-b3.json",
-      "bytes": 1418601,
-      "sha256": "025c2345d4ea035db9b8ba1224a56baecd06f219c49c1694891c8cf1245ad9b4"
-    },
-    "shabda-b4.json": {
-      "path": "shabda-b4.json",
-      "bytes": 803213,
-      "sha256": "1f210d6402d32affe9e314f06fb82bb9f5b581da5582f7e9e50de8036883d745"
-    },
-    "shabda-b5.json": {
-      "path": "shabda-b5.json",
-      "bytes": 1057755,
-      "sha256": "9434e61ccb9995c1369631f4363ea500b40d628c5c3bb7b77ddf2aea414d48c6"
-    },
-    "shabda-b6.json": {
-      "path": "shabda-b6.json",
-      "bytes": 1069344,
-      "sha256": "432719d6d8c947cefb61dbae2dd88b1eb306cc6839af818eb048c54faa355947"
-    },
-    "shabda-b7.json": {
-      "path": "shabda-b7.json",
-      "bytes": 1159356,
-      "sha256": "e99eae1306bd707d809a10da86165e4837472f08cee86534d897c4038f1fd668"
-    },
-    "shabda-b8.json": {
-      "path": "shabda-b8.json",
-      "bytes": 1009581,
-      "sha256": "2f3c4fbdb894aabe7a903f8ddfe5f42aa8be09a9ed59a7d564a536b8da811e70"
-    },
-    "shabda-b9.json": {
-      "path": "shabda-b9.json",
-      "bytes": 1427879,
-      "sha256": "d4e02dde00367f3a22270b3582182827056ab92b4ff344a13df33fc8fce7919a"
-    },
-    "shabda-b10.json": {
-      "path": "shabda-b10.json",
-      "bytes": 1210845,
-      "sha256": "4b513648001f29b5da475cad43c983f57d98cb1b02758a5ef4bc96d39f98b9d0"
-    },
-    "shabda-b11.json": {
-      "path": "shabda-b11.json",
-      "bytes": 983016,
-      "sha256": "7bcfb09fb19ec5e33320fa30386dc085bf77c26e494736a4c3438103828e133c"
-    },
-    "shabda-b12.json": {
-      "path": "shabda-b12.json",
-      "bytes": 709940,
-      "sha256": "4c0b02f1e56d370349772b32468b210335f8e38fdea335af03d25ef39e2b4693"
-    },
-    "shabda-b13.json": {
-      "path": "shabda-b13.json",
-      "bytes": 607927,
-      "sha256": "ddd7b236fa596960a029af2986d4e6c7d16014f3897e7ac8aae95629a17395e7"
-    },
-    "shabda-b14.json": {
-      "path": "shabda-b14.json",
-      "bytes": 587933,
-      "sha256": "4cd55eabeb26180de0f87bd2c0528f744274dcfe77612f8287a6842e9832344b"
-    },
-    "shabda-b15.json": {
-      "path": "shabda-b15.json",
-      "bytes": 474650,
-      "sha256": "f822b130f8df08faecfda3399371cb47f3d5b5636345b0f3cb8c11ecb7b1c4cf"
+    "shabda-forms.json": {
+      "path": "shabda-forms.json",
+      "bytes": 14811779,
+      "sha256": "11f123af126c1ae5dc282aee6b3d7c531c3a89a301e9bf79b7e059ea49b042f4"
     },
     "dhatu-index.json": {
       "path": "dhatu-index.json",
-      "bytes": 763946,
-      "sha256": "06f31e0e2c76dd7f605b709f02ef37d0b3d1115918af4b5196d97bde3a13cda8"
-    },
-    "dhatu-b0.json": {
-      "path": "dhatu-b0.json",
-      "bytes": 1267898,
-      "sha256": "76da37d364c574835393874c82ab4e0185160d95f997964a41bf0fec9cd841dd"
-    },
-    "dhatu-karmani-b0.json": {
-      "path": "dhatu-karmani-b0.json",
-      "bytes": 1014506,
-      "sha256": "5a7140b216d77d997c0c07d053f6038a694c976a3db96436027486251041d8cc"
-    },
-    "dhatu-nich-kartari-b0.json": {
-      "path": "dhatu-nich-kartari-b0.json",
-      "bytes": 2038269,
-      "sha256": "1c37947dee4a7712397513150df6dfad0076e177f3e40dd7b8e3064297274c9d"
-    },
-    "dhatu-nich-karmani-b0.json": {
-      "path": "dhatu-nich-karmani-b0.json",
-      "bytes": 1512173,
-      "sha256": "245ffde68514e4434bf7f277553e7cab1e459b646dc9c3bb26e9004c88b0ffa8"
-    },
-    "dhatu-yang-b0.json": {
-      "path": "dhatu-yang-b0.json",
-      "bytes": 1659307,
-      "sha256": "fcd725707b7f6a5eb7110c77d928414ed88fd935ff79ce911b1e4b62b2b89779"
-    },
-    "dhatu-yangluk-kartari-b0.json": {
-      "path": "dhatu-yangluk-kartari-b0.json",
-      "bytes": 1923057,
-      "sha256": "87ecc272a220756e13a7f5acf2c817c1eccd25f6f029bddde77445a33e25ece1"
-    },
-    "dhatu-yangluk-karmani-b0.json": {
-      "path": "dhatu-yangluk-karmani-b0.json",
-      "bytes": 1231437,
-      "sha256": "827c02a2332b1d88ba6c37d0f6ba5118639332cceaa747f7449a31222a38db37"
-    },
-    "dhatu-prayogas-b0.json": {
-      "path": "dhatu-prayogas-b0.json",
-      "bytes": 114914,
-      "sha256": "cb88735f7d2628b65f380917c35821ebdfdf4179c3fd05d5775f47f3daa721c2"
-    },
-    "dhatu-b1.json": {
-      "path": "dhatu-b1.json",
-      "bytes": 1345762,
-      "sha256": "cbd17fe6df8d61a6a7da24829f53dfe4d683e2fe68f79a8bc429e916514bd837"
-    },
-    "dhatu-karmani-b1.json": {
-      "path": "dhatu-karmani-b1.json",
-      "bytes": 1071727,
-      "sha256": "bbc62489707c67d9baa24d79d10568eb5f619ae41b456caec3529e6db78bfc63"
-    },
-    "dhatu-nich-kartari-b1.json": {
-      "path": "dhatu-nich-kartari-b1.json",
-      "bytes": 2108979,
-      "sha256": "88d166bc5b4fe47952b3d7888fef66466a6d29e946f19648ac2e331cb58d6bd1"
-    },
-    "dhatu-nich-karmani-b1.json": {
-      "path": "dhatu-nich-karmani-b1.json",
-      "bytes": 1567050,
-      "sha256": "3804ef520593401dcd0792751d8882de2ce039c4e22940adf20a46cfd4e75af4"
-    },
-    "dhatu-yang-b1.json": {
-      "path": "dhatu-yang-b1.json",
-      "bytes": 1860588,
-      "sha256": "3f83a9d7b2469c0ff94774dc4f6a7b4992e19dc3f6d51d14fd337b9b8c48c86b"
-    },
-    "dhatu-yangluk-kartari-b1.json": {
-      "path": "dhatu-yangluk-kartari-b1.json",
-      "bytes": 2188901,
-      "sha256": "ad2ecf3c898155a6e19acd5fed1c330b9a5813670162dc1d20c0996934b90bb0"
-    },
-    "dhatu-yangluk-karmani-b1.json": {
-      "path": "dhatu-yangluk-karmani-b1.json",
-      "bytes": 1405937,
-      "sha256": "355d417c84abcabf1d2b7ecb3e6e6d4bf3b479c9ccc4e014658f63986131c803"
-    },
-    "dhatu-prayogas-b1.json": {
-      "path": "dhatu-prayogas-b1.json",
-      "bytes": 183792,
-      "sha256": "0f12ee1f967670d60b0b970763bc77e91eb22b0264f132a0f9731be63a717798"
-    },
-    "dhatu-b2.json": {
-      "path": "dhatu-b2.json",
-      "bytes": 1333772,
-      "sha256": "fa8d72bb0f19458cab3c695d1c00e814e20a8d01d9f2735986a1220ff6dab02d"
-    },
-    "dhatu-karmani-b2.json": {
-      "path": "dhatu-karmani-b2.json",
-      "bytes": 1071477,
-      "sha256": "8612f5c19e615fac0f383c2b6e58ef26e6afbd734568fe426380cf84172a577a"
-    },
-    "dhatu-nich-kartari-b2.json": {
-      "path": "dhatu-nich-kartari-b2.json",
-      "bytes": 2138005,
-      "sha256": "96f5450e74e4fbb74566d24517c7ba86fc4920742f0c55d8a9bee5e747dd1d4e"
-    },
-    "dhatu-nich-karmani-b2.json": {
-      "path": "dhatu-nich-karmani-b2.json",
-      "bytes": 1582541,
-      "sha256": "1f044dee26e9452a8792077cd2646a21e319dd07bbfc281c37bef745559f0863"
-    },
-    "dhatu-yang-b2.json": {
-      "path": "dhatu-yang-b2.json",
-      "bytes": 1857501,
-      "sha256": "0c4a354c86747808a900a8081aeaa68a951f3c8e321e73b70ca50f70960e29f2"
-    },
-    "dhatu-yangluk-kartari-b2.json": {
-      "path": "dhatu-yangluk-kartari-b2.json",
-      "bytes": 2190470,
-      "sha256": "46cd95ee930d18ac2e3a9386a3b12a7efa87454fb7b0147bfb5ccdc816e4578d"
-    },
-    "dhatu-yangluk-karmani-b2.json": {
-      "path": "dhatu-yangluk-karmani-b2.json",
-      "bytes": 1409943,
-      "sha256": "5ef6a9c52a29e7fc1a66cd14a54481d5b581518724426c5bc5c61964e1e914ab"
-    },
-    "dhatu-prayogas-b2.json": {
-      "path": "dhatu-prayogas-b2.json",
-      "bytes": 164314,
-      "sha256": "c663bc6687a0a418c24449a12f2b6211cf610043317ff6c74e0372dcff0e8d09"
-    },
-    "dhatu-b3.json": {
-      "path": "dhatu-b3.json",
-      "bytes": 1330882,
-      "sha256": "8dbf7db30af4bc0204cb9384e015d52055c28b21ac5971715fb24215741b86dc"
-    },
-    "dhatu-karmani-b3.json": {
-      "path": "dhatu-karmani-b3.json",
-      "bytes": 1045366,
-      "sha256": "0c30020d47634e2f3f1be9b80a7ab3fb465b29379d6eb1888af764c49d487771"
-    },
-    "dhatu-nich-kartari-b3.json": {
-      "path": "dhatu-nich-kartari-b3.json",
-      "bytes": 2104682,
-      "sha256": "34b50bf8b30bec26b3292721a938db94a6a5499310b81730e270d092848b71bf"
-    },
-    "dhatu-nich-karmani-b3.json": {
-      "path": "dhatu-nich-karmani-b3.json",
-      "bytes": 1558847,
-      "sha256": "780b8dfc3a36d6c7662635b8ee63c4bed85e044c55da098788b146fe1a849ce5"
-    },
-    "dhatu-yang-b3.json": {
-      "path": "dhatu-yang-b3.json",
-      "bytes": 1782919,
-      "sha256": "d6c2afcea811f9f801638c038669ab923e480d8acc8827bc6eaeca1947432fb3"
-    },
-    "dhatu-yangluk-kartari-b3.json": {
-      "path": "dhatu-yangluk-kartari-b3.json",
-      "bytes": 2059441,
-      "sha256": "97ee3470ca4e9d1cf55fad15dd1ae27c8c37b66ad9f5220c92b5f2045b9cce62"
-    },
-    "dhatu-yangluk-karmani-b3.json": {
-      "path": "dhatu-yangluk-karmani-b3.json",
-      "bytes": 1334320,
-      "sha256": "62baec92cac0bb9ec61275cd6fce9dbdb31280a1131619cd98243d18d14476d6"
-    },
-    "dhatu-prayogas-b3.json": {
-      "path": "dhatu-prayogas-b3.json",
-      "bytes": 132985,
-      "sha256": "b9857d836c2b39f4dd512f071cf254e9ed70b1a7319023f346b5ebff88060216"
-    },
-    "dhatu-b4.json": {
-      "path": "dhatu-b4.json",
-      "bytes": 1328200,
-      "sha256": "5eb95a6e9c8058ed485222e8951044edb17169bb2c9a30f166ac041d8bd48233"
-    },
-    "dhatu-karmani-b4.json": {
-      "path": "dhatu-karmani-b4.json",
-      "bytes": 1051083,
-      "sha256": "68752810a833913bf8ba6cef4ec29502c0f7911ed32569cccf77393ccf0902ad"
-    },
-    "dhatu-nich-kartari-b4.json": {
-      "path": "dhatu-nich-kartari-b4.json",
-      "bytes": 2113558,
-      "sha256": "5d36a3ae622b8c8bbb585d1591858451a41dbe23b72b3a1d051f92089b99990d"
-    },
-    "dhatu-nich-karmani-b4.json": {
-      "path": "dhatu-nich-karmani-b4.json",
-      "bytes": 1573210,
-      "sha256": "406fc973c605634fad1415efedaef8be84a4c511dcabb6116390def1b583a424"
-    },
-    "dhatu-yang-b4.json": {
-      "path": "dhatu-yang-b4.json",
-      "bytes": 1747515,
-      "sha256": "89011a15e6370d4be5539f4de0488304837c16565d99f2ebded16fdeafde9f0d"
-    },
-    "dhatu-yangluk-kartari-b4.json": {
-      "path": "dhatu-yangluk-kartari-b4.json",
-      "bytes": 2003432,
-      "sha256": "ed18d73561a2fe4cc6f21ad6eb5f26660feae275f081122044ee19afae6c274a"
-    },
-    "dhatu-yangluk-karmani-b4.json": {
-      "path": "dhatu-yangluk-karmani-b4.json",
-      "bytes": 1281533,
-      "sha256": "e61d96fab6308618d754caa87604dafe0b21e78529629dcc8616327dd0894df1"
-    },
-    "dhatu-prayogas-b4.json": {
-      "path": "dhatu-prayogas-b4.json",
-      "bytes": 120755,
-      "sha256": "3cef318052fdb50b9b2b62b874073ce9bfc0f3b079d4caa19781998eb805d0b5"
-    },
-    "dhatu-b5.json": {
-      "path": "dhatu-b5.json",
-      "bytes": 1314059,
-      "sha256": "26c83b742fc3f3ee1d453b583d5f0c745c99c667022434870c9ba23d4f547a26"
-    },
-    "dhatu-karmani-b5.json": {
-      "path": "dhatu-karmani-b5.json",
-      "bytes": 1039562,
-      "sha256": "41da921d5b09686460649f3baa3c2a6d92547fd2a73def334911773d3b834fe9"
-    },
-    "dhatu-nich-kartari-b5.json": {
-      "path": "dhatu-nich-kartari-b5.json",
-      "bytes": 2111487,
-      "sha256": "3282f031bb8d51165e2e597bd4e90aabc952b283b170be1cb6ed5ddd999949ad"
-    },
-    "dhatu-nich-karmani-b5.json": {
-      "path": "dhatu-nich-karmani-b5.json",
-      "bytes": 1566394,
-      "sha256": "89d3777bc943ec9b4673589e983c4a1408f5a4e244ad1c43083d91c29e110729"
-    },
-    "dhatu-yang-b5.json": {
-      "path": "dhatu-yang-b5.json",
-      "bytes": 1722149,
-      "sha256": "22baaaf8c02d9c620d8a45a4e4ef573ffce977c3189b449bae46c399fc70d228"
-    },
-    "dhatu-yangluk-kartari-b5.json": {
-      "path": "dhatu-yangluk-kartari-b5.json",
-      "bytes": 1989543,
-      "sha256": "053ab226e6c3da7d0ec9346cafb6a37a8977448edf8c7826612cae83ceab88e8"
-    },
-    "dhatu-yangluk-karmani-b5.json": {
-      "path": "dhatu-yangluk-karmani-b5.json",
-      "bytes": 1274013,
-      "sha256": "0a743e7551738cbb58a8f60cf65bd0d6fdd62339ea3a64fd1b96968bd192cdc6"
-    },
-    "dhatu-prayogas-b5.json": {
-      "path": "dhatu-prayogas-b5.json",
-      "bytes": 108721,
-      "sha256": "7a3bd7cb561a096e08dc469b10404f13a0e1dd8e2f909b7c4b54f250ec0afbf0"
-    },
-    "dhatu-b6.json": {
-      "path": "dhatu-b6.json",
-      "bytes": 1331356,
-      "sha256": "f0006701a79106df95a15cb1f3534247451aef4cc1aadbc4386a55afdc783b27"
-    },
-    "dhatu-karmani-b6.json": {
-      "path": "dhatu-karmani-b6.json",
-      "bytes": 1043807,
-      "sha256": "05305c9a0fb3f455f41c25730b4600b4df23accfac4558c677c906c5dc3ee22e"
-    },
-    "dhatu-nich-kartari-b6.json": {
-      "path": "dhatu-nich-kartari-b6.json",
-      "bytes": 2076109,
-      "sha256": "db5c745efae6ebf5e38115e98db248b3b10fd0bafa815043deb010c16ad352f0"
-    },
-    "dhatu-nich-karmani-b6.json": {
-      "path": "dhatu-nich-karmani-b6.json",
-      "bytes": 1542991,
-      "sha256": "94f5556ba86b7dac08bc782c8d03269743f44ff670efcb30162fe1fa7c71d206"
-    },
-    "dhatu-yang-b6.json": {
-      "path": "dhatu-yang-b6.json",
-      "bytes": 1723229,
-      "sha256": "a3f9bb338f81b40f49bb250fdf1965a51486dac51c81ab73c743cfe5aca00a6b"
-    },
-    "dhatu-yangluk-kartari-b6.json": {
-      "path": "dhatu-yangluk-kartari-b6.json",
-      "bytes": 2045728,
-      "sha256": "e5093bcbed04e4bd04261e539c38af589332420ba56052ccc75c4f6b634eb3e8"
-    },
-    "dhatu-yangluk-karmani-b6.json": {
-      "path": "dhatu-yangluk-karmani-b6.json",
-      "bytes": 1288646,
-      "sha256": "e6fd276e21dd31d8185fd85dabcc3e1739e6b61724f90c73517a8379ff4b7920"
-    },
-    "dhatu-prayogas-b6.json": {
-      "path": "dhatu-prayogas-b6.json",
-      "bytes": 142105,
-      "sha256": "773d40f4e1253a40886bcde098f13b7c5527ae7968455d7258e796b0e318a067"
-    },
-    "dhatu-b7.json": {
-      "path": "dhatu-b7.json",
-      "bytes": 1302329,
-      "sha256": "7b584af105fac764b2c7ea0fcdd11657f262b2af9d3b3147dfb723d752423ceb"
-    },
-    "dhatu-karmani-b7.json": {
-      "path": "dhatu-karmani-b7.json",
-      "bytes": 1035497,
-      "sha256": "b732c922d08f4176061540bdefcdcab7cd8757146fda515923c7149981335ac1"
-    },
-    "dhatu-nich-kartari-b7.json": {
-      "path": "dhatu-nich-kartari-b7.json",
-      "bytes": 2079060,
-      "sha256": "096201633b93ded4c64966b8756a7fec60932a2030ef83c5f0e29bbbaa45e280"
-    },
-    "dhatu-nich-karmani-b7.json": {
-      "path": "dhatu-nich-karmani-b7.json",
-      "bytes": 1546488,
-      "sha256": "85b273018fa8a7516ca2ed4636fa7330b83d5fb0e5e26622624dfe2cdcd5532a"
-    },
-    "dhatu-yang-b7.json": {
-      "path": "dhatu-yang-b7.json",
-      "bytes": 1712248,
-      "sha256": "10821762242605f7daa15ae66bb4945f77cc89eda3bd6293d9282f6a4673f52c"
-    },
-    "dhatu-yangluk-kartari-b7.json": {
-      "path": "dhatu-yangluk-kartari-b7.json",
-      "bytes": 1972669,
-      "sha256": "8f5db271a5bc7d5b0e203290cc4ea6a51fc59ab8e5ddd7dd3f058f05f2fcd1a6"
-    },
-    "dhatu-yangluk-karmani-b7.json": {
-      "path": "dhatu-yangluk-karmani-b7.json",
-      "bytes": 1269327,
-      "sha256": "3788e8c984fcb893c034ba030712dd4702d38090cd7a1cdc2929eedf557c460b"
-    },
-    "dhatu-prayogas-b7.json": {
-      "path": "dhatu-prayogas-b7.json",
-      "bytes": 134051,
-      "sha256": "b44a271d1d4d72ffa47598e1652b5b76aa2940b4dd6e9f44520c8c311ce399b8"
-    },
-    "prakriya-b0.json": {
-      "path": "prakriya-b0.json",
-      "bytes": 46083,
-      "sha256": "7c4f2066d8ba6285de8e6fde85c3bf54044a3f9a850630674a9e114ea00b6fd7"
-    },
-    "prakriya-b1.json": {
-      "path": "prakriya-b1.json",
-      "bytes": 49196,
-      "sha256": "dbc76eef67bbe7d832ba769f5b3a05e4baae95cf5dfda52aba6a239555efe6e9"
-    },
-    "prakriya-b2.json": {
-      "path": "prakriya-b2.json",
-      "bytes": 47170,
-      "sha256": "171c9c1a798600e48200f8449e362e90ccb85ea9aaf8d2079ca23b8645a0c041"
-    },
-    "prakriya-b3.json": {
-      "path": "prakriya-b3.json",
-      "bytes": 78981,
-      "sha256": "6d9837cd6bbf7fb4df729d6e1557cd165f0067e1ddacec3d66b18ce177b662ae"
-    },
-    "prakriya-b4.json": {
-      "path": "prakriya-b4.json",
-      "bytes": 36267,
-      "sha256": "f7034c3faaa3fd3055226c2bdf0a8ab828e80764365aa17fcf932ebecf638e69"
-    },
-    "prakriya-b5.json": {
-      "path": "prakriya-b5.json",
-      "bytes": 91116,
-      "sha256": "1699c4f1560bea73c5fe2b8599d6f2b580a8360bc60717c89f0813a524ee2a84"
-    },
-    "prakriya-b6.json": {
-      "path": "prakriya-b6.json",
-      "bytes": 41494,
-      "sha256": "63ba6dd0178edba820a7157fb85f82cc31de8b06cb0a94079351181f63480f2b"
-    },
-    "prakriya-b7.json": {
-      "path": "prakriya-b7.json",
-      "bytes": 96404,
-      "sha256": "63a3ee6d87a538b4f6783aa701297b216eeb437a3719e296886e7b175af9fb4d"
-    },
-    "prakriya-b8.json": {
-      "path": "prakriya-b8.json",
-      "bytes": 72779,
-      "sha256": "9f2bbc8a2fc17a2797e63819c0e00d227c171e07826fbf4c5d2b5f660c7be8a5"
-    },
-    "prakriya-b9.json": {
-      "path": "prakriya-b9.json",
-      "bytes": 120034,
-      "sha256": "75a80ed8dc2560332bd3b30289aed57a57dd1ed03a8c119b1f1e2966e0bbeb00"
-    },
-    "prakriya-b10.json": {
-      "path": "prakriya-b10.json",
-      "bytes": 88996,
-      "sha256": "6932c2e45a920cff2b0bf37f945cbc364dabc13926278d38e20712fb8eda4d02"
-    },
-    "prakriya-b11.json": {
-      "path": "prakriya-b11.json",
-      "bytes": 66115,
-      "sha256": "7a58937bf2ed03cf6060d650d4e823618c73e98c3cb2692e1cf1d9ae8881b5d8"
-    },
-    "prakriya-b12.json": {
-      "path": "prakriya-b12.json",
-      "bytes": 3733,
-      "sha256": "e18d87caefbc3ab1b5610e1df00bbf98c8882e99434d852d30506240a2583f6e"
-    },
-    "prakriya-b13.json": {
-      "path": "prakriya-b13.json",
-      "bytes": 47770,
-      "sha256": "74166589512200f4ff6ed731b14c7248995bdd1287eb96ef70a32fb45a653287"
-    },
-    "prakriya-b14.json": {
-      "path": "prakriya-b14.json",
-      "bytes": 41972,
-      "sha256": "22db1202a9611404227b134822b842226f152036108b9d505e940d1ba2b43b9c"
-    },
-    "prakriya-b15.json": {
-      "path": "prakriya-b15.json",
-      "bytes": 77655,
-      "sha256": "511ec0027c08913a2fbb3bd8aefaf4c01facbd71ddf345096e769bd29c815580"
+      "bytes": 673064,
+      "sha256": "a2a7137c5fed68916f3e49d9fffd78087586f2680f1b3520cc2a77ab39d30f0b"
+    },
+    "dhatu-shuddha.json": {
+      "path": "dhatu-shuddha.json",
+      "bytes": 10554013,
+      "sha256": "072da892ec0a38b103be30d97a5a1f1d2e41a7c6c60d3e9900f013a3544d9d39"
+    },
+    "dhatu-karmani.json": {
+      "path": "dhatu-karmani.json",
+      "bytes": 8372927,
+      "sha256": "146298dbf44173e2b8caf0d84fd67c424d3d09ef021b13de0f9ca01b03136240"
+    },
+    "dhatu-nich-kartari.json": {
+      "path": "dhatu-nich-kartari.json",
+      "bytes": 16770058,
+      "sha256": "289a7638222481a2dbe6c2cdf69f38b7b2fd199d2b30847f9bb620d0ddfac54f"
+    },
+    "dhatu-nich-karmani.json": {
+      "path": "dhatu-nich-karmani.json",
+      "bytes": 12449596,
+      "sha256": "d38978b087d42d85d441c1e99f7fac08b1eb2583675d52795d093c3b4805c929"
+    },
+    "dhatu-prayogas.json": {
+      "path": "dhatu-prayogas.json",
+      "bytes": 1101560,
+      "sha256": "93268354803e5a984db3ff00d7cee7aa3d470dcaa4a56a83ad9d5a899146beaa"
+    },
+    "prakriya.json": {
+      "path": "prakriya.json",
+      "bytes": 1005600,
+      "sha256": "b2d1ed91ad1728aa0815a024563e98a527c1335151bf76c8146a6723c2292715"
     },
     "padanta-b0.json": {
       "path": "padanta-b0.json",
-      "bytes": 810231,
-      "sha256": "a6aa2bb9206ea6af5c2ba5ebffec24cd9c8f6c3138bc5c768d9e465c96368a67"
+      "bytes": 12923610,
+      "sha256": "ff307a5c3433ad14d5cdb08d285674d723f7bacde34825da48ac38f92b4bac84"
     },
     "padanta-b1.json": {
       "path": "padanta-b1.json",
-      "bytes": 812526,
-      "sha256": "080044a21e130f576789ced6e0d8a275c454c9981d6ca5d782cbaa644bb63890"
+      "bytes": 12946098,
+      "sha256": "f258df4dded36e6a5f76b492eb6fcf870478f5bc32ac9d8ef82ad627f28e3a9b"
     },
     "padanta-b2.json": {
       "path": "padanta-b2.json",
-      "bytes": 816036,
-      "sha256": "8ee11e264ab794430d5fe2ed91d45c08ca1a64a712081f7539f5ef14d0365427"
+      "bytes": 12943086,
+      "sha256": "3907e1a4a58cac85d39cf3ff166e8517d885c582971daab4d3d5de94ea3abb64"
     },
     "padanta-b3.json": {
       "path": "padanta-b3.json",
-      "bytes": 799683,
-      "sha256": "e5c74fd30be9e5743e61e667fc5f516db9221874d53d6698d0e0c45455f6cd75"
-    },
-    "padanta-b4.json": {
-      "path": "padanta-b4.json",
-      "bytes": 810450,
-      "sha256": "d9511423d1943b3aca62df60b969c42881d1f42d2e8bdfd4d3280706d9838b09"
-    },
-    "padanta-b5.json": {
-      "path": "padanta-b5.json",
-      "bytes": 817038,
-      "sha256": "5bc314363d8297fc9efa423e74a7b6290ad1c251cb438103f9d82c564939e35b"
-    },
-    "padanta-b6.json": {
-      "path": "padanta-b6.json",
-      "bytes": 808866,
-      "sha256": "09f35961c26bb4bde596532c20c09eed30add2937d63d89f2826c6705cda86f6"
-    },
-    "padanta-b7.json": {
-      "path": "padanta-b7.json",
-      "bytes": 809499,
-      "sha256": "2a2474c416e6639fa320d2146f73cdf47499d58d76f5d7932d907192dd5e0fc5"
-    },
-    "padanta-b8.json": {
-      "path": "padanta-b8.json",
-      "bytes": 814140,
-      "sha256": "83032aee295c79e003c0ea7e28d251e6e547cb4fb18ba46bb983ae8a0cb48fbe"
-    },
-    "padanta-b9.json": {
-      "path": "padanta-b9.json",
-      "bytes": 807624,
-      "sha256": "ded9cbcc97dbb0c10a2071e14cd6376b307cb963399003ed475db4f86947904e"
-    },
-    "padanta-b10.json": {
-      "path": "padanta-b10.json",
-      "bytes": 807069,
-      "sha256": "657d7c5c9a49011fb41f337f339feef282ee2da0d9e52d67d3503d5a3333a54e"
-    },
-    "padanta-b11.json": {
-      "path": "padanta-b11.json",
-      "bytes": 810252,
-      "sha256": "0f868591908ca6b0173a579a6c46d66d07b1b00b768bbb87c1d3aa2d62e42553"
-    },
-    "padanta-b12.json": {
-      "path": "padanta-b12.json",
-      "bytes": 807387,
-      "sha256": "8cac0f053f13fc7ad85f1b9a6151cc81f9eca0fd3ab0a2b17a23552e04109c2d"
-    },
-    "padanta-b13.json": {
-      "path": "padanta-b13.json",
-      "bytes": 806244,
-      "sha256": "b430574be2091e138ed64bd2ac62193657b446e84692e1b2559c334735f78cc7"
-    },
-    "padanta-b14.json": {
-      "path": "padanta-b14.json",
-      "bytes": 810831,
-      "sha256": "472686c7ecef0a2d7749a978f4f4170b61c82baee8cd62767785cbf5907825f6"
-    },
-    "padanta-b15.json": {
-      "path": "padanta-b15.json",
-      "bytes": 810942,
-      "sha256": "46ebb073a8b11243e37982cffab5d0d1780bfe386ca529d9ae4f14da19f02b48"
-    },
-    "padanta-b16.json": {
-      "path": "padanta-b16.json",
-      "bytes": 808863,
-      "sha256": "880a0177a9019d6601bf9f9d86459dcfcc2b83bb9a24e36db5dc905a8b908598"
-    },
-    "padanta-b17.json": {
-      "path": "padanta-b17.json",
-      "bytes": 807870,
-      "sha256": "286ca0c76b93ba8eb7baa610127f7bf19c8da9931b0317d6f6ce2778f922f174"
-    },
-    "padanta-b18.json": {
-      "path": "padanta-b18.json",
-      "bytes": 808131,
-      "sha256": "dfe7c523621ddd90c0537b67e4b33e1bd88ceed13eac059e5b2c6daf71321931"
-    },
-    "padanta-b19.json": {
-      "path": "padanta-b19.json",
-      "bytes": 808470,
-      "sha256": "2475ac63cd18e799c1f9fc722d50bbf58dc3bab47918d98940293d13af6111c8"
-    },
-    "padanta-b20.json": {
-      "path": "padanta-b20.json",
-      "bytes": 808191,
-      "sha256": "2f7eef46de62d47635c09720559f22be6a62b9e22b76bf4f7ae2e6cb587c1934"
-    },
-    "padanta-b21.json": {
-      "path": "padanta-b21.json",
-      "bytes": 798570,
-      "sha256": "0f7301de1d8e453eba3ea77b62646024d8830f75991d946c7327a4bec965f097"
-    },
-    "padanta-b22.json": {
-      "path": "padanta-b22.json",
-      "bytes": 808518,
-      "sha256": "9ea751f6b41a9c626628d5fdae8799a27f5a7b574c9bea05bbd7a66cf6420f3d"
-    },
-    "padanta-b23.json": {
-      "path": "padanta-b23.json",
-      "bytes": 811383,
-      "sha256": "46d80f478d6511cb7a1567b3dbe6cd5bacdf109cd6703b4fe19f25eea5c9c506"
-    },
-    "padanta-b24.json": {
-      "path": "padanta-b24.json",
-      "bytes": 812967,
-      "sha256": "76de5dae014354cfaa05bfe3ebf7b26bf2851873232516095217341bda776db4"
-    },
-    "padanta-b25.json": {
-      "path": "padanta-b25.json",
-      "bytes": 812880,
-      "sha256": "18d9041ceb5a2dda3f6e55ede47c22970aec119d30660b5dd97a7948590a259a"
-    },
-    "padanta-b26.json": {
-      "path": "padanta-b26.json",
-      "bytes": 803619,
-      "sha256": "1de91d760c634bda5a80bec6fcd03340e2dcc5badb96776c381e417a18d78ef3"
-    },
-    "padanta-b27.json": {
-      "path": "padanta-b27.json",
-      "bytes": 808101,
-      "sha256": "07f500e30ce3e5b25e10b30f38a23e2162d054f1d23243b3fe2767d1ce619ce7"
-    },
-    "padanta-b28.json": {
-      "path": "padanta-b28.json",
-      "bytes": 798756,
-      "sha256": "c80e61604362fe5132501a7d814737975ebdcb1b20b7ce0ce0b3a3e400778c72"
-    },
-    "padanta-b29.json": {
-      "path": "padanta-b29.json",
-      "bytes": 814971,
-      "sha256": "74dcbea6dc08939f5e2ebdba6a2d28d404b382b29d12b14e1472d4820c5b160a"
-    },
-    "padanta-b30.json": {
-      "path": "padanta-b30.json",
-      "bytes": 810939,
-      "sha256": "bfe59c118f158b18daffdf828092f5c7d4c4598ad6f20f086548fb2e02f4c7ea"
-    },
-    "padanta-b31.json": {
-      "path": "padanta-b31.json",
-      "bytes": 808257,
-      "sha256": "1945bcd76fc2d25a7f657e039bd1bbf7d0b62813745bdec74c43db7b8f2070e0"
-    },
-    "padanta-b32.json": {
-      "path": "padanta-b32.json",
-      "bytes": 805989,
-      "sha256": "5478ce2e358d849ef371fa5505e85cbe7083f018eb8fa57e44be21b535c64b1b"
-    },
-    "padanta-b33.json": {
-      "path": "padanta-b33.json",
-      "bytes": 809571,
-      "sha256": "53e830af1423dc8a583f312c3d1b94c53c878c518999f62c8474b412cd80e990"
-    },
-    "padanta-b34.json": {
-      "path": "padanta-b34.json",
-      "bytes": 814476,
-      "sha256": "d4b65a24d3b0aa95cd776a4e5f92b5cb947f6f1e89db8690c7a1cf6e5f6ad449"
-    },
-    "padanta-b35.json": {
-      "path": "padanta-b35.json",
-      "bytes": 807570,
-      "sha256": "03482c302f991fae63ed1d22428b816a5cf1894e4a1892910368a8b6428afcac"
-    },
-    "padanta-b36.json": {
-      "path": "padanta-b36.json",
-      "bytes": 803994,
-      "sha256": "bc91fdd1f087f92f02c401d994f0e2b0f0a3be0c45c09408c408a1e744e73193"
-    },
-    "padanta-b37.json": {
-      "path": "padanta-b37.json",
-      "bytes": 806502,
-      "sha256": "da3395b4e7028f8818b5df5e5699d6961be87a1fd79778b2156474e50989d598"
-    },
-    "padanta-b38.json": {
-      "path": "padanta-b38.json",
-      "bytes": 808233,
-      "sha256": "8182ce16e125a1f5c52104352430c34d3af59da357d63e0351ad8c30fe04c243"
-    },
-    "padanta-b39.json": {
-      "path": "padanta-b39.json",
-      "bytes": 803628,
-      "sha256": "387d0318c6746a0e2bd75cc9f235fd33d7063d9ef5c0a50a467d7c4778da67aa"
-    },
-    "padanta-b40.json": {
-      "path": "padanta-b40.json",
-      "bytes": 800769,
-      "sha256": "1c85d312f2955ab88d8a7442781d3c9d6c154528b9b7fad595a74a877857b669"
-    },
-    "padanta-b41.json": {
-      "path": "padanta-b41.json",
-      "bytes": 815172,
-      "sha256": "d8a13fd5262243d7ecb8e6e9c2a99c76422b13cd7968f4e9e2713bffad0ef7c4"
-    },
-    "padanta-b42.json": {
-      "path": "padanta-b42.json",
-      "bytes": 802932,
-      "sha256": "2fe5d12fe378392c50b0ba28994b280e1f153c401e37cab0b438dfcfe6f5df4d"
-    },
-    "padanta-b43.json": {
-      "path": "padanta-b43.json",
-      "bytes": 815775,
-      "sha256": "00aa7eaa051a32233a425510d288ae62c60fd8b88e6731e7176d04ad12e8f7d4"
-    },
-    "padanta-b44.json": {
-      "path": "padanta-b44.json",
-      "bytes": 807774,
-      "sha256": "c22feb1fc815bd96e83d90c4ae2a7fff99631ee5a05c6add8e70aceb3b3fe5cd"
-    },
-    "padanta-b45.json": {
-      "path": "padanta-b45.json",
-      "bytes": 808074,
-      "sha256": "4c38d1f279a08beea7aad1bac90425bd89ce083d7f552290e1b3a01d81c47677"
-    },
-    "padanta-b46.json": {
-      "path": "padanta-b46.json",
-      "bytes": 812517,
-      "sha256": "a5bd812c87ca9e2e428b8f871a7b223d4485fca5d588f9c0753cbf5e60af956e"
-    },
-    "padanta-b47.json": {
-      "path": "padanta-b47.json",
-      "bytes": 809391,
-      "sha256": "21803d85ae08512e32ef49f46a9f5396f4b756b751f535fde123ef3589562da4"
-    },
-    "padanta-b48.json": {
-      "path": "padanta-b48.json",
-      "bytes": 812166,
-      "sha256": "26505fc9cab3f0bc005adf645192865f899428ba57dd64fcd42e447bc0909fb1"
-    },
-    "padanta-b49.json": {
-      "path": "padanta-b49.json",
-      "bytes": 811623,
-      "sha256": "d5b68089f996ced0fda8ef9968e5ae1b3d9b906037c73cfb34b2a0db2db4ab20"
-    },
-    "padanta-b50.json": {
-      "path": "padanta-b50.json",
-      "bytes": 814656,
-      "sha256": "0280208ef5e7ef2a15e7a7818977237e3668d4779f00a970471b791197fd1d81"
-    },
-    "padanta-b51.json": {
-      "path": "padanta-b51.json",
-      "bytes": 798879,
-      "sha256": "204a4ec6f0ebf4b3d2cd8f0bf5960ad4881062c19c2f12ccbdf066cb3d302dfb"
-    },
-    "padanta-b52.json": {
-      "path": "padanta-b52.json",
-      "bytes": 797646,
-      "sha256": "1f880fe86b76b6d6bb40665b92365eae92c70db5b39eb9a67c7b3b3b030335e8"
-    },
-    "padanta-b53.json": {
-      "path": "padanta-b53.json",
-      "bytes": 813189,
-      "sha256": "c4b27df40f1aabae163eb71e7a17c031180e3cdb402cf874d302726cb4fb7185"
-    },
-    "padanta-b54.json": {
-      "path": "padanta-b54.json",
-      "bytes": 802122,
-      "sha256": "954305420a7b1df85ae19ea17f6449e7214655c3e7e1f3d4674c4807b217f7b6"
-    },
-    "padanta-b55.json": {
-      "path": "padanta-b55.json",
-      "bytes": 811170,
-      "sha256": "ae4e36589db1850633a14f8d4243ff2c59b1378eb8a7de37d6b9aa38787ac54c"
-    },
-    "padanta-b56.json": {
-      "path": "padanta-b56.json",
-      "bytes": 815412,
-      "sha256": "b1ecf23046e6b60d220799abfe6e636a6150a6403a3e0a8399311d7d27a303d3"
-    },
-    "padanta-b57.json": {
-      "path": "padanta-b57.json",
-      "bytes": 796506,
-      "sha256": "5d0318a46bd38647b2b3632d0c49eba12adffbc3d339d65124acf26ace60ae14"
-    },
-    "padanta-b58.json": {
-      "path": "padanta-b58.json",
-      "bytes": 814662,
-      "sha256": "eea4892911d4c3389cd246d6c8c228852758783e358ac9158c04995d839f491e"
-    },
-    "padanta-b59.json": {
-      "path": "padanta-b59.json",
-      "bytes": 798381,
-      "sha256": "0b6e37e68aed177d6cc06f8e0d0f65e4f434cfa5301da2dde0d4b0a0831209c8"
-    },
-    "padanta-b60.json": {
-      "path": "padanta-b60.json",
-      "bytes": 809460,
-      "sha256": "62f2384f4e361161e2922b5883d385b53b4e163a4f7311c7bec70e22173e4b1c"
-    },
-    "padanta-b61.json": {
-      "path": "padanta-b61.json",
-      "bytes": 808323,
-      "sha256": "39a3f2fbbd2647419d14304639be92c9ddca63de20cc5604d28b15adc83ef2c9"
-    },
-    "padanta-b62.json": {
-      "path": "padanta-b62.json",
-      "bytes": 800064,
-      "sha256": "e068565ee39f4d8bd8f4f99803a3c4579c8baf76dbfbab8a499d1251a07adf63"
-    },
-    "padanta-b63.json": {
-      "path": "padanta-b63.json",
-      "bytes": 808683,
-      "sha256": "329d14cc63770bd56ef3d1f2dbbf3dc3df9ce6f5cc63556a8ec432d9b0381ce4"
+      "bytes": 12919479,
+      "sha256": "63c11d505a3f55225b77cdbf77d5be32e6d58b30dfad2a5f961c129f4d40031e"
     },
     "studio-reference.json": {
       "path": "studio-reference.json",
       "bytes": 224057,
-      "sha256": "a6d69016f1cb7029f45b30d379c185b81e8fd78bd5e8055e3bc3c712fb05f051"
+      "sha256": "2d52de3e3b357d78cd143f3f241ee98e6f495bb0e0b90f8e6c12dab875a6b16e"
     },
-    "shastra-mahabhashyam.json": {
-      "path": "shastra-mahabhashyam.json",
-      "bytes": 348488,
-      "sha256": "f26dc7ea32ad27d4eb5bd0885fe587d500d7e2dce8979a0f1501ef6590e5e7c1"
+    "shastra-texts.json": {
+      "path": "shastra-texts.json",
+      "bytes": 2399564,
+      "sha256": "b76468d0b5027e1d26cf0290293980cff3bbd6cf81277df8aeea3fade80d00fc"
     },
-    "shastra-vakyapadeeyam-k1.json": {
-      "path": "shastra-vakyapadeeyam-k1.json",
-      "bytes": 295090,
-      "sha256": "c4fc59927210fa6d88e42024e3de53075ba6d0681eae8370539742fc09ee87c2"
+    "candrika.json": {
+      "path": "candrika.json",
+      "bytes": 3932041,
+      "sha256": "e21d716e82fd631bc3fa8ae6f1f0153a0905cfd479679c94c27d4591882ddb1c"
     },
-    "shastra-vakyapadeeyam-k2.json": {
-      "path": "shastra-vakyapadeeyam-k2.json",
-      "bytes": 924167,
-      "sha256": "8d67d1fe97fd3e2f67082e191ae9c3e56bde2342318ce3fc8dbbbeac3354d041"
-    },
-    "shastra-vakyapadeeyam-k3.json": {
-      "path": "shastra-vakyapadeeyam-k3.json",
-      "bytes": 436247,
-      "sha256": "83869956ef31f8e1b5f603fafe8f5475c93dc2e4dbd29017b9791046245e9a05"
-    },
-    "shastra-bhushanasara.json": {
-      "path": "shastra-bhushanasara.json",
-      "bytes": 338290,
-      "sha256": "d79588656afbd24ba91d1e90efbfc479cb1664a975cc324694c86034c8fa9491"
-    },
-    "shastra-linganushasanam.json": {
-      "path": "shastra-linganushasanam.json",
-      "bytes": 57197,
-      "sha256": "28efe46a657b90bd15abd00999722b0adb59ef1b64b43a882193397cdfbbaac7"
-    },
-    "candrika-upasarga-1.json": {
-      "path": "candrika-upasarga-1.json",
-      "bytes": 1930035,
-      "sha256": "5686d03a43f0595558bf08c6d1323a492ce2689dca339d12896634194dc4c808"
-    },
-    "candrika-upasarga-2.json": {
-      "path": "candrika-upasarga-2.json",
-      "bytes": 1544595,
-      "sha256": "9a13d83c6760e4a8731f8ac6996b403e509b3233b38f2278f1ab4b5f180912c0"
-    },
-    "candrika-akhyata.json": {
-      "path": "candrika-akhyata.json",
-      "bytes": 457388,
-      "sha256": "a3d09814fd1f4cd7af2070e5cecaac3fed7e66324f712f956fee579f2d6424bc"
-    },
-    "course-sk-syllabus.json": {
-      "path": "course-sk-syllabus.json",
-      "bytes": 776621,
-      "sha256": "8efcf4715ceddfd7d8b4d6622c3c4af3231a8d321f98d03ec06c568300f8e7cc"
-    },
-    "course-ska-index.json": {
-      "path": "course-ska-index.json",
-      "bytes": 718246,
-      "sha256": "d1030e6b8479d1aa784ac04cad981308b3427f2fcd81055897a3b2e4f4911764"
+    "course-sk.json": {
+      "path": "course-sk.json",
+      "bytes": 1494892,
+      "sha256": "39ca921a256ca25c97155054f29174655ca7098225e50f4b6f6f87a0d0434ff4"
     }
   }
 }

@@ -166,6 +166,66 @@ export function getSutraStructuralMeta(sutraId: string): SutraStructuralMeta {
   return { visibilityZone, visibilityLabel, adhikaras };
 }
 
+export interface SthanaGuideItem {
+  readonly id: string;
+  readonly place: string;
+  readonly mnemonic: string;
+  readonly letters: ReadonlyArray<string>;
+  readonly sutraRef: string;
+  readonly sandhiInsight: string;
+}
+
+export const STHANA_PRAYATNA_GUIDES: ReadonlyArray<SthanaGuideItem> = [
+  {
+    id: 'kanthya',
+    place: 'कण्ठ्य (Velar / Glottal)',
+    mnemonic: 'अकुहविसर्जनीयानां कण्ठः',
+    letters: ['अ', 'आ', 'क', 'ख', 'ग', 'घ', 'ङ', 'ह', 'ः'],
+    sutraRef: '1.1.9',
+    sandhiInsight: 'Homorganic (सवर्ण) vowels अ/आ share the throat, so अ + अ → आ via अकः सवर्णे दीर्घः (6.1.101).',
+  },
+  {
+    id: 'talavya',
+    place: 'तालव्य (Palatal)',
+    mnemonic: 'इचुयशानां तालु',
+    letters: ['इ', 'ई', 'च', 'छ', 'ज', 'झ', 'ञ', 'य', 'श'],
+    sutraRef: '6.1.77',
+    sandhiInsight: 'इ/ई and य् share the palate (तालु), explaining इको यणचि (इ → य्) and श्चुत्व (8.4.40).',
+  },
+  {
+    id: 'murdhanya',
+    place: 'मूर्धन्य (Retroflex)',
+    mnemonic: 'ऋटुरषाणां मूर्धा',
+    letters: ['ऋ', 'ॠ', 'ट', 'ठ', 'ड', 'ढ', 'ण', 'र', 'ष'],
+    sutraRef: '8.4.2',
+    sandhiInsight: 'र/ष/ऋ sit at the retroflex roof (मूर्धा), pulling dental न → ण in णत्व (8.4.1–8.4.2) and ष्टुत्व (8.4.41).',
+  },
+  {
+    id: 'dantya',
+    place: 'दन्त्य (Dental)',
+    mnemonic: 'ऌतुलसानां दन्ताः',
+    letters: ['ऌ', 'त', 'थ', 'द', 'ध', 'न', 'ल', 'स'],
+    sutraRef: '8.4.40',
+    sandhiInsight: 'Dental स् and त-वर्ग shift cleanly to palatal श्/च-वर्ग or retroflex ष्/ट-वर्ग on contact.',
+  },
+  {
+    id: 'oshthya',
+    place: 'ओष्ठ्य (Labial)',
+    mnemonic: 'उपूपध्मानीयानाम् ओष्ठौ',
+    letters: ['उ', 'ऊ', 'प', 'फ', 'ब', 'भ', 'म'],
+    sutraRef: '6.1.78',
+    sandhiInsight: 'उ/ऊ share labial closure, shifting to labio-dental व् (यण्) or गुण ओ (अ + उ → ओ).',
+  },
+  {
+    id: 'joint',
+    place: 'कण्ठतालु / कण्ठोष्ठ / दन्तोष्ठ',
+    mnemonic: 'एदैतोः कण्ठतालु · ओदौतोः कण्ठोष्ठम् · वकारस्य दन्तोष्ठम्',
+    letters: ['ए', 'ऐ', 'ओ', 'औ', 'व'],
+    sutraRef: '6.1.87',
+    sandhiInsight: 'Diphthongs fuse two articulation places: अ + इ → ए (6.1.87 आद्गुणः) and अ + उ → ओ.',
+  },
+];
+
 export interface DailyQuizQuestion {
   readonly id: string;
   readonly category: 'PRATYAHARA' | 'KARAKA' | 'SANDHI';

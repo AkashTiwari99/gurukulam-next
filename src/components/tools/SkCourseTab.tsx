@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { ArrowRight, GraduationCap } from 'lucide-react';
+import { SanskritRichText } from '@/components/tools/SanskritRichText';
 import { loadSkCourseData } from '@/lib/panini/paniniStudioClient';
 import type {
   StudioSkPrakarana,
@@ -27,15 +28,15 @@ export function SkCourseTab({ formatOut, onOpenSutra }: SkCourseTabProps) {
       if (!active) return;
       setSyllabus(syl);
       setSkaIndex(ska);
-      if (syl.length > 0 && !syl.some((p) => p.id === selectedPrakaranaId)) {
-        setSelectedPrakaranaId(syl[0]!.id);
-      }
+      setSelectedPrakaranaId((prev) =>
+        syl.length > 0 && !syl.some((p) => p.id === prev) ? syl[0]!.id : prev,
+      );
       setLoading(false);
     });
     return () => {
       active = false;
     };
-  }, [selectedPrakaranaId]);
+  }, []);
 
   const filteredPrakaranas = React.useMemo(() => {
     const q = lessonFilter.trim();
@@ -68,8 +69,8 @@ export function SkCourseTab({ formatOut, onOpenSutra }: SkCourseTabProps) {
 
   if (loading) {
     return (
-      <div className="rounded-2xl border border-border-subtle bg-surface p-5 text-xs text-textMuted">
-        Loading Siddhānta Kaumudī course syllabus (91 Prakaraṇas)…
+      <div className="rounded-xl border border-border-subtle bg-surface p-5 text-xs text-textMuted">
+        Loading Siddhānta Kaumudī course syllabus (91 Prakaraṇas)
       </div>
     );
   }
@@ -77,12 +78,13 @@ export function SkCourseTab({ formatOut, onOpenSutra }: SkCourseTabProps) {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        <div className="rounded-2xl border border-border-subtle bg-surface p-4 space-y-3">
+        <div className="rounded-xl border border-border-subtle bg-surface p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-textPrimary flex items-center gap-1.5">
-              <GraduationCap className="w-4 h-4 text-accent" strokeWidth={1.5} />
-              <span>SK Prakaraṇas ({syllabus.length})</span>
+            <h3 className="text-sm font-medium text-textPrimary flex items-center gap-2">
+              <GraduationCap className="w-4 h-4 stroke-[1.5] text-textMuted" />
+              <span>SK Prakaraṇas</span>
             </h3>
+            <span className="text-xs text-textMuted tabular-nums">{syllabus.length}</span>
           </div>
           <input
             type="text"
@@ -90,50 +92,69 @@ export function SkCourseTab({ formatOut, onOpenSutra }: SkCourseTabProps) {
             onChange={(e) => setLessonFilter(e.target.value)}
             placeholder="Filter prakaraṇa or topic"
             aria-label="Filter SK Prakaranas"
-            className="w-full rounded-xl border border-border-subtle bg-canvas px-3 py-2 text-xs text-textPrimary focus:border-accent focus:outline-none"
+            className="w-full rounded-lg border border-border-subtle bg-canvas px-3 py-2 text-xs text-textPrimary placeholder:text-textMuted focus:border-accent focus:outline-none"
           />
-          <ul className="space-y-1 max-h-[28rem] overflow-y-auto text-xs">
-            {filteredPrakaranas.map((p) => (
-              <li key={p.id}>
-                <button
-                  type="button"
-                  onClick={() => setSelectedPrakaranaId(p.id)}
-                  className={`w-full rounded-xl px-3 py-2 text-left transition-colors ${
-                    activePrakarana?.id === p.id
-                      ? 'bg-canvas border border-accent text-accent font-medium'
-                      : 'hover:bg-canvas text-textPrimary'
-                  }`}
-                >
-                  <span className="font-mono text-[11px] mr-1.5">{p.id}.</span>
-                  <span className="font-devanagari">{formatOut(p.name)}</span>
-                  <span className="ml-1 text-[11px] text-textMuted">({p.lessons.length})</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          {filteredPrakaranas.length === 0 ? (
+            <p className="text-xs text-textMuted py-3">No prakaraṇas matched your filter.</p>
+          ) : (
+            <ul className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-canvas max-h-96 overflow-y-auto text-xs">
+              {filteredPrakaranas.map((p) => {
+                const isSelected = activePrakarana?.id === p.id;
+                return (
+                  <li key={p.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPrakaranaId(p.id)}
+                      className={`w-full px-3 py-2 text-left flex items-center justify-between gap-2 transition-colors ${
+                        isSelected
+                          ? 'bg-surface text-accent font-medium'
+                          : 'text-textPrimary hover:bg-surface/60'
+                      }`}
+                    >
+                      <span className="truncate">
+                        <span className="font-mono text-xs text-textMuted mr-2 tabular-nums">
+                          {p.id}.
+                        </span>
+                        <span className="font-devanagari">{formatOut(p.name)}</span>
+                      </span>
+                      <span className="text-xs text-textMuted tabular-nums flex-shrink-0">
+                        {p.lessons.length}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
 
         <div className="lg:col-span-2 space-y-6">
           {activePrakarana && (
-            <div className="rounded-2xl border border-border-subtle bg-surface p-5 space-y-4">
+            <div className="rounded-xl border border-border-subtle bg-surface p-5 space-y-4">
               <div className="border-b border-border-subtle pb-3">
-                <div className="text-xs font-mono text-accent">Prakaraṇa #{activePrakarana.id}</div>
-                <h4 className="font-devanagari text-xl font-semibold text-textPrimary mt-0.5">
+                <div className="text-xs font-mono text-textMuted tabular-nums">
+                  Prakaraṇa #{activePrakarana.id} · {activePrakarana.lessons.length} lessons
+                </div>
+                <h4 className="font-devanagari text-xl font-semibold text-textPrimary mt-1">
                   {formatOut(activePrakarana.name)}
                 </h4>
               </div>
 
-              <ol className="space-y-2 max-h-80 overflow-y-auto text-xs">
+              <ol className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-canvas max-h-80 overflow-y-auto text-xs">
                 {activePrakarana.lessons.map((lesson) => (
                   <li
                     key={lesson.lessonid}
-                    className="rounded-xl border border-border-subtle bg-canvas p-3 flex items-start gap-3"
+                    className="p-3 flex items-start gap-3"
                   >
-                    <span className="font-mono text-[11px] text-accent tabular-nums">
+                    <span className="font-mono text-xs text-textMuted tabular-nums flex-shrink-0">
                       #{lesson.lessonid}
                     </span>
-                    <span className="font-devanagari text-textPrimary leading-relaxed">
-                      {formatOut(lesson.contents)}
+                    <span className="font-devanagari text-sm text-textPrimary leading-relaxed">
+                      <SanskritRichText
+                        text={lesson.contents}
+                        formatOut={formatOut}
+                        onSelectSutra={onOpenSutra}
+                      />
                     </span>
                   </li>
                 ))}
@@ -142,46 +163,53 @@ export function SkCourseTab({ formatOut, onOpenSutra }: SkCourseTabProps) {
           )}
 
           {/* Siddhanta Kaumudi Sutra Mapping (6,481 SK -> Ashtadhyayi IDs) */}
-          <div className="rounded-2xl border border-border-subtle bg-surface p-5 space-y-3">
+          <div className="rounded-xl border border-border-subtle bg-surface p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="text-sm font-semibold text-textPrimary">
-                Siddhānta Kaumudī → Aṣṭādhyāyī Index ({skaIndex.length})
-              </h4>
+              <div className="flex items-center gap-2">
+                <h4 className="text-sm font-medium text-textPrimary">
+                  Siddhānta Kaumudī → Aṣṭādhyāyī Index
+                </h4>
+                <span className="text-xs text-textMuted tabular-nums">({skaIndex.length})</span>
+              </div>
               <input
                 type="text"
                 value={skaQuery}
                 onChange={(e) => setSkaQuery(e.target.value)}
-                placeholder="SK # (e.g. 261), sūtra ID, or text"
+                placeholder="SK # (261), sūtra ID, or text"
                 aria-label="Filter SK sutra mapping"
-                className="w-56 rounded-xl border border-border-subtle bg-canvas px-3 py-1.5 text-xs text-textPrimary focus:border-accent focus:outline-none"
+                className="w-full sm:w-56 rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 text-xs text-textPrimary placeholder:text-textMuted focus:border-accent focus:outline-none"
               />
             </div>
 
-            <ul className="space-y-1.5 max-h-72 overflow-y-auto text-xs">
-              {filteredSka.map((entry) => {
-                const sutraId = `${entry.a}.${entry.p}.${entry.n}`;
-                return (
-                  <li key={`${entry.ind}-${sutraId}`}>
-                    <button
-                      type="button"
-                      onClick={() => onOpenSutra(sutraId)}
-                      className="w-full rounded-xl border border-border-subtle bg-canvas p-2.5 flex items-center justify-between gap-2 text-left hover:border-accent"
-                    >
-                      <div className="space-y-0.5">
-                        <div className="flex items-center gap-2 font-mono text-[11px]">
-                          <span className="text-accent">SK {entry.ind}</span>
-                          <span className="text-textMuted">Aṣṭādhyāyī {sutraId}</span>
+            {filteredSka.length === 0 ? (
+              <p className="text-xs text-textMuted py-3">No SK index entries matched your filter.</p>
+            ) : (
+              <ul className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-canvas max-h-72 overflow-y-auto text-xs">
+                {filteredSka.map((entry) => {
+                  const sutraId = `${entry.a}.${entry.p}.${entry.n}`;
+                  return (
+                    <li key={`${entry.ind}-${sutraId}`}>
+                      <button
+                        type="button"
+                        onClick={() => onOpenSutra(sutraId)}
+                        className="w-full p-3 flex items-center justify-between gap-2 text-left hover:bg-surface/60 transition-colors"
+                      >
+                        <div className="space-y-0.5">
+                          <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
+                            <span className="text-accent">SK {entry.ind}</span>
+                            <span className="text-textMuted">Aṣṭādhyāyī {sutraId}</span>
+                          </div>
+                          <div className="font-devanagari text-sm text-textPrimary">
+                            {formatOut(entry.s)}
+                          </div>
                         </div>
-                        <div className="font-devanagari text-sm text-textPrimary">
-                          {formatOut(entry.s)}
-                        </div>
-                      </div>
-                      <ArrowRight className="w-3.5 h-3.5 text-accent flex-shrink-0" />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+                        <ArrowRight className="w-4 h-4 stroke-[1.5] text-textMuted flex-shrink-0" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </div>
         </div>
       </div>
