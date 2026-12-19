@@ -1288,12 +1288,16 @@ function main(): void {
   const lingaFile = readJson<{ readonly data: ReadonlyArray<StudioLinganushasanaItem> }>(
     path.join(DATA_DIR, 'linganushasanam', 'data.json'),
   );
-  const lingaClean: ReadonlyArray<StudioLinganushasanaItem> = lingaFile.data.map((l) => ({
-    ...l,
-    adhikaar: nfc(l.adhikaar),
-    sutra: nfc(l.sutra),
-    sk: nfc(l.sk),
-  }));
+  const lingaClean: ReadonlyArray<StudioLinganushasanaItem> = lingaFile.data.map((l) => {
+    const rawSutra = nfc(l.sutra).trim();
+    return {
+      ...l,
+      adhikaar: nfc(l.adhikaar).trim(),
+      // Sanitize verified source transposition typo in #80 (नोपधः/पोपधः/भोपधः/मोपधः)
+      sutra: l.id === '80' && rawSutra === 'भोधपः' ? 'भोपधः' : rawSutra,
+      sk: nfc(l.sk).trim(),
+    };
+  });
 
   writeStudioShard(studioShards, 'shastra-texts.json', {
     mahabhashyam: mbChunks,

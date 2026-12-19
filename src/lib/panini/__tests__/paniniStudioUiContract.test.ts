@@ -194,5 +194,28 @@ describe('Panini Studio GUI & SSR contracts', () => {
     expect(html).toContain('Mahābhāṣya (Paspaśāhnika)');
     expect(html).toContain('Vākyapadīyam + Svopajña');
     expect(html).not.toContain('IAST (Roman) (IAST)');
+    expect(html).not.toContain('Prakaraṇa #');
+    expect(html).not.toContain('SK Prakaraṇas');
+    expect(html).not.toContain('Śāk. #');
+  });
+
+  it('cleans stray Tattvabodhini svara quote marks and repairs halantyam 1.3.1 SK course ref to 1.3.3', () => {
+    const loadModule = createTsxModuleLoader();
+    const { cleanCommentaryText } = loadModule(
+      path.resolve(process.cwd(), 'src/components/tools/LiveSutraInspector.tsx'),
+    ) as {
+      readonly cleanCommentaryText: (raw: string) => string;
+    };
+    const { fixKnownSkLessonRefs } = loadModule(
+      path.resolve(process.cwd(), 'src/components/tools/SkCourseTab.tsx'),
+    ) as {
+      readonly fixKnownSkLessonRefs: (raw: string) => string;
+    };
+
+    expect(cleanCommentaryText('वक्ष्यति-॒स्थानत आन्तर्या॑दिति')).toBe('वक्ष्यति-स्थानत आन्तर्यादिति');
+    expect(cleanCommentaryText('सुपां सुलु॑ गिति')).toBe('सुपां सुलु गिति');
+    expect(fixKnownSkLessonRefs('<<हलन्त्यम्>> [[1.3.1]] (आवृत्तयोः प्रथमम्)')).toBe(
+      '<<हलन्त्यम्>> [[1.3.3]] (आवृत्तयोः प्रथमम्)',
+    );
   });
 });

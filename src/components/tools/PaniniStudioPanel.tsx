@@ -1230,8 +1230,8 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                     )}
                     {useLexiconRows && (selectedStem.sk || selectedStem.lsk) && (
                       <div className="flex flex-wrap gap-1.5 pt-1 text-xs font-mono text-textMuted tabular-nums">
-                        {selectedStem.sk && <span className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5">SK {selectedStem.sk}</span>}
-                        {selectedStem.lsk && <span className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5">LSK {selectedStem.lsk}</span>}
+                        {selectedStem.sk && <span className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5">Siddhānta Kaumudī {selectedStem.sk}</span>}
+                        {selectedStem.lsk && <span className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5">Laghu Siddhānta Kaumudī {selectedStem.lsk}</span>}
                       </div>
                     )}
                   </div>
@@ -2779,7 +2779,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                         onClick={() => setSelectedMaheshvaraId(String(ms.index))}
                         className="flex w-full items-center justify-between text-xs text-textMuted hover:text-textPrimary tabular-nums"
                       >
-                        <span>#{ms.index} · {formatOut(ms.sutra)}</span>
+                        <span>{ms.index}. {formatOut(ms.sutra)}</span>
                         <span>{ms.iastLabel}</span>
                       </button>
                       <div className="flex flex-wrap items-center gap-1">
@@ -2832,7 +2832,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                   <div className="rounded-lg border border-border-subtle bg-canvas p-4 space-y-3 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-medium text-textPrimary tabular-nums">
-                        Sūtra #{detail.id}: {formatOut(detail.sutra)}
+                        Sūtra {detail.id}: {formatOut(detail.sutra)}
                       </span>
                       <div className="flex gap-1.5">
                         <button
@@ -3040,7 +3040,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                 <ul className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-canvas max-h-96 overflow-y-auto text-xs">
                   {filteredShiksha.map((r) => (
                     <li key={r.id} className="p-3 space-y-1.5">
-                      <div className="font-mono text-xs text-textMuted tabular-nums">Śikṣā #{r.id}</div>
+                      <div className="font-mono text-xs text-textMuted tabular-nums">Śikṣā {r.id}</div>
                       <div className="font-devanagari text-sm text-textPrimary">{formatOut(r.text)}</div>
                       {r.pc && (
                         <div className="font-devanagari text-xs text-textMuted">

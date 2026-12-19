@@ -35,7 +35,7 @@ const LANDMARK_SUTRAS: ReadonlyArray<{ readonly id: string; readonly hint: strin
 
 type InspectorTab = 'vritti' | 'examples' | 'bhashya';
 
-function cleanCommentaryText(raw: string): string {
+export function cleanCommentaryText(raw: string): string {
   // Strip legacy Vedic quote-delimiter svara marks (U+0951-U+0954) in Shastra commentaries
   return raw.replace(/[\u0951-\u0954]/g, '');
 }

@@ -304,7 +304,7 @@ export function ShastraDarshanaTab({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-medium text-textMuted font-devanagari tabular-nums">
-                      {formatOut('अधिकरण')} {m.adhikarana_id}: {formatOut(m.adhikarana_name)} (#{m.chunk_id})
+                      {formatOut('अधिकरण')} {m.adhikarana_id}: {formatOut(m.adhikarana_name)} (Section {m.chunk_id})
                     </span>
                     {(m.pradeep || m.uddyot) && (
                       <button
@@ -452,7 +452,7 @@ export function ShastraDarshanaTab({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="font-devanagari font-medium text-textMuted tabular-nums">
-                      {formatOut(b.section || (b.num === 0 ? 'मङ्गलाचरणम्' : `प्रकरण ${b.num}`))} {b.kaarika_id ? `(#${b.kaarika_id})` : `(#${b.num})`}
+                      {formatOut(b.section || (b.num === 0 ? 'मङ्गलाचरणम्' : `प्रकरण ${b.num}`))} {b.kaarika_id ? `(Kārikā ${b.kaarika_id})` : `(Section ${b.num})`}
                     </span>
                     {b.vyakhyaa && (
                       <button
@@ -518,24 +518,25 @@ export function ShastraDarshanaTab({
               {filteredLinga.map((l) => (
                 <li
                   key={l.id}
-                  className="p-3 flex flex-wrap items-center justify-between gap-2"
+                  className="p-3 space-y-1"
                 >
-                  <div className="space-y-0.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="font-mono text-xs text-textMuted tabular-nums">
-                      #{l.id} {l.adhikaar ? `· ${formatOut(l.adhikaar)}` : ''}
-                    </div>
-                    <div className="font-devanagari text-sm text-textPrimary">
-                      <SanskritRichText
-                        text={l.sutra}
-                        formatOut={formatOut}
-                        onSelectSutra={onSelectSutra}
-                      />
+                      Sūtra {l.id} {l.adhikaar ? `· ${formatOut(l.adhikaar)}` : ''}
                     </div>
                   </div>
+                  <div className="font-devanagari text-sm text-textPrimary leading-relaxed">
+                    <SanskritRichText
+                      text={l.sutra}
+                      formatOut={formatOut}
+                      onSelectSutra={onSelectSutra}
+                    />
+                  </div>
                   {l.sk && (
-                    <span className="rounded-md border border-border-subtle bg-surface px-2 py-0.5 font-mono text-xs text-textSecondary tabular-nums">
-                      SK {l.sk}
-                    </span>
+                    <div className="font-devanagari text-xs text-textSecondary leading-relaxed">
+                      <span className="font-sans text-textMuted mr-1.5">Siddhānta Kaumudī:</span>
+                      {formatOut(l.sk)}
+                    </div>
                   )}
                 </li>
               ))}

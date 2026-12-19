@@ -96,6 +96,8 @@ describe('Panini Studio v4.1 Consolidated Database & Schema Contracts', () => {
     expect(shastra.vakyapadeeyam['1'].items.length).toBeGreaterThan(100);
     expect(shastra.bhushanasara.length).toBe(73);
     expect(shastra.linganushasanam.length).toBe(189);
+    expect(shastra.linganushasanam.find((l) => l.id === '80')?.sutra).toBe('भोपधः');
+    expect(shastra.linganushasanam.find((l) => l.id === '63')?.sk).toContain('कण्टकः');
 
     const candrika = readStudioJson<StudioCandrikaBundle>('candrika.json');
     expect(candrika.upasarga.length).toBe(236);
