@@ -148,8 +148,8 @@ export function ShlokaCard({
               {t('reader.shloka')} {verse.number}
             </span>
           ) : (
-            <span className="px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap bg-subtle text-textSecondary">
-              #{index + 1}
+            <span className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap bg-subtle text-textSecondary ${fontClass}`}>
+              {t('reader.shloka')} {index + 1}
             </span>
           )}
 

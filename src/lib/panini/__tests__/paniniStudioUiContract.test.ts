@@ -217,5 +217,22 @@ describe('Panini Studio GUI & SSR contracts', () => {
     expect(fixKnownSkLessonRefs('<<हलन्त्यम्>> [[1.3.1]] (आवृत्तयोः प्रथमम्)')).toBe(
       '<<हलन्त्यम्>> [[1.3.3]] (आवृत्तयोः प्रथमम्)',
     );
+
+    const { SanskritRichText } = loadModule(
+      path.resolve(process.cwd(), 'src/components/tools/SanskritRichText.tsx'),
+    ) as {
+      readonly SanskritRichText: React.ComponentType<{
+        readonly text: string;
+        readonly formatOut: (v: string) => string;
+      }>;
+    };
+    const citHtml = renderToStaticMarkup(
+      React.createElement(SanskritRichText, {
+        text: 'सहेः साडः सः <{SK335}> तथा <{LSK12}>',
+        formatOut: (v: string) => v,
+      }),
+    );
+    expect(citHtml).toContain('Siddhānta Kaumudī 335');
+    expect(citHtml).toContain('Laghu Siddhānta Kaumudī 12');
   });
 });

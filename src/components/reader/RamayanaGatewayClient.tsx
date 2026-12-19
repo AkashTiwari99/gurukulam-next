@@ -68,7 +68,7 @@ export function RamayanaGatewayClient({ mangala, kandas }: RamayanaGatewayClient
     const firstLine = (v.text || '').split(/\r?\n/)[0] || '';
     toggleBookmarkItem({
       id: v.id,
-      title: `${mangala.header} • #${v.number}`,
+      title: `${mangala.header} • ${v.number}`,
       subtitle: 'श्रीमद्वाल्मीकिरामायणम्',
       href: `/books/ramayana#${v.id}`,
       excerpt: firstLine.slice(0, 120),
@@ -120,7 +120,7 @@ export function RamayanaGatewayClient({ mangala, kandas }: RamayanaGatewayClient
             )}
             <div className="flex items-center justify-between mb-3 gap-2">
               <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold bg-accent-soft text-accent ${fontClass}`}>
-                {script === 'english' ? `Verse #${v.number}` : transliterate(`मङ्गल #${v.number}`, script)}
+                {script === 'english' ? `Verse ${v.number}` : transliterate(`मङ्गल ${v.number}`, script)}
               </span>
 
               <div className="flex items-center space-x-1">
