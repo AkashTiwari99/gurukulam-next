@@ -135,6 +135,8 @@ describe('Panini Studio GUI & SSR contracts', () => {
     expect(html).toContain('aria-labelledby="studio-tab-word"');
     expect(html).toContain('aria-label="Paradigm class template"');
     expect(html).toContain('बालक (रामवत्)');
+    expect(html).toContain('Aṣṭādhyāyī Sūtra Inspector');
+    expect(html).toContain('Hide Sūtra Dock');
     expect(html).not.toContain('text-[10px]');
     expect(html).not.toContain('text-[11px]');
   });

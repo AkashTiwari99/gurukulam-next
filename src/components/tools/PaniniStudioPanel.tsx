@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { AshtadhyayiTreeExplorer } from '@/components/tools/AshtadhyayiTreeExplorer';
 import { CandrikaReferenceView } from '@/components/tools/CandrikaReferenceView';
+import { LiveSutraInspector } from '@/components/tools/LiveSutraInspector';
 import { SanskritRichText } from '@/components/tools/SanskritRichText';
 import { ShastraDarshanaTab } from '@/components/tools/ShastraDarshanaTab';
 import { SkCourseTab } from '@/components/tools/SkCourseTab';
@@ -286,8 +287,9 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
   const [synthLakaraIdx, setSynthLakaraIdx] = React.useState<number>(0);
   const [inspectedDhatuCell, setInspectedDhatuCell] = React.useState<DhatuSynthCell | null>(null);
 
-  // Sutra Explorer state
+  // Sutra Explorer + Docked Live Inspector state
   const [selectedSutraId, setSelectedSutraId] = React.useState<string>('6.1.77');
+  const [sutraInspectorOpen, setSutraInspectorOpen] = React.useState<boolean>(true);
 
   // Sandhi & Karaka state
   const [joinW1, setJoinW1] = React.useState<string>('इति');
@@ -322,8 +324,22 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
   const openSutraById = React.useCallback((rawId: string): void => {
     const norm = normalizeSutraKey(rawId);
     setSelectedSutraId(norm);
+    setSutraInspectorOpen(true);
+  }, []);
+
+  const openFullSutraTree = React.useCallback((rawId: string): void => {
+    const norm = normalizeSutraKey(rawId);
+    setSelectedSutraId(norm);
     setMode('sutra');
   }, []);
+
+  React.useEffect(() => {
+    if (!hydratedFromUrl) return;
+    const btn = modeTabRefs.current[mode];
+    if (btn && typeof btn.scrollIntoView === 'function') {
+      btn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+    }
+  }, [mode, hydratedFromUrl]);
 
   const handleModeTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>): void => {
     const idx = STUDIO_MODES.findIndex((m) => m.id === mode);
@@ -515,7 +531,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
     // 1. Sutra ID (e.g. 6.1.77, 11001, PANINI_1_1_1)
     if (/^[1-8]\.[1-4]\.[1-9][0-9]{0,2}$/.test(q) || /^[1-8][1-4][0-9]{3}$/.test(q) || /^PANINI_/i.test(q)) {
       setSmartPratyaharaHint(null);
-      openSutraById(q);
+      openFullSutraTree(q);
       return;
     }
 
@@ -540,11 +556,18 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
       return;
     }
 
-    // 4. Default -> Word & Form Finder (also check dhatu & sandhi splitter seamlessly)
+    // 3b. Direct Sandhi Split routing for compound sandhi queries (e.g. तथैव, इत्यत्र, रामोऽयम्)
+    const SANDHI_DIRECT_QUERIES = new Set(['तथैव', 'इत्यत्र', 'रामोऽयम्', 'देवालयः', 'वागीशः']);
+    if (SANDHI_DIRECT_QUERIES.has(devQ) || SANDHI_DIRECT_QUERIES.has(q)) {
+      setSplitQuery(devQ || q);
+      setMode('sandhi');
+      return;
+    }
+
+    // 4. Default -> Word & Form Finder (keep Dhātu query isolated to prevent noun bleed)
     setSelectedParadigm('AUTO');
     setWordQuery(devQ || q);
     setSplitQuery(devQ || q);
-    setDhatuQuery(q);
     setMode('word');
   };
 
@@ -666,6 +689,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
             </label>
             <input
               id="panini-smart-search"
+              name="panini-smart-search"
               type="text"
               value={smartQuery}
               onChange={(e) => setSmartQuery(e.target.value)}
@@ -702,12 +726,13 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
             ))}
           </div>
 
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             <label htmlFor="studio-output-script" className="text-textMuted">
               Output script
             </label>
             <select
               id="studio-output-script"
+              name="studio-output-script"
               value={outputScript}
               onChange={(e) => setOutputScript(e.target.value as Script)}
               className="h-8 rounded-md border border-border-subtle bg-canvas px-2.5 text-xs text-textPrimary focus:border-accent focus:outline-none"
@@ -718,6 +743,21 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                 </option>
               ))}
             </select>
+            {mode !== 'sutra' && (
+              <button
+                type="button"
+                aria-pressed={sutraInspectorOpen}
+                onClick={() => setSutraInspectorOpen((prev) => !prev)}
+                className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors ${
+                  sutraInspectorOpen
+                    ? 'border-accent bg-accent-soft text-accent'
+                    : 'border-border-subtle bg-canvas text-textSecondary hover:text-textPrimary'
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5 stroke-[1.5]" aria-hidden="true" />
+                <span>{sutraInspectorOpen ? 'Hide Sūtra Dock' : `Sūtra Dock (${selectedSutraId})`}</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -784,6 +824,15 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
         })}
       </div>
 
+      {/* Unified Two-Pane Workspace: Active Tool + Live Aṣṭādhyāyī Sūtra Inspector */}
+      <div
+        className={
+          mode !== 'sutra' && sutraInspectorOpen
+            ? 'grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start'
+            : ''
+        }
+      >
+        <div className="min-w-0 space-y-6">
       {/* MODE 1: Word & Form Finder (Pāṇinian Subanta Machine + Lexicon Reference) */}
       {mode === 'word' && (() => {
         const useLexiconRows =
@@ -854,6 +903,8 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
 
                 <div className="flex flex-wrap items-center gap-2">
                   <input
+                    id="studio-word-filter"
+                    name="studio-word-filter"
                     type="text"
                     aria-label="Word or stem filter"
                     value={wordQuery}
@@ -865,6 +916,8 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                     className="h-9 w-full sm:w-56 rounded-lg border border-border-subtle bg-canvas px-3 text-sm text-textPrimary placeholder:text-textMuted focus:border-accent focus:outline-none"
                   />
                   <select
+                    id="studio-paradigm-select"
+                    name="studio-paradigm-select"
                     aria-label="Paradigm class template"
                     value={selectedParadigm}
                     onChange={(e) => {
@@ -1110,20 +1163,20 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                   aria-label={`${activeTitle} declension table`}
                   className="overflow-x-auto rounded-lg border border-border-subtle"
                 >
-                  <table className="w-full text-left border-separate border-spacing-0 text-sm tabular-nums">
+                  <table className="min-w-max w-full text-left border-separate border-spacing-0 text-sm tabular-nums">
                     <caption className="sr-only">
                       Declension forms for {activeTitle} across 8 vibhaktis and 3 vachanas
                     </caption>
                     <thead>
-                      <tr className="bg-subtle/60 text-xs text-textMuted">
+                      <tr className="bg-subtle text-xs text-textMuted">
                         <th
                           scope="col"
-                          className="sticky left-0 z-10 bg-subtle/90 py-2.5 px-3 font-medium border-b border-border-subtle"
+                          className="sticky left-0 z-20 bg-subtle py-2.5 px-3 font-medium whitespace-nowrap border-b border-border-subtle"
                         >
                           विभक्ति
                         </th>
                         {VACHANA_NAMES.map((v) => (
-                          <th key={v} scope="col" className="py-2.5 px-3 font-medium border-b border-border-subtle">
+                          <th key={v} scope="col" className="py-2.5 px-3 font-medium whitespace-nowrap border-b border-border-subtle">
                             {v}
                           </th>
                         ))}
@@ -1134,7 +1187,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                         <tr key={VIBHAKTI_NAMES[rIdx]} className="hover:bg-canvas/70 transition-colors">
                           <th
                             scope="row"
-                            className="sticky left-0 bg-surface py-2.5 px-3 text-xs font-medium text-textSecondary whitespace-nowrap border-b border-border-subtle"
+                            className="sticky left-0 z-10 bg-surface py-2.5 px-3 text-xs font-medium text-textSecondary whitespace-nowrap border-b border-border-subtle"
                           >
                             {VIBHAKTI_NAMES[rIdx]}
                           </th>
@@ -1148,14 +1201,14 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                             return (
                               <td
                                 key={`${rIdx}-${cIdx}`}
-                                className={`p-0 border-b border-border-subtle ${
+                                className={`p-0 border-b border-border-subtle whitespace-nowrap ${
                                   isHit ? 'bg-accent-soft' : ''
                                 }`}
                               >
                                 <button
                                   type="button"
                                   onClick={() => setInspectedCellIdx(cellIdx)}
-                                  className={`w-full text-left py-2.5 px-3 font-devanagari transition-colors ${
+                                  className={`w-full text-left py-2.5 px-3 font-devanagari whitespace-nowrap transition-colors ${
                                     isHit
                                       ? 'font-semibold text-accent'
                                       : isInspected
@@ -1270,8 +1323,8 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
         const activeGanaLesson =
           DHATU_GANA_CURRICULUM.find((g) => g.code === (dhatuSynthOpen ? synthGana : dhatuGana === 'ALL' ? (selectedDhatu?.g ?? '01') : dhatuGana)) ??
           DHATU_GANA_CURRICULUM[0]!;
-        const effectiveSynthActive = dhatuSynthOpen || (dhatuHits.length === 0 && dhatuQuery.trim().length > 0);
-        const activeSynthInput = dhatuSynthOpen ? synthRoot : dhatuQuery.trim() || synthRoot;
+        const effectiveSynthActive = dhatuSynthOpen;
+        const activeSynthInput = synthRoot;
         const activeDhatuKind = synthGana === '10' || synthVoice === 'nich_kartari' ? 'SANADYANTA_DHATU' : 'DHATU';
         const dhatuMorpheme = createPaninianMorpheme({ surfaceNfc: activeSynthInput, baseKind: activeDhatuKind });
         const synthParadigm = effectiveSynthActive
@@ -1413,6 +1466,8 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                   <span className="text-xs text-textMuted tabular-nums">2,259 roots</span>
                 </div>
                 <input
+                  id="studio-dhatu-filter"
+                  name="studio-dhatu-filter"
                   type="text"
                   aria-label="Search dhatu root"
                   value={dhatuQuery}
@@ -1421,6 +1476,8 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                   className="h-9 w-full rounded-lg border border-border-subtle bg-canvas px-3 text-sm text-textPrimary placeholder:text-textMuted focus:border-accent focus:outline-none"
                 />
                 <select
+                  id="studio-dhatu-gana-filter"
+                  name="studio-dhatu-gana-filter"
                   aria-label="Filter by Gana"
                   value={dhatuGana}
                   onChange={(e) => setDhatuGana(e.target.value)}
@@ -1434,9 +1491,20 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                 </select>
 
                 {dhatuHits.length === 0 ? (
-                  <p className="rounded-lg border border-border-subtle bg-canvas p-3 text-xs text-textSecondary">
-                    No dhātu roots matched &ldquo;{dhatuQuery}&rdquo; in Dhātupāṭha — synthesized live via Sūtra rules on the right.
-                  </p>
+                  <div className="rounded-lg border border-border-subtle bg-canvas p-3 space-y-2 text-xs text-textSecondary">
+                    <p>No Dhātupāṭha root matched &ldquo;{dhatuQuery}&rdquo;.</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSynthRoot(dhatuQuery.trim() || 'पठ्');
+                        setDhatuSynthOpen(true);
+                        setInspectedDhatuCell(null);
+                      }}
+                      className="rounded-md border border-border-subtle bg-surface px-2.5 py-1 font-medium text-accent hover:border-accent transition-colors"
+                    >
+                      Synthesize &ldquo;{dhatuQuery.trim()}&rdquo; in Sūtra Synthesizer
+                    </button>
+                  </div>
                 ) : (
                   <ul className="max-h-96 overflow-y-auto divide-y divide-border-subtle rounded-lg border border-border-subtle bg-canvas">
                     {dhatuHits.map((d) => (
@@ -1489,9 +1557,11 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
 
                     {/* Controls for custom root, Gana, Pada, Voice */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                      <label className="space-y-1 text-xs">
+                      <label htmlFor="studio-synth-root" className="space-y-1 text-xs">
                         <span className="font-medium text-textMuted">Custom Dhātu (Devanagari / IAST)</span>
                         <input
+                          id="studio-synth-root"
+                          name="studio-synth-root"
                           type="text"
                           value={activeSynthInput}
                           onChange={(e) => {
@@ -1504,9 +1574,11 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                         />
                       </label>
 
-                      <label className="space-y-1 text-xs">
+                      <label htmlFor="studio-synth-gana" className="space-y-1 text-xs">
                         <span className="font-medium text-textMuted">Gaṇa (Class)</span>
                         <select
+                          id="studio-synth-gana"
+                          name="studio-synth-gana"
                           value={synthGana}
                           onChange={(e) => {
                             setSynthGana(e.target.value as DhatuGanaCode);
@@ -1522,9 +1594,11 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                         </select>
                       </label>
 
-                      <label className="space-y-1 text-xs">
+                      <label htmlFor="studio-synth-voice" className="space-y-1 text-xs">
                         <span className="font-medium text-textMuted">Voice / Prayoga</span>
                         <select
+                          id="studio-synth-voice"
+                          name="studio-synth-voice"
                           value={synthVoice}
                           onChange={(e) => {
                             setSynthVoice(e.target.value as DhatuSynthVoice);
@@ -1592,20 +1666,20 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                         aria-label={`${synthParadigm.root} synthesized conjugation table`}
                         className="overflow-x-auto rounded-lg border border-border-subtle"
                       >
-                        <table className="w-full text-left border-separate border-spacing-0 text-sm tabular-nums">
+                        <table className="min-w-max w-full text-left border-separate border-spacing-0 text-sm tabular-nums">
                           <caption className="sr-only">
                             {synthParadigm.root} {activeSynthLakara.label} synthesized conjugation across 3 purushas and 3 vachanas
                           </caption>
                           <thead>
-                            <tr className="bg-subtle/60 text-xs text-textMuted">
+                            <tr className="bg-subtle text-xs text-textMuted">
                               <th
                                 scope="col"
-                                className="sticky left-0 z-10 bg-subtle/90 py-2.5 px-3 font-medium border-b border-border-subtle"
+                                className="sticky left-0 z-20 bg-subtle py-2.5 px-3 font-medium whitespace-nowrap border-b border-border-subtle"
                               >
                                 पुरुष
                               </th>
                               {VACHANA_NAMES.map((v) => (
-                                <th key={v} scope="col" className="py-2.5 px-3 font-medium border-b border-border-subtle">
+                                <th key={v} scope="col" className="py-2.5 px-3 font-medium whitespace-nowrap border-b border-border-subtle">
                                   {v}
                                 </th>
                               ))}
@@ -1616,7 +1690,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                               <tr key={pName} className="hover:bg-canvas/70 transition-colors">
                                 <th
                                   scope="row"
-                                  className="sticky left-0 bg-surface py-2.5 px-3 text-xs font-medium text-textSecondary whitespace-nowrap border-b border-border-subtle"
+                                  className="sticky left-0 z-10 bg-surface py-2.5 px-3 text-xs font-medium text-textSecondary whitespace-nowrap border-b border-border-subtle"
                                 >
                                   {pName}
                                 </th>
@@ -1626,11 +1700,11 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                                     inspectedDhatuCell?.vachanaIndex === cell.vachanaIndex &&
                                     inspectedDhatuCell?.surface === cell.surface;
                                   return (
-                                    <td key={cIdx} className="py-1.5 px-2 border-b border-border-subtle">
+                                    <td key={cIdx} className="py-1.5 px-2 border-b border-border-subtle whitespace-nowrap">
                                       <button
                                         type="button"
                                         onClick={() => setInspectedDhatuCell(cell)}
-                                        className={`w-full rounded-md px-2 py-1 text-left font-devanagari transition-colors ${
+                                        className={`w-full rounded-md px-2 py-1 text-left font-devanagari whitespace-nowrap transition-colors ${
                                           isSelected
                                             ? 'bg-accent-soft text-accent font-medium'
                                             : 'text-textPrimary hover:bg-canvas'
@@ -1875,20 +1949,20 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                       aria-label={`${selectedDhatu.dn} conjugation table`}
                       className="overflow-x-auto rounded-lg border border-border-subtle"
                     >
-                      <table className="w-full text-left border-separate border-spacing-0 text-sm tabular-nums">
+                      <table className="min-w-max w-full text-left border-separate border-spacing-0 text-sm tabular-nums">
                         <caption className="sr-only">
                           {selectedDhatu.dn} conjugation forms across 3 purushas and 3 vachanas
                         </caption>
                         <thead>
-                          <tr className="bg-subtle/60 text-xs text-textMuted">
+                          <tr className="bg-subtle text-xs text-textMuted">
                             <th
                               scope="col"
-                              className="sticky left-0 z-10 bg-subtle/90 py-2.5 px-3 font-medium border-b border-border-subtle"
+                              className="sticky left-0 z-20 bg-subtle py-2.5 px-3 font-medium whitespace-nowrap border-b border-border-subtle"
                             >
                               पुरुष
                             </th>
                             {VACHANA_NAMES.map((v) => (
-                              <th key={v} scope="col" className="py-2.5 px-3 font-medium border-b border-border-subtle">
+                              <th key={v} scope="col" className="py-2.5 px-3 font-medium whitespace-nowrap border-b border-border-subtle">
                                 {v}
                               </th>
                             ))}
@@ -1899,12 +1973,12 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                             <tr key={pName} className="hover:bg-canvas/70 transition-colors">
                               <th
                                 scope="row"
-                                className="sticky left-0 bg-surface py-2.5 px-3 text-xs font-medium text-textSecondary whitespace-nowrap border-b border-border-subtle"
+                                className="sticky left-0 z-10 bg-surface py-2.5 px-3 text-xs font-medium text-textSecondary whitespace-nowrap border-b border-border-subtle"
                               >
                                 {pName}
                               </th>
                               {[0, 1, 2].map((cIdx) => (
-                                <td key={cIdx} className="py-2.5 px-3 font-devanagari text-textPrimary border-b border-border-subtle">
+                                <td key={cIdx} className="py-2.5 px-3 font-devanagari whitespace-nowrap text-textPrimary border-b border-border-subtle">
                                   {formatOut(cells[rIdx * 3 + cIdx] || '—')}
                                 </td>
                               ))}
@@ -1950,7 +2024,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                         <div key={pratyaya} className="rounded-lg border border-border-subtle bg-canvas p-3">
                           <div className="font-medium text-textMuted">{pratyaya}</div>
                           <div className="mt-1 font-devanagari text-sm text-textPrimary">
-                            {formatOut(forms)}
+                            {formatOut(forms.replace(/,(?=\S)/g, ', '))}
                           </div>
                         </div>
                       ))}
@@ -2006,11 +2080,12 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                   Combine two Devanagari words using ShastraGrammarEngine and view the governing Aṣṭādhyāyī sūtra.
                 </p>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="sandhi-w1" className="text-xs text-textMuted">First word (पूर्वपद)</label>
                   <input
                     id="sandhi-w1"
+                    name="sandhi-w1"
                     type="text"
                     value={joinW1}
                     onChange={(e) => setJoinW1(e.target.value)}
@@ -2021,6 +2096,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                   <label htmlFor="sandhi-w2" className="text-xs text-textMuted">Second word (उत्तरपद)</label>
                   <input
                     id="sandhi-w2"
+                    name="sandhi-w2"
                     type="text"
                     value={joinW2}
                     onChange={(e) => setJoinW2(e.target.value)}
@@ -2054,8 +2130,22 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                 <div className="font-devanagari text-2xl font-semibold text-accent">
                   {formatOut(joinOutcome.joined)}
                 </div>
-                <div className="text-xs font-medium text-textPrimary">
-                  {joinOutcome.sutraRef} — {joinOutcome.sutraText}
+                <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-textPrimary">
+                  {(() => {
+                    const matched = joinOutcome.sutraRef.match(/[1-8]\.[1-4]\.[1-9][0-9]{0,2}/)?.[0];
+                    return matched ? (
+                      <button
+                        type="button"
+                        onClick={() => openSutraById(matched)}
+                        className="rounded border border-border-subtle bg-surface px-2 py-0.5 font-mono text-accent hover:border-accent transition-colors"
+                      >
+                        {joinOutcome.sutraRef}
+                      </button>
+                    ) : (
+                      <span>{joinOutcome.sutraRef}</span>
+                    );
+                  })()}
+                  <span>— {joinOutcome.sutraText}</span>
                 </div>
                 <p className="text-xs text-textSecondary">{joinOutcome.explanation}</p>
               </div>
@@ -2072,6 +2162,8 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                 </p>
               </div>
               <input
+                id="sandhi-split-input"
+                name="sandhi-split-input"
                 type="text"
                 aria-label="Compound or sandhi word to split"
                 value={splitQuery}
@@ -2104,8 +2196,22 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                         <span className="font-devanagari text-base font-medium text-textPrimary">
                           {formatOut(cand.left)} + {formatOut(cand.right)}
                         </span>
-                        <div className="text-textSecondary">
-                          {cand.sutraRef} · {cand.ruleName}
+                        <div className="text-textSecondary flex flex-wrap items-center gap-1.5">
+                          {(() => {
+                            const matched = cand.sutraRef.match(/[1-8]\.[1-4]\.[1-9][0-9]{0,2}/)?.[0];
+                            return matched ? (
+                              <button
+                                type="button"
+                                onClick={() => openSutraById(matched)}
+                                className="rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-accent hover:border-accent transition-colors"
+                              >
+                                {cand.sutraRef}
+                              </button>
+                            ) : (
+                              <span>{cand.sutraRef}</span>
+                            );
+                          })()}
+                          <span>· {cand.ruleName}</span>
                         </div>
                       </div>
                       {cand.attestedBoth && (
@@ -2185,6 +2291,8 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                 </p>
               </div>
               <input
+                id="pratyahara-query-input"
+                name="pratyahara-query-input"
                 type="text"
                 aria-label="Pratyahara query"
                 value={pratyaharaQuery}
@@ -2516,6 +2624,8 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                     </button>
                   )}
                   <input
+                    id="shiksha-filter-input"
+                    name="shiksha-filter-input"
                     type="text"
                     aria-label="Filter Shiksha rules"
                     value={shikshaQuery}
@@ -2605,6 +2715,21 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
           />
         </div>
       )}
+        </div>
+
+        {/* Always-available Live Aṣṭādhyāyī Sūtra Inspector Dock alongside active tool */}
+        {mode !== 'sutra' && sutraInspectorOpen && (
+          <div className="xl:sticky xl:top-20 min-w-0">
+            <LiveSutraInspector
+              sutraId={selectedSutraId}
+              formatOut={formatOut}
+              onSelectSutra={openSutraById}
+              onOpenFullTree={openFullSutraTree}
+              onClose={() => setSutraInspectorOpen(false)}
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

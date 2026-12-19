@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { ArrowRight, GraduationCap } from 'lucide-react';
 import { SanskritRichText } from '@/components/tools/SanskritRichText';
-import { loadSkCourseData } from '@/lib/panini/paniniStudioClient';
+import { loadAllSutrasIndex, loadSkCourseData } from '@/lib/panini/paniniStudioClient';
 import type {
   StudioSkPrakarana,
   StudioSkaEntry,
@@ -14,9 +14,14 @@ interface SkCourseTabProps {
   readonly onOpenSutra: (sutraId: string) => void;
 }
 
+function normalizeSutraMatchKey(raw: string): string {
+  return raw.replace(/[।॥\s\u0951-\u0954]/g, '').trim();
+}
+
 export function SkCourseTab({ formatOut, onOpenSutra }: SkCourseTabProps) {
   const [syllabus, setSyllabus] = React.useState<ReadonlyArray<StudioSkPrakarana>>([]);
   const [skaIndex, setSkaIndex] = React.useState<ReadonlyArray<StudioSkaEntry>>([]);
+  const [sutraTextToId, setSutraTextToId] = React.useState<ReadonlyMap<string, string>>(() => new Map());
   const [selectedPrakaranaId, setSelectedPrakaranaId] = React.useState<number>(1);
   const [lessonFilter, setLessonFilter] = React.useState<string>('');
   const [skaQuery, setSkaQuery] = React.useState<string>('');
@@ -24,8 +29,14 @@ export function SkCourseTab({ formatOut, onOpenSutra }: SkCourseTabProps) {
 
   React.useEffect(() => {
     let active = true;
-    void loadSkCourseData().then(({ syllabus: syl, skaIndex: ska }) => {
+    void Promise.all([loadSkCourseData(), loadAllSutrasIndex()]).then(([{ syllabus: syl, skaIndex: ska }, allSutras]) => {
       if (!active) return;
+      const map = new Map<string, string>();
+      for (const st of allSutras) {
+        const key = normalizeSutraMatchKey(st.s);
+        if (key && !map.has(key)) map.set(key, st.id);
+      }
+      setSutraTextToId(map);
       setSyllabus(syl);
       setSkaIndex(ska);
       setSelectedPrakaranaId((prev) =>
@@ -87,6 +98,8 @@ export function SkCourseTab({ formatOut, onOpenSutra }: SkCourseTabProps) {
             <span className="text-xs text-textMuted tabular-nums">{syllabus.length}</span>
           </div>
           <input
+            id="sk-prakarana-filter"
+            name="sk-prakarana-filter"
             type="text"
             value={lessonFilter}
             onChange={(e) => setLessonFilter(e.target.value)}
@@ -172,6 +185,8 @@ export function SkCourseTab({ formatOut, onOpenSutra }: SkCourseTabProps) {
                 <span className="text-xs text-textMuted tabular-nums">({skaIndex.length})</span>
               </div>
               <input
+                id="sk-sutra-filter"
+                name="sk-sutra-filter"
                 type="text"
                 value={skaQuery}
                 onChange={(e) => setSkaQuery(e.target.value)}
@@ -186,18 +201,22 @@ export function SkCourseTab({ formatOut, onOpenSutra }: SkCourseTabProps) {
             ) : (
               <ul className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-canvas max-h-72 overflow-y-auto text-xs">
                 {filteredSka.map((entry) => {
-                  const sutraId = `${entry.a}.${entry.p}.${entry.n}`;
+                  const seqId = `${entry.a}.${entry.p}.${entry.n}`;
+                  const resolvedAshtadhyayiId = sutraTextToId.get(normalizeSutraMatchKey(entry.s)) ?? null;
+                  const targetId = resolvedAshtadhyayiId ?? seqId;
                   return (
-                    <li key={`${entry.ind}-${sutraId}`}>
+                    <li key={`${entry.ind}-${seqId}`}>
                       <button
                         type="button"
-                        onClick={() => onOpenSutra(sutraId)}
+                        onClick={() => onOpenSutra(targetId)}
                         className="w-full p-3 flex items-center justify-between gap-2 text-left hover:bg-surface/60 transition-colors"
                       >
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
                             <span className="text-accent">SK {entry.ind}</span>
-                            <span className="text-textMuted">Aṣṭādhyāyī {sutraId}</span>
+                            <span className="text-textMuted">
+                              {resolvedAshtadhyayiId ? `Aṣṭādhyāyī ${resolvedAshtadhyayiId}` : `SK Ref ${seqId}`}
+                            </span>
                           </div>
                           <div className="font-devanagari text-sm text-textPrimary">
                             {formatOut(entry.s)}

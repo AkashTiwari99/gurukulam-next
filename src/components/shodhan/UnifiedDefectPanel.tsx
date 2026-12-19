@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { LiveSutraInspector } from '@/components/tools/LiveSutraInspector';
 import { ShastraGrammarEngine } from '@/lib/grammar/ShastraGrammarEngine';
 import type { UnifiedShodhanDefect } from '@/lib/grammar/vyakaranaTypes';
 
@@ -15,6 +16,7 @@ interface UnifiedDefectListProps {
   readonly initialGrammarDefects: readonly VyakaranaDefectItem[];
   readonly onRescanAll?: () => void;
   readonly onApplySuggestion?: (defect: VyakaranaDefectItem) => void;
+  readonly onSelectSutra?: (sutraId: string) => void;
 }
 
 const grammarEngine = new ShastraGrammarEngine();
@@ -26,9 +28,16 @@ export function UnifiedDefectPanel({
   initialGrammarDefects,
   onRescanAll,
   onApplySuggestion,
+  onSelectSutra,
 }: UnifiedDefectListProps) {
   const [filter, setFilter] = useState<DomainFilter>('ALL');
   const [liveGrammarDefects, setLiveGrammarDefects] = useState(initialGrammarDefects);
+  const [inspectedSutraId, setInspectedSutraId] = useState<string | null>(null);
+
+  const handleSutraClick = (sutraId: string): void => {
+    setInspectedSutraId(sutraId);
+    onSelectSutra?.(sutraId);
+  };
 
   // ड्राफ्ट या श्लोक बदलने पर दोनों इंजन (छन्द + व्याकरण) एक साथ सिंक रहें
   useEffect(() => {
@@ -112,9 +121,22 @@ export function UnifiedDefectPanel({
                   {defect.domain === 'CHANDAS' ? 'छन्द' : 'व्याकरण'}
                 </span>
                 <span className="text-textSecondary">
-                  {defect.domain === 'VYAKARANA'
-                    ? `${defect.sutraRef} — ${defect.sutraText}`
-                    : `${defect.meterExpected} (${defect.meterDetected})`}
+                  {defect.domain === 'VYAKARANA' ? (() => {
+                    const matchedId = defect.sutraRef.match(/[1-8]\.[1-4]\.[1-9][0-9]{0,2}/)?.[0];
+                    if (matchedId) {
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => handleSutraClick(matchedId)}
+                          className="text-left text-accent hover:underline transition-colors"
+                          title={`Inspect Aṣṭādhyāyī ${matchedId}`}
+                        >
+                          {defect.sutraRef} — {defect.sutraText}
+                        </button>
+                      );
+                    }
+                    return `${defect.sutraRef} — ${defect.sutraText}`;
+                  })() : `${defect.meterExpected} (${defect.meterDetected})`}
                 </span>
               </div>
               <p className="mt-1.5 text-sm text-textPrimary">{defect.explanationDevanagari}</p>
@@ -139,6 +161,16 @@ export function UnifiedDefectPanel({
             </li>
           ))}
         </ul>
+      )}
+      {inspectedSutraId && (
+        <div className="pt-2">
+          <LiveSutraInspector
+            sutraId={inspectedSutraId}
+            formatOut={(v) => v}
+            onSelectSutra={(sid) => setInspectedSutraId(sid)}
+            onClose={() => setInspectedSutraId(null)}
+          />
+        </div>
       )}
     </section>
   );

@@ -62,6 +62,15 @@ describe('sanskritMarkup', () => {
     ]);
   });
 
+  it('parses <{SK...}> and <{PB...}> citation tokens cleanly without leaking raw brackets', () => {
+    expect(parseSanskritMarkup('सहेः साडः सः <{SK335}> इति <{PB११}>')).toEqual([
+      { kind: 'text', text: 'सहेः साडः सः ' },
+      { kind: 'citation', text: 'SK 335' },
+      { kind: 'text', text: ' इति ' },
+      { kind: 'citation', text: 'PB ११' },
+    ]);
+  });
+
   it('rejects non-sutra bracket strings', () => {
     expect(extractSutraIdFromBracket('9.9.9')).toBeNull();
     expect(extractSutraIdFromBracket('७.२.१')).toBe('7.2.1');

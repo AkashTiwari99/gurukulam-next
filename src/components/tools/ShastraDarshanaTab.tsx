@@ -152,6 +152,8 @@ export function ShastraDarshanaTab({
           </div>
 
           <input
+            id="shastra-search-input"
+            name="shastra-search-input"
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}

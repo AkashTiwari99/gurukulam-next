@@ -91,6 +91,17 @@ export function SanskritRichText({
           );
         }
 
+        if (seg.kind === 'citation') {
+          return (
+            <span
+              key={idx}
+              className="mx-1 inline-flex items-center rounded bg-subtle px-1.5 py-0.5 font-mono text-xs text-textMuted tabular-nums"
+            >
+              {seg.text}
+            </span>
+          );
+        }
+
         return <React.Fragment key={idx}>{formatOut(seg.text)}</React.Fragment>;
       })}
     </>

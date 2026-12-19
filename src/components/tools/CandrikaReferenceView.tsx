@@ -130,6 +130,8 @@ export function CandrikaReferenceView({
         </div>
 
         <input
+          id="candrika-filter-input"
+          name="candrika-filter-input"
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}

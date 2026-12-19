@@ -129,6 +129,18 @@ export function AshtadhyayiTreeExplorer({
     }
   }, [selectedSutraId, hydrateSutraInline]);
 
+  // Scroll deep-linked / newly selected sutra row cleanly into view inside Tree 1
+  React.useEffect(() => {
+    if (!selectedSutraId || indexLoading || typeof document === 'undefined') return;
+    const timer = setTimeout(() => {
+      const el = document.getElementById(`ashtadhyayi-sutra-row-${selectedSutraId}`);
+      if (el && typeof el.scrollIntoView === 'function') {
+        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [selectedSutraId, indexLoading]);
+
   // Filter sutras for Tree 1
   const filteredSutras = React.useMemo(() => {
     const qRaw = searchQuery.trim();
@@ -295,6 +307,8 @@ export function AshtadhyayiTreeExplorer({
                 aria-hidden="true"
               />
               <input
+                id="ashtadhyayi-tree-filter"
+                name="ashtadhyayi-tree-filter"
                 type="text"
                 aria-label="Filter Ashtadhyayi tree"
                 value={searchQuery}
@@ -374,7 +388,7 @@ export function AshtadhyayiTreeExplorer({
                                       const meta = getSutraStructuralMeta(st.id);
 
                                       return (
-                                        <li key={st.id} className="bg-surface">
+                                        <li key={st.id} id={`ashtadhyayi-sutra-row-${st.id}`} className="bg-surface">
                                           <button
                                             type="button"
                                             aria-expanded={isExpanded}

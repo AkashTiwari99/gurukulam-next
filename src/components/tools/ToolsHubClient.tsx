@@ -288,6 +288,7 @@ export function ToolsHubClient() {
             </label>
             <textarea
               id="tools-shloka-input"
+              name="tools-shloka-input"
               value={draftText}
               onChange={(e) => setDraftText(e.target.value)}
               rows={3}
@@ -394,6 +395,7 @@ export function ToolsHubClient() {
               </label>
               <textarea
                 id="tools-trans-source"
+                name="tools-trans-source"
                 value={transSource}
                 onChange={(e) => setTransSource(e.target.value)}
                 rows={4}

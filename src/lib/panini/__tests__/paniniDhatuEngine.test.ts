@@ -165,5 +165,39 @@ describe('paniniDhatuEngine', () => {
     expect(gam.lakaras[0].rows[0][0].surface).toBe('गच्छति');
     expect(gam.krdantas.find((k) => k.pratyaya.startsWith('तुमुन्'))?.form).toBe('गन्तुम्');
     expect(gam.lakaras[4].rows[0][0].surface).toBe('गमिष्यति');
+
+    // Tanādi (08): कृ (करोति/कुरुतः/कुर्वन्ति/करोषि/कुरुथ/कुर्वः/कुर्मः/कुर्यात्/कुर्वन्) + तन्
+    const kriTan = synthesizeDhatuParadigm('कृ', '08', 'P', 'kartari');
+    expect(kriTan.lakaras[0].rows.flat().map((c) => c.surface)).toEqual([
+      'करोति',
+      'कुरुतः',
+      'कुर्वन्ति',
+      'करोषि',
+      'कुरुथः',
+      'कुरुथ',
+      'करोमि',
+      'कुर्वः',
+      'कुर्मः',
+    ]);
+    expect(kriTan.lakaras[1].rows.flat().map((c) => c.surface)).toEqual([
+      'करोतु',
+      'कुरुताम्',
+      'कुर्वन्तु',
+      'कुरु',
+      'कुरुतम्',
+      'कुरुत',
+      'करवाणि',
+      'करवाव',
+      'करवाम',
+    ]);
+    expect(kriTan.lakaras[2].rows[0].map((c) => c.surface)).toEqual(['अकरोत्', 'अकुरुताम्', 'अकुर्वन्']);
+    expect(kriTan.lakaras[3].rows[0].map((c) => c.surface)).toEqual(['कुर्यात्', 'कुर्याताम्', 'कुर्युः']);
+    expect(kriTan.krdantas.find((k) => k.pratyaya.startsWith('तुमुन्'))?.form).toBe('कर्तुम्');
+    expect(kriTan.krdantas.find((k) => k.pratyaya.startsWith('शतृ'))?.form).toBe('कुर्वन्');
+
+    const tan = synthesizeDhatuParadigm('तन्', '08', 'P', 'kartari');
+    expect(tan.lakaras[0].rows[0].map((c) => c.surface)).toEqual(['तनोति', 'तनुतः', 'तन्वन्ति']);
+    expect(tan.lakaras[0].rows[1][0].surface).toBe('तनोषि');
+    expect(tan.lakaras[1].rows[2][0].surface).toBe('तनवानि');
   });
 });

@@ -13,6 +13,7 @@ export type SanskritSegment =
   | { readonly kind: 'highlight'; readonly text: string }
   | { readonly kind: 'quote'; readonly text: string }
   | { readonly kind: 'varttika'; readonly text: string }
+  | { readonly kind: 'citation'; readonly text: string }
   | { readonly kind: 'link'; readonly label: string; readonly href: string };
 
 const DEVANAGARI_DIGITS: Readonly<Record<string, string>> = {
@@ -31,9 +32,9 @@ const DEVANAGARI_DIGITS: Readonly<Record<string, string>> = {
 const SUTRA_ID_RE = /^[1-8]\.[1-4]\.[1-9][0-9]{0,2}$/;
 const DHATU_CODE_RE = /\b\d{2}\.\d{4}\b/g;
 
-// Ordered token matcher: anchors, varttika <!...!>, backtick quotes, paired inline tags, sutra brackets, and stray tags.
+// Ordered token matcher: anchors, varttika <!...!>, backtick quotes, paired inline tags, sutra brackets, stray tags, and <{...}> citations.
 const TOKEN_RE =
-  /(<a\b[^>]*href=['"]([^'"]+)['"][^>]*>([\s\S]*?)<\/a>)|(<!([\s\S]*?)!>)|(`([^`\n]+)`)|(<(hl|w|qt|v|x|y|b|big)>([\s\S]*?)<\/\9>)|(<<([^<>]+)>>)|(\[\[([^\[\]]+)\]\])|(<\/?(?:hl|w|qt|v|x|y|b|big|a)\b[^>]*>)/gi;
+  /(<a\b[^>]*href=['"]([^'"]+)['"][^>]*>([\s\S]*?)<\/a>)|(<!([\s\S]*?)!>)|(`([^`\n]+)`)|(<(hl|w|qt|v|x|y|b|big)>([\s\S]*?)<\/\9>)|(<<([^<>]+)>>)|(\[\[([^\[\]]+)\]\])|(<\/?(?:hl|w|qt|v|x|y|b|big|a)\b[^>]*>)|(<\{([^}\n]+)\}>)/gi;
 
 export function toAsciiSutraDigits(raw: string): string {
   return raw
@@ -79,6 +80,7 @@ export function parseSanskritMarkup(raw: string): ReadonlyArray<SanskritSegment>
     const sutraQuoteInner = match[12];
     const bracketInner = match[14];
     const strayTag = match[15];
+    const braceCitationInner = match[17];
 
     if (anchorHref !== undefined && anchorLabel !== undefined) {
       const cleanLabel = anchorLabel.replace(/<[^>]+>/g, '');
@@ -111,6 +113,9 @@ export function parseSanskritMarkup(raw: string): ReadonlyArray<SanskritSegment>
       }
     } else if (strayTag !== undefined) {
       // Strip orphan markup tags rather than exposing raw XML brackets in the UI.
+    } else if (braceCitationInner !== undefined) {
+      const formatted = braceCitationInner.trim().replace(/^(SK|LSK|PB)(\d|[०-९])/, '$1 $2');
+      segments.push({ kind: 'citation', text: formatted });
     }
 
     lastIndex = idx + fullMatch.length;

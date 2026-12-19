@@ -217,6 +217,9 @@ export function VedicKeyboard() {
 
         <textarea
           ref={textareaRef}
+          id="vedic-keyboard-textarea"
+          name="vedic-keyboard-textarea"
+          aria-label="Vedic Sanskrit virtual keyboard editor"
           value={text}
           onChange={(e) => setText(e.target.value)}
           inputMode={deviceKeyboardEnabled ? 'text' : 'none'}
