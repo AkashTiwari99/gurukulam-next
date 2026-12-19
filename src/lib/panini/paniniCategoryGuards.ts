@@ -263,16 +263,16 @@ export function validateMorphologicalAttachment(
   }
 
   // 2. SAMASA_STEM & KRIDANTA_PRATIPADIKA take SUP or TADDHITA (1.2.46), never raw TIN/KRIT
-  // 3. Raw DHATU / SANADYANTA_DHATU cannot take SUP directly without intervening KRIT nominalization (1.2.46)
+  // 3. Raw DHATU / SANADYANTA_DHATU cannot take SUP or TADDHITA directly without intervening KRIT nominalization (1.2.46)
   if (
     (effectiveBaseKind === 'DHATU' || effectiveBaseKind === 'SANADYANTA_DHATU') &&
-    req.pratyayaKind === 'SUP'
+    (req.pratyayaKind === 'SUP' || req.pratyayaKind === 'TADDHITA')
   ) {
     return {
       ok: 0,
       reasonCode: 'DHATU_REQUIRES_KRIT_BEFORE_SUP',
-      sutraRef: '1.2.46 / 4.1.1',
-      detail: `Blocked attaching SUP vibhakti (${req.pratyayaName}) directly to ${effectiveBaseKind} '${base}'. Apply कृत् first to derive a प्रातिपदिक.`,
+      sutraRef: req.pratyayaKind === 'TADDHITA' ? '4.1.76 / 1.2.46' : '1.2.46 / 4.1.1',
+      detail: `Blocked attaching ${req.pratyayaKind} (${req.pratyayaName}) directly to ${effectiveBaseKind} '${base}'. Apply कृत् first to derive a प्रातिपदिक.`,
       normalizedBase: base,
     };
   }

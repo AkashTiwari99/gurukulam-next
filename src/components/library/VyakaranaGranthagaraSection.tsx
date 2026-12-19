@@ -14,12 +14,18 @@ type ReaderView = 'shastra' | 'course';
 export function VyakaranaGranthagaraSection(): React.ReactElement {
   const { script } = useTranslation();
   const [readerView, setReaderView] = React.useState<ReaderView>('shastra');
-  const [outputScript, setOutputScript] = React.useState<Script>('devanagari');
+  const [outputScript, setOutputScript] = React.useState<Script>(() =>
+    script && script !== 'english' ? script : 'devanagari',
+  );
   const [inspectedSutraId, setInspectedSutraId] = React.useState<string | null>(null);
+  const prevGlobalScriptRef = React.useRef(script);
 
   React.useEffect(() => {
-    if (script && script !== 'english') {
-      setOutputScript(script);
+    if (script !== prevGlobalScriptRef.current) {
+      prevGlobalScriptRef.current = script;
+      if (script && script !== 'english') {
+        setOutputScript(script);
+      }
     }
   }, [script]);
 
@@ -64,7 +70,9 @@ export function VyakaranaGranthagaraSection(): React.ReactElement {
           >
             {SUPPORTED_SCRIPTS.filter((s) => s.id !== 'english').map((s) => (
               <option key={s.id} value={s.id}>
-                {s.label} ({s.nativeLabel})
+                {s.nativeLabel && s.nativeLabel !== s.label && !s.label.includes(s.nativeLabel)
+                  ? `${s.label} (${s.nativeLabel})`
+                  : s.label}
               </option>
             ))}
           </select>
@@ -136,21 +144,22 @@ export function VyakaranaGranthagaraSection(): React.ReactElement {
         }
       >
         <div className="min-w-0">
-          {readerView === 'shastra' ? (
+          <div className={readerView === 'shastra' ? 'block' : 'hidden'}>
             <ShastraDarshanaTab
               formatOut={formatOut}
               onSelectSutra={(sid) => setInspectedSutraId(sid)}
             />
-          ) : (
+          </div>
+          <div className={readerView === 'course' ? 'block' : 'hidden'}>
             <SkCourseTab
               formatOut={formatOut}
               onOpenSutra={(sid) => setInspectedSutraId(sid)}
             />
-          )}
+          </div>
         </div>
 
         {inspectedSutraId && (
-          <div className="xl:sticky xl:top-20 min-w-0">
+          <div className="xl:sticky xl:top-24 min-w-0">
             <LiveSutraInspector
               sutraId={inspectedSutraId}
               formatOut={formatOut}

@@ -41,7 +41,10 @@ export type SubantaParadigmId =
   | 'matup_p'
   | 't_p'
   | 'an_p'
-  | 'as_n';
+  | 'as_n'
+  | 'sarva_p'
+  | 'sarva_s'
+  | 'sarva_n';
 
 export interface SubantaParadigmMeta {
   readonly id: SubantaParadigmId;
@@ -98,6 +101,9 @@ export const SUBANTA_PARADIGMS: ReadonlyArray<SubantaParadigmMeta> = [
   { id: 't_p', sanskritName: 'तकारान्त पुंल्लिङ्ग', exemplar: 'मरुत्वत्', linga: 'P', endingDescription: 'Ends in त्/द् (m.)' },
   { id: 'an_p', sanskritName: 'नकारान्त पुंल्लिङ्ग', exemplar: 'आत्मन्वत् / राजन्वत्', linga: 'P', endingDescription: 'Ends in अन् (m.)' },
   { id: 'as_n', sanskritName: 'सकारान्त नपुंसकलिङ्ग', exemplar: 'मनस्वत्', linga: 'N', endingDescription: 'Ends in अस् (n.)' },
+  { id: 'sarva_p', sanskritName: 'सर्वनाम अकारान्त पुंल्लिङ्ग', exemplar: 'सर्ववत् (1.1.27)', linga: 'P', endingDescription: 'Sarvanāma in अ (m.)' },
+  { id: 'sarva_s', sanskritName: 'सर्वनाम आकारान्त स्त्रीलिङ्ग', exemplar: 'सर्वावत् (1.1.27)', linga: 'S', endingDescription: 'Sarvanāma in आ (f.)' },
+  { id: 'sarva_n', sanskritName: 'सर्वनाम अकारान्त नपुंसकलिङ्ग', exemplar: 'सर्ववत् (नपुं)', linga: 'N', endingDescription: 'Sarvanāma in अ (n.)' },
 ];
 
 const PARADIGM_MAP: Readonly<Record<SubantaParadigmId, SubantaParadigmMeta>> = Object.fromEntries(
@@ -1017,6 +1023,91 @@ function synthesizeSakarantaNapumsaka(stem: string): ReadonlyArray<GeneratedSuba
   ];
 }
 
+const SARVANAMA_STEMS: ReadonlySet<string> = new Set([
+  'सर्व', 'विश्व', 'उभ', 'उभय', 'अन्य', 'अन्यतर', 'इतर', 'त्व', 'नेम', 'सम', 'सिम',
+  'पूर्व', 'पर', 'अवर', 'दक्षिण', 'उत्तर', 'अपर', 'अधर', 'स्व', 'अन्तर',
+]);
+
+function synthesizeSarvanamaAkaranta(
+  stem: string,
+  linga: 'P' | 'S' | 'N',
+): ReadonlyArray<GeneratedSubantaCell> {
+  const { basePhonemes, finalPhoneme } = splitStemBase(stem);
+  const rootBase = finalPhoneme === 'अ' || finalPhoneme === 'आ' ? basePhonemes : decomposeDevanagari(stem);
+  const mascStem = joinPhonemes(rootBase, 'अ');
+
+  if (linga === 'S') {
+    const baseFem = synthesizeAakarantaStri(joinPhonemes(rootBase, 'आ'));
+    const s = joinPhonemes(rootBase, 'आ');
+    const yaForm = joinPhonemes(rootBase, 'अया');
+    const asm = `${s}साम्`;
+    const syai = `${mascStem}स्यै`;
+    const syah = `${mascStem}स्याः`;
+    const syam = `${mascStem}स्याम्`;
+
+    return [
+      ...baseFem.slice(0, 6),
+      buildCell(2, 0, yaForm, baseFem[6]!.steps),
+      baseFem[7]!,
+      baseFem[8]!,
+      buildCell(3, 0, syai, makeSteps(s, 'ङे', [{ stage: `${s} + स्याट् + ए (ह्रस्वः)`, sutras: ['1.1.27', '7.3.114'] }, { stage: syai, sutras: ['6.1.88'] }])),
+      baseFem[10]!,
+      baseFem[11]!,
+      buildCell(4, 0, syah, makeSteps(s, 'ङसिँ', [{ stage: `${s} + स्याट् + अस्`, sutras: ['1.1.27', '7.3.114'] }, { stage: syah, sutras: ['6.1.101', '8.2.66', '8.3.15'] }])),
+      baseFem[13]!,
+      baseFem[14]!,
+      buildCell(5, 0, syah, makeSteps(s, 'ङस्', [{ stage: `${s} + स्याट् + अस्`, sutras: ['1.1.27', '7.3.114'] }, { stage: syah, sutras: ['6.1.101', '8.2.66', '8.3.15'] }])),
+      baseFem[16]!,
+      buildCell(5, 2, asm, makeSteps(s, 'आम्', [{ stage: `${s} + सुट् + आम्`, sutras: ['1.1.27', '7.1.52'] }])),
+      buildCell(6, 0, syam, makeSteps(s, 'ङि', [{ stage: `${s} + स्याट् + आम्`, sutras: ['1.1.27', '7.3.114', '7.3.116'] }])),
+      baseFem[19]!,
+      baseFem[20]!,
+      ...baseFem.slice(21),
+    ];
+  }
+
+  const baseMasc = synthesizeAkarantaPullinga(mascStem);
+  const eStem = joinPhonemes(rootBase, 'ए');
+  const esham = `${eStem}षाम्`;
+  const smai = `${mascStem}स्मै`;
+  const smat = `${mascStem}स्मात्`;
+  const smin = `${mascStem}स्मिन्`;
+
+  const cells: GeneratedSubantaCell[] = [
+    baseMasc[0]!,
+    baseMasc[1]!,
+    buildCell(0, 2, eStem, makeSteps(mascStem, 'जस्', [{ stage: `${mascStem} + शी`, sutras: ['1.1.27', '7.1.17'] }, { stage: eStem, sutras: ['6.1.87'] }])),
+    ...baseMasc.slice(3, 9),
+    buildCell(3, 0, smai, makeSteps(mascStem, 'ङे', [{ stage: `${mascStem} + स्मै`, sutras: ['1.1.27', '7.1.14'] }])),
+    baseMasc[10]!,
+    baseMasc[11]!,
+    buildCell(4, 0, smat, makeSteps(mascStem, 'ङसिँ', [{ stage: `${mascStem} + स्मात्`, sutras: ['1.1.27', '7.1.15'] }])),
+    baseMasc[13]!,
+    baseMasc[14]!,
+    baseMasc[15]!,
+    baseMasc[16]!,
+    buildCell(5, 2, esham, makeSteps(mascStem, 'आम्', [{ stage: `${mascStem} + सुट् + आम्`, sutras: ['1.1.27', '7.1.52'] }, { stage: esham, sutras: ['7.3.103', '8.3.59'] }])),
+    buildCell(6, 0, smin, makeSteps(mascStem, 'ङि', [{ stage: `${mascStem} + स्मिन्`, sutras: ['1.1.27', '7.1.15'] }])),
+    baseMasc[19]!,
+    baseMasc[20]!,
+    baseMasc[21]!,
+    baseMasc[22]!,
+    buildCell(7, 2, `हे ${eStem}`, makeSteps(mascStem, 'जस् (सम्बोधन)', [{ stage: `हे ${eStem}`, sutras: ['7.1.17'] }])),
+  ];
+
+  if (linga === 'N') {
+    const neut = synthesizeAkarantaNapumsaka(mascStem);
+    return [
+      neut[0]!, neut[1]!, neut[2]!,
+      neut[3]!, neut[4]!, neut[5]!,
+      ...cells.slice(6, 21),
+      neut[21]!, neut[22]!, neut[23]!,
+    ];
+  }
+
+  return cells;
+}
+
 /**
  * Normalizes user-entered stem input (e.g., strips a casual nominative `ः` on अकारान्त words
  * like `बालकः` -> `बालक`, or normalizes NFC).
@@ -1036,6 +1127,7 @@ export function normalizePratipadikaInput(rawStem: string): string {
 export function inferParadigmFromStem(rawStem: string): SubantaParadigmId {
   const stem = normalizePratipadikaInput(rawStem);
   if (!stem) return 'a_p';
+  if (SARVANAMA_STEMS.has(stem)) return 'sarva_p';
   const ph = decomposeDevanagari(stem);
   const last = ph[ph.length - 1] ?? '';
   const prev = ph[ph.length - 2] ?? '';
@@ -1151,6 +1243,15 @@ export function synthesizeSubantaParadigm(
       break;
     case 'as_n':
       cells = synthesizeSakarantaNapumsaka(stem);
+      break;
+    case 'sarva_p':
+      cells = synthesizeSarvanamaAkaranta(stem, 'P');
+      break;
+    case 'sarva_s':
+      cells = synthesizeSarvanamaAkaranta(stem, 'S');
+      break;
+    case 'sarva_n':
+      cells = synthesizeSarvanamaAkaranta(stem, 'N');
       break;
   }
 
@@ -1269,6 +1370,14 @@ const REVERSE_SUFFIX_RULES: ReadonlyArray<SuffixRule> = [
   { suffix: 'अरः', stemSuffix: 'ऋ', paradigms: ['r_p_pitri', 'r_s_matri'] },
   { suffix: 'आरौ', stemSuffix: 'ऋ', paradigms: ['r_p_datri'] },
   { suffix: 'आरः', stemSuffix: 'ऋ', paradigms: ['r_p_datri'] },
+  { suffix: 'स्मै', stemSuffix: 'अ', paradigms: ['sarva_p', 'sarva_n'] },
+  { suffix: 'स्मात्', stemSuffix: 'अ', paradigms: ['sarva_p', 'sarva_n'] },
+  { suffix: 'स्मिन्', stemSuffix: 'अ', paradigms: ['sarva_p', 'sarva_n'] },
+  { suffix: 'एषाम्', stemSuffix: 'अ', paradigms: ['sarva_p', 'sarva_n'] },
+  { suffix: 'आसाम्', stemSuffix: 'अ', paradigms: ['sarva_s'] },
+  { suffix: 'स्यै', stemSuffix: 'अ', paradigms: ['sarva_s'] },
+  { suffix: 'स्याः', stemSuffix: 'अ', paradigms: ['sarva_s'] },
+  { suffix: 'स्याम्', stemSuffix: 'अ', paradigms: ['sarva_s'] },
 ];
 
 function stripDevanagariSuffix(word: string, suffix: string): string | null {

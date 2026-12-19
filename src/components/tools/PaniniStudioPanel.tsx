@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
+  Award,
   BookOpen,
   Check,
   CheckCircle2,
@@ -13,13 +14,16 @@ import {
   HelpCircle,
   Layers,
   Library,
+  Scale,
   Search,
   Split,
+  Tag,
 } from 'lucide-react';
 import { AshtadhyayiTreeExplorer } from '@/components/tools/AshtadhyayiTreeExplorer';
 import { CandrikaReferenceView } from '@/components/tools/CandrikaReferenceView';
 import { LiveSutraInspector } from '@/components/tools/LiveSutraInspector';
 import { SanskritRichText } from '@/components/tools/SanskritRichText';
+import { AbhyasaDrillsView, TaddhitaAndNamadhatuView } from '@/components/tools/TaddhitaAndAbhyasaPanel';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import {
   createPaninianMorpheme,
@@ -55,6 +59,8 @@ import type {
 } from '@/lib/panini/paniniStudioTypes';
 import {
   DHATU_GANA_CURRICULUM,
+  UPASARGA_GATI_PREFIXES,
+  prefixVerbWithUpasargaOrGati,
   synthesizeDhatuParadigm,
   type DhatuGanaCode,
   type DhatuSynthCell,
@@ -93,9 +99,11 @@ import { SUPPORTED_SCRIPTS, transliterate, type Script } from '@/lib/translitera
 export type StudioMode =
   | 'word'
   | 'dhatu'
-  | 'sutra'
   | 'sandhi'
+  | 'taddhita'
+  | 'sutra'
   | 'pratyahara'
+  | 'abhyasa'
   | 'shastra'
   | 'course';
 
@@ -106,11 +114,13 @@ interface ModeTabConfig {
 }
 
 const STUDIO_MODES: ReadonlyArray<ModeTabConfig> = [
-  { id: 'word', label: 'Word & Form Finder', icon: Search },
-  { id: 'dhatu', label: 'Dhātu & Kṛdanta', icon: Layers },
+  { id: 'word', label: 'Word & Compare', icon: Search },
+  { id: 'dhatu', label: 'Dhātu & Sanādi', icon: Layers },
   { id: 'sandhi', label: 'Sandhi & Samāsa', icon: Split },
+  { id: 'taddhita', label: 'Taddhita & Nāmadhātu', icon: Tag },
   { id: 'sutra', label: 'Aṣṭādhyāyī', icon: BookOpen },
   { id: 'pratyahara', label: 'Pratyāhāra & Śikṣā', icon: HelpCircle },
+  { id: 'abhyasa', label: 'Abhyāsa Drills', icon: Award },
 ];
 
 const DHATU_VOICE_OPTIONS: ReadonlyArray<{ readonly key: DhatuVoiceKey; readonly label: string }> = [
@@ -189,7 +199,7 @@ const SMART_SAMPLES: ReadonlyArray<{ readonly label: string; readonly query: str
 const SUBANTA_DEMO_CHIPS: ReadonlyArray<{
   readonly label: string;
   readonly stem: string;
-  readonly paradigm: SubantaParadigmId;
+  readonly paradigm: SubantaParadigmId | 'AUTO';
 }> = [
   { label: 'बालक (रामवत्)', stem: 'बालक', paradigm: 'a_p' },
   { label: 'आकाश (रामवत्)', stem: 'आकाश', paradigm: 'a_p' },
@@ -198,6 +208,9 @@ const SUBANTA_DEMO_CHIPS: ReadonlyArray<{
   { label: 'पुस्तक (फलवत्)', stem: 'पुस्तक', paradigm: 'a_n' },
   { label: 'लेखनी (नदीवत्)', stem: 'लेखनी', paradigm: 'ii_s' },
   { label: 'श्रीमत् (भगवत्वत्)', stem: 'श्रीमत्', paradigm: 'matup_p' },
+  { label: 'सर्व (सर्वनाम)', stem: 'सर्व', paradigm: 'sarva_p' },
+  { label: 'तद् / यद् / अस्मद्', stem: 'तद्', paradigm: 'AUTO' },
+  { label: 'त्रि / चतुर् (संख्या)', stem: 'त्रि', paradigm: 'AUTO' },
 ];
 
 function parseShabdaRows(record: StudioShabdaRecord): ReadonlyArray<readonly [string, string, string]> {
@@ -237,9 +250,11 @@ function isStudioMode(value: string | null): value is StudioMode {
   return (
     value === 'word' ||
     value === 'dhatu' ||
-    value === 'sutra' ||
     value === 'sandhi' ||
+    value === 'taddhita' ||
+    value === 'sutra' ||
     value === 'pratyahara' ||
+    value === 'abhyasa' ||
     value === 'shastra' ||
     value === 'course'
   );
@@ -263,6 +278,9 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
   const [inspectedCellIdx, setInspectedCellIdx] = React.useState<number | null>(null);
   const [prakriyaList, setPrakriyaList] = React.useState<ReadonlyArray<StudioPrakriyaEntry>>([]);
   const [prakriyaOpen, setPrakriyaOpen] = React.useState<boolean>(false);
+  const [compareOpen, setCompareOpen] = React.useState<boolean>(false);
+  const [compareStem, setCompareStem] = React.useState<string>('सर्व');
+  const [compareParadigm, setCompareParadigm] = React.useState<'AUTO' | SubantaParadigmId>('sarva_p');
   const [copiedKey, setCopiedKey] = React.useState<string>('');
 
   // Dhatu state
@@ -286,6 +304,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
   const [synthGana, setSynthGana] = React.useState<DhatuGanaCode>('01');
   const [synthPada, setSynthPada] = React.useState<DhatuSynthPada>('P');
   const [synthVoice, setSynthVoice] = React.useState<DhatuSynthVoice>('kartari');
+  const [synthUpasarga, setSynthUpasarga] = React.useState<string>('NONE');
   const [synthLakaraIdx, setSynthLakaraIdx] = React.useState<number>(0);
   const [inspectedDhatuCell, setInspectedDhatuCell] = React.useState<DhatuSynthCell | null>(null);
 
@@ -320,9 +339,11 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
   const modeTabRefs = React.useRef<Record<StudioMode, HTMLButtonElement | null>>({
     word: null,
     dhatu: null,
-    sutra: null,
     sandhi: null,
+    taddhita: null,
+    sutra: null,
     pratyahara: null,
+    abhyasa: null,
     shastra: null,
     course: null,
   });
@@ -906,6 +927,13 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
           activeCellIdx !== null && activeGeneratedParadigm
             ? (activeGeneratedParadigm.cells[activeCellIdx] ?? null)
             : null;
+        const cleanCompareStem = normalizePratipadikaInput(compareStem) || 'सर्व';
+        const compareParadigmOut = compareOpen
+          ? synthesizeSubantaParadigm(
+              cleanCompareStem,
+              compareParadigm === 'AUTO' ? inferParadigmFromStem(cleanCompareStem) : compareParadigm,
+            )
+          : null;
 
         return (
           <div
@@ -959,11 +987,75 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                       </option>
                     ))}
                   </select>
+                  <button
+                    type="button"
+                    aria-pressed={compareOpen}
+                    onClick={() => setCompareOpen((prev) => !prev)}
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors ${
+                      compareOpen
+                        ? 'border-accent bg-accent-soft text-accent'
+                        : 'border-border-subtle bg-canvas text-textSecondary hover:text-textPrimary'
+                    }`}
+                  >
+                    <Scale className="w-3.5 h-3.5 stroke-[1.5]" aria-hidden="true" />
+                    <span>{compareOpen ? 'Hide Compare' : 'Compare (तुलना)'}</span>
+                  </button>
                 </div>
               </div>
 
+              {compareOpen && (
+                <div className="rounded-lg border border-border-subtle bg-canvas p-3 flex flex-wrap items-center gap-2 text-xs">
+                  <span className="font-medium text-textPrimary">Side-by-Side Comparison Target:</span>
+                  <input
+                    id="studio-compare-stem"
+                    name="studio-compare-stem"
+                    type="text"
+                    aria-label="Comparison stem"
+                    value={compareStem}
+                    onChange={(e) => setCompareStem(e.target.value)}
+                    placeholder="e.g. सर्व, हरि, गुरु"
+                    className="h-8 w-40 rounded-md border border-border-subtle bg-surface px-2.5 text-sm font-devanagari text-textPrimary focus:border-accent focus:outline-none"
+                  />
+                  <select
+                    id="studio-compare-paradigm"
+                    name="studio-compare-paradigm"
+                    aria-label="Comparison paradigm"
+                    value={compareParadigm}
+                    onChange={(e) => setCompareParadigm(e.target.value as 'AUTO' | SubantaParadigmId)}
+                    className="h-8 rounded-md border border-border-subtle bg-surface px-2.5 text-xs text-textPrimary focus:border-accent focus:outline-none"
+                  >
+                    <option value="AUTO">Auto-detect class</option>
+                    {SUBANTA_PARADIGMS.map((pm) => (
+                      <option key={pm.id} value={pm.id}>
+                        {pm.exemplar} — {pm.sanskritName}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCompareStem('सर्व');
+                      setCompareParadigm('sarva_p');
+                    }}
+                    className="rounded border border-border-subtle bg-surface px-2 py-1 text-textSecondary hover:text-textPrimary"
+                  >
+                    सर्व (Sarvanāma)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCompareStem('गुरु');
+                      setCompareParadigm('u_p');
+                    }}
+                    className="rounded border border-border-subtle bg-surface px-2 py-1 text-textSecondary hover:text-textPrimary"
+                  >
+                    गुरु (उकारान्त)
+                  </button>
+                </div>
+              )}
+
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs text-textMuted mr-1">Decline like:</span>
+                <span className="text-xs text-textMuted mr-1">Decline / Pronouns / Numbers:</span>
                 {SUBANTA_DEMO_CHIPS.map((demo) => (
                   <button
                     key={demo.label}
@@ -1240,7 +1332,20 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                                         : 'text-textPrimary hover:bg-canvas/80'
                                   }`}
                                 >
-                                  {formatOut(cell)}
+                                  <span>{formatOut(cell)}</span>
+                                  {compareParadigmOut && (() => {
+                                    const cmpCell = compareParadigmOut.rows[rIdx]?.[cIdx]?.surface ?? '—';
+                                    const differs = cmpCell !== cell;
+                                    return (
+                                      <span
+                                        className={`ml-2 text-xs ${
+                                          differs ? 'text-accent font-medium' : 'text-textMuted'
+                                        }`}
+                                      >
+                                        vs {formatOut(cmpCell)}
+                                      </span>
+                                    );
+                                  })()}
                                 </button>
                               </td>
                             );
@@ -1349,7 +1454,13 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
           DHATU_GANA_CURRICULUM[0]!;
         const effectiveSynthActive = dhatuSynthOpen;
         const activeSynthInput = synthRoot;
-        const activeDhatuKind = synthGana === '10' || synthVoice === 'nich_kartari' ? 'SANADYANTA_DHATU' : 'DHATU';
+        const activeDhatuKind =
+          synthGana === '10' ||
+          synthVoice === 'nich_kartari' ||
+          synthVoice === 'san_kartari' ||
+          synthVoice === 'yang_karmani'
+            ? 'SANADYANTA_DHATU'
+            : 'DHATU';
         const dhatuMorpheme = createPaninianMorpheme({ surfaceNfc: activeSynthInput, baseKind: activeDhatuKind });
         const synthParadigm = effectiveSynthActive
           ? synthesizeDhatuParadigm(activeSynthInput, synthGana, synthPada, synthVoice, {
@@ -1357,7 +1468,13 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
               morpheme: dhatuMorpheme,
             })
           : null;
-        const activeSynthLakara = synthParadigm?.lakaras[synthLakaraIdx] ?? synthParadigm?.lakaras[0];
+        const allSynthLakaras = synthParadigm
+          ? [...synthParadigm.lakaras, ...(synthParadigm.extendedLakaras ?? [])]
+          : [];
+        const activeSynthLakara = allSynthLakaras[synthLakaraIdx] ?? allSynthLakaras[0];
+        const allSynthKrdantas = synthParadigm
+          ? [...synthParadigm.krdantas, ...(synthParadigm.extendedKrdantas ?? [])]
+          : [];
 
         return (
           <div
@@ -1619,7 +1736,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                       </label>
 
                       <label htmlFor="studio-synth-voice" className="space-y-1 text-xs">
-                        <span className="font-medium text-textMuted">Voice / Prayoga</span>
+                        <span className="font-medium text-textMuted">Voice / Sanādi Prayoga</span>
                         <select
                           id="studio-synth-voice"
                           name="studio-synth-voice"
@@ -1633,6 +1750,8 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                           <option value="kartari">कर्तरि (Active)</option>
                           <option value="karmani">कर्मणि (Passive · यक् 3.1.67)</option>
                           <option value="nich_kartari">णिच् (Causative · 3.1.26)</option>
+                          <option value="san_kartari">सन् (Desiderative · 3.1.7)</option>
+                          <option value="yang_karmani">यङ् (Intensive · 3.1.22)</option>
                         </select>
                       </label>
 
@@ -1643,7 +1762,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                             <button
                               key={pv}
                               type="button"
-                              disabled={synthVoice === 'karmani' && pv === 'P'}
+                              disabled={(synthVoice === 'karmani' || synthVoice === 'yang_karmani') && pv === 'P'}
                               onClick={() => {
                                 setSynthPada(pv);
                                 setInspectedDhatuCell(null);
@@ -1661,9 +1780,33 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                       </div>
                     </div>
 
-                    {/* 5 Lakara tabs */}
+                    {/* Upasarga & Gati Prefix Selector */}
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <label htmlFor="studio-synth-upasarga" className="font-medium text-textMuted">
+                        Upasarga / Gati (उपसर्ग-गति):
+                      </label>
+                      <select
+                        id="studio-synth-upasarga"
+                        name="studio-synth-upasarga"
+                        value={synthUpasarga}
+                        onChange={(e) => {
+                          setSynthUpasarga(e.target.value);
+                          setInspectedDhatuCell(null);
+                        }}
+                        className="h-8 rounded-md border border-border-subtle bg-canvas px-2.5 text-xs text-textPrimary focus:border-accent focus:outline-none"
+                      >
+                        <option value="NONE">None (केवल धातुः)</option>
+                        {UPASARGA_GATI_PREFIXES.map((u) => (
+                          <option key={u.prefix} value={u.prefix}>
+                            {u.prefix} ({u.kind} · {u.meaning})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* 8 Lakara tabs (5 Core + लुट्, लृङ्, आशीर्लिङ्) */}
                     <div className="flex flex-wrap gap-1.5">
-                      {synthParadigm.lakaras.map((lk, idx) => (
+                      {allSynthLakaras.map((lk, idx) => (
                         <button
                           key={lk.id}
                           type="button"
@@ -1719,22 +1862,37 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                                   {pName}
                                 </th>
                                 {activeSynthLakara.rows[rIdx]!.map((cell, cIdx) => {
+                                  const prefixed =
+                                    synthUpasarga !== 'NONE'
+                                      ? prefixVerbWithUpasargaOrGati(synthUpasarga, cell.surface)
+                                      : null;
+                                  const displaySurface = prefixed ? prefixed.surface : cell.surface;
+                                  const effectiveCell: DhatuSynthCell = prefixed
+                                    ? {
+                                        ...cell,
+                                        surface: prefixed.surface,
+                                        steps: [
+                                          ...cell.steps,
+                                          { stage: `${synthUpasarga} + ${cell.surface} → ${prefixed.surface}`, sutras: prefixed.sutras },
+                                        ],
+                                      }
+                                    : cell;
                                   const isSelected =
-                                    inspectedDhatuCell?.purushaIndex === cell.purushaIndex &&
-                                    inspectedDhatuCell?.vachanaIndex === cell.vachanaIndex &&
-                                    inspectedDhatuCell?.surface === cell.surface;
+                                    inspectedDhatuCell?.purushaIndex === effectiveCell.purushaIndex &&
+                                    inspectedDhatuCell?.vachanaIndex === effectiveCell.vachanaIndex &&
+                                    inspectedDhatuCell?.surface === effectiveCell.surface;
                                   return (
                                     <td key={cIdx} className="py-1.5 px-2 border-b border-border-subtle whitespace-nowrap">
                                       <button
                                         type="button"
-                                        onClick={() => setInspectedDhatuCell(cell)}
+                                        onClick={() => setInspectedDhatuCell(effectiveCell)}
                                         className={`w-full rounded-md px-2 py-1 text-left font-devanagari whitespace-nowrap transition-colors ${
                                           isSelected
                                             ? 'bg-accent-soft text-accent font-medium'
                                             : 'text-textPrimary hover:bg-canvas'
                                         }`}
                                       >
-                                        {formatOut(cell.surface)}
+                                        {formatOut(displaySurface)}
                                       </button>
                                     </td>
                                   );
@@ -1784,13 +1942,13 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                       </div>
                     )}
 
-                    {/* Synthesized Krdantas */}
+                    {/* Synthesized Krdantas (12 Pratyayas) */}
                     <div className="border-t border-border-subtle pt-4 space-y-2">
                       <h5 className="text-xs font-medium text-textMuted">
-                        Synthesized Kṛdanta forms (कृदन्त रूपाणि)
+                        Synthesized Kṛdanta forms (कृदन्त रूपाणि · {allSynthKrdantas.length})
                       </h5>
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-xs">
-                        {synthParadigm.krdantas.map((kr) => (
+                        {allSynthKrdantas.map((kr) => (
                           <div key={kr.pratyaya} className="rounded-lg border border-border-subtle bg-canvas p-3 space-y-1">
                             <div className="flex items-center justify-between gap-1">
                               <span className="font-medium text-textMuted">{kr.pratyaya}</span>
@@ -2916,6 +3074,22 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
             </div>
           </div>
         </div>
+      )}
+
+      {/* MODE: Taddhitanta & Namadhatu Synthesizer */}
+      {mode === 'taddhita' && (
+        <TaddhitaAndNamadhatuView
+          formatOut={formatOut}
+          onSelectSutra={openSutraById}
+        />
+      )}
+
+      {/* MODE: Rule-Backed Abhyasa Drills */}
+      {mode === 'abhyasa' && (
+        <AbhyasaDrillsView
+          formatOut={formatOut}
+          onSelectSutra={openSutraById}
+        />
       )}
 
       {/* Moved read-only modes redirect cleanly to Digital Library */}

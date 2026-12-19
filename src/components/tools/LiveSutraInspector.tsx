@@ -35,6 +35,11 @@ const LANDMARK_SUTRAS: ReadonlyArray<{ readonly id: string; readonly hint: strin
 
 type InspectorTab = 'vritti' | 'examples' | 'bhashya';
 
+function cleanCommentaryText(raw: string): string {
+  // Strip legacy Vedic quote-delimiter svara marks (U+0951-U+0954) in Shastra commentaries
+  return raw.replace(/[\u0951-\u0954]/g, '');
+}
+
 export function LiveSutraInspector({
   sutraId,
   formatOut,
@@ -100,7 +105,7 @@ export function LiveSutraInspector({
           )}
           <div className="flex flex-wrap items-center gap-1.5 text-xs text-textMuted">
             <span className="rounded border border-border-subtle bg-canvas px-2 py-0.5">
-              {meta.visibilityLabel}
+              {formatOut(meta.visibilityLabel)}
             </span>
           </div>
         </div>
@@ -244,7 +249,7 @@ export function LiveSutraInspector({
               <div className="font-medium text-textMuted">Kāśikā Vṛtti</div>
               <div className="font-devanagari text-sm text-textPrimary leading-relaxed whitespace-pre-line">
                 <SanskritRichText
-                  text={detail.ks}
+                  text={cleanCommentaryText(detail.ks)}
                   formatOut={formatOut}
                   onSelectSutra={onSelectSutra}
                 />
@@ -310,7 +315,7 @@ export function LiveSutraInspector({
               <div className="font-medium text-textMuted">Kāśikā Vṛtti</div>
               <div className="font-devanagari text-sm text-textPrimary leading-relaxed whitespace-pre-line">
                 <SanskritRichText
-                  text={detail.ks}
+                  text={cleanCommentaryText(detail.ks)}
                   formatOut={formatOut}
                   onSelectSutra={onSelectSutra}
                 />
@@ -322,7 +327,7 @@ export function LiveSutraInspector({
               <div className="font-medium text-textMuted">Patañjali Mahābhāṣya</div>
               <div className="font-devanagari text-sm text-textPrimary leading-relaxed whitespace-pre-line">
                 <SanskritRichText
-                  text={commentary.bh}
+                  text={cleanCommentaryText(commentary.bh)}
                   formatOut={formatOut}
                   onSelectSutra={onSelectSutra}
                 />
@@ -334,7 +339,7 @@ export function LiveSutraInspector({
               <div className="font-medium text-textMuted">Tattvabodhinī</div>
               <div className="font-devanagari text-sm text-textPrimary leading-relaxed whitespace-pre-line">
                 <SanskritRichText
-                  text={commentary.tb}
+                  text={cleanCommentaryText(commentary.tb)}
                   formatOut={formatOut}
                   onSelectSutra={onSelectSutra}
                 />

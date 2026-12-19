@@ -29,6 +29,30 @@ const SHASTRA_TEXTS: ReadonlyArray<{ readonly id: ShastraTextId; readonly label:
   { id: 'linganushasanam', label: 'Liṅgānuśāsanam' },
 ];
 
+const KANDA3_SAMUDDESHA: Readonly<Record<string, string>> = {
+  '1': 'जातिसमुद्देशः',
+  '2': 'द्रव्यसमुद्देशः',
+  '3': 'संबन्धसमुद्देशः',
+  '4': 'भूयोद्रव्यसमुद्देशः',
+  '5': 'गुणसमुद्देशः',
+  '6': 'दिक्समुद्देशः',
+  '7': 'साधनसमुद्देशः',
+  '8': 'क्रियासमुद्देशः',
+  '9': 'कालसमुद्देशः',
+  '10': 'पुरुषसमुद्देशः',
+  '11': 'संख्यासमुद्देशः',
+  '12': 'उपग्रहसमुद्देशः',
+  '13': 'लिङ्गसमुद्देशः',
+  '14': 'वृत्तिसमुद्देशः',
+};
+
+const INITIAL_PAGE_LIMIT: Readonly<Record<ShastraTextId, number>> = {
+  mahabhashyam: 40,
+  vakyapadeeyam: 50,
+  bhushanasara: 40,
+  linganushasanam: 80,
+};
+
 export function ShastraDarshanaTab({
   formatOut,
   onSelectSutra,
@@ -36,6 +60,9 @@ export function ShastraDarshanaTab({
   const [textId, setTextId] = React.useState<ShastraTextId>('mahabhashyam');
   const [query, setQuery] = React.useState<string>('');
   const [vpKanda, setVpKanda] = React.useState<'1' | '2' | '3'>('1');
+  const [adhikaranaFilter, setAdhikaranaFilter] = React.useState<string>('ALL');
+  const [samuddeshaFilter, setSamuddeshaFilter] = React.useState<string>('ALL');
+  const [visibleCount, setVisibleCount] = React.useState<number>(INITIAL_PAGE_LIMIT.mahabhashyam);
   const [loading, setLoading] = React.useState<boolean>(false);
 
   const [mbChunks, setMbChunks] = React.useState<ReadonlyArray<StudioMahabhashyaChunk>>([]);
@@ -43,6 +70,10 @@ export function ShastraDarshanaTab({
   const [bhushana, setBhushana] = React.useState<ReadonlyArray<StudioBhushanasaraItem>>([]);
   const [linga, setLinga] = React.useState<ReadonlyArray<StudioLinganushasanaItem>>([]);
   const [expandedCommentKey, setExpandedCommentKey] = React.useState<string>('');
+
+  React.useEffect(() => {
+    setVisibleCount(INITIAL_PAGE_LIMIT[textId]);
+  }, [textId, vpKanda, query, adhikaranaFilter, samuddeshaFilter]);
 
   React.useEffect(() => {
     let active = true;
@@ -77,53 +108,67 @@ export function ShastraDarshanaTab({
     };
   }, [textId, vpKanda]);
 
-  const filteredMb = React.useMemo(() => {
+  const mbAdhikaranas = React.useMemo(() => {
+    const map = new Map<string, string>();
+    for (const m of mbChunks) {
+      const idStr = String(m.adhikarana_id);
+      if (!map.has(idStr)) map.set(idStr, m.adhikarana_name);
+    }
+    return [...map.entries()];
+  }, [mbChunks]);
+
+  const allFilteredMb = React.useMemo(() => {
     const q = query.trim();
-    return mbChunks
-      .filter(
-        (m) =>
-          !q ||
+    return mbChunks.filter(
+      (m) =>
+        (adhikaranaFilter === 'ALL' || String(m.adhikarana_id) === adhikaranaFilter) &&
+        (!q ||
           m.adhikarana_name.includes(q) ||
           m.bhashya.includes(q) ||
-          (m.pradeep?.includes(q) ?? false),
-      )
-      .slice(0, 40);
-  }, [mbChunks, query]);
+          (m.pradeep?.includes(q) ?? false)),
+    );
+  }, [mbChunks, query, adhikaranaFilter]);
+  const filteredMb = React.useMemo(() => allFilteredMb.slice(0, visibleCount), [allFilteredMb, visibleCount]);
 
-  const filteredVp = React.useMemo(() => {
+  const allFilteredVp = React.useMemo(() => {
     if (!vpShard) return [];
     const q = query.trim();
-    return vpShard.items
-      .filter(
-        (it) =>
-          !q ||
+    return vpShard.items.filter(
+      (it) =>
+        (vpKanda !== '3' || samuddeshaFilter === 'ALL' || it.samuddesh === samuddeshaFilter) &&
+        (!q ||
           it.text.includes(q) ||
           it.samuddesh.includes(q) ||
+          (KANDA3_SAMUDDESHA[it.samuddesh]?.includes(q) ?? false) ||
           it.id === q ||
-          (vpShard.swopajna[`${it.kanda}.${it.id}`]?.includes(q) ?? false),
-      )
-      .slice(0, 50);
-  }, [vpShard, query]);
+          (vpShard.swopajna[`${it.kanda}.${it.id}`]?.includes(q) ?? false)),
+    );
+  }, [vpShard, query, vpKanda, samuddeshaFilter]);
+  const filteredVp = React.useMemo(() => allFilteredVp.slice(0, visibleCount), [allFilteredVp, visibleCount]);
 
-  const filteredBhushana = React.useMemo(() => {
+  const allFilteredBhushana = React.useMemo(() => {
     const q = query.trim();
-    return bhushana
-      .filter(
-        (b) =>
-          !q ||
-          b.section.includes(q) ||
-          b.kaarika.includes(q) ||
-          b.vyakhyaa.includes(q),
-      )
-      .slice(0, 40);
+    return bhushana.filter(
+      (b) =>
+        !q ||
+        b.section.includes(q) ||
+        b.kaarika.includes(q) ||
+        b.vyakhyaa.includes(q),
+    );
   }, [bhushana, query]);
+  const filteredBhushana = React.useMemo(
+    () => allFilteredBhushana.slice(0, visibleCount),
+    [allFilteredBhushana, visibleCount],
+  );
 
-  const filteredLinga = React.useMemo(() => {
+  const allFilteredLinga = React.useMemo(() => {
     const q = query.trim();
-    return linga
-      .filter((l) => !q || l.sutra.includes(q) || l.adhikaar.includes(q) || l.id === q)
-      .slice(0, 80);
+    return linga.filter((l) => !q || l.sutra.includes(q) || l.adhikaar.includes(q) || l.id === q);
   }, [linga, query]);
+  const filteredLinga = React.useMemo(
+    () => allFilteredLinga.slice(0, visibleCount),
+    [allFilteredLinga, visibleCount],
+  );
 
   return (
     <div className="space-y-4">
@@ -138,6 +183,8 @@ export function ShastraDarshanaTab({
                 onClick={() => {
                   setTextId(t.id);
                   setQuery('');
+                  setAdhikaranaFilter('ALL');
+                  setSamuddeshaFilter('ALL');
                   setExpandedCommentKey('');
                 }}
                 className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
@@ -163,28 +210,73 @@ export function ShastraDarshanaTab({
           />
         </div>
 
+        {textId === 'mahabhashyam' && mbAdhikaranas.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3">
+            <label htmlFor="mb-adhikarana-filter" className="text-xs text-textMuted">
+              Adhikaraṇa filter
+            </label>
+            <select
+              id="mb-adhikarana-filter"
+              name="mb-adhikarana-filter"
+              value={adhikaranaFilter}
+              onChange={(e) => setAdhikaranaFilter(e.target.value)}
+              className="w-full sm:w-auto max-w-md rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 text-xs text-textPrimary focus:border-accent focus:outline-none"
+            >
+              <option value="ALL">All Adhikaraṇas ({mbChunks.length} sections)</option>
+              {mbAdhikaranas.map(([idStr, name]) => (
+                <option key={idStr} value={idStr}>
+                  {formatOut(`अधिकरण ${idStr}: ${name}`)}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
         {textId === 'vakyapadeeyam' && (
-          <div className="flex flex-wrap gap-1.5 border-t border-border-subtle pt-3">
-            {(
-              [
-                ['1', 'Kāṇḍa 1 (Brahmakāṇḍa)'],
-                ['2', 'Kāṇḍa 2 (Vākyakāṇḍa)'],
-                ['3', 'Kāṇḍa 3 (Prakīrṇakāṇḍa)'],
-              ] as const
-            ).map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setVpKanda(k)}
-                className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
-                  vpKanda === k
-                    ? 'bg-accent text-on-accent'
-                    : 'border border-border-subtle bg-canvas text-textSecondary hover:text-textPrimary'
-                }`}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3">
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  ['1', 'Kāṇḍa 1 (Brahmakāṇḍa)'],
+                  ['2', 'Kāṇḍa 2 (Vākyakāṇḍa)'],
+                  ['3', 'Kāṇḍa 3 (Prakīrṇakāṇḍa)'],
+                ] as const
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => {
+                    setVpKanda(k);
+                    setSamuddeshaFilter('ALL');
+                  }}
+                  className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
+                    vpKanda === k
+                      ? 'bg-accent text-on-accent'
+                      : 'border border-border-subtle bg-canvas text-textSecondary hover:text-textPrimary'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {vpKanda === '3' && (
+              <select
+                id="vp-samuddesha-filter"
+                name="vp-samuddesha-filter"
+                aria-label="Filter Kanda 3 Samuddesha"
+                value={samuddeshaFilter}
+                onChange={(e) => setSamuddeshaFilter(e.target.value)}
+                className="w-full sm:w-auto rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 text-xs text-textPrimary focus:border-accent focus:outline-none"
               >
-                {label}
-              </button>
-            ))}
+                <option value="ALL">All 14 Samuddeśas</option>
+                {Object.entries(KANDA3_SAMUDDESHA).map(([num, label]) => (
+                  <option key={num} value={num}>
+                    {num}. {formatOut(label)}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
         )}
       </div>
@@ -212,7 +304,7 @@ export function ShastraDarshanaTab({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-medium text-textMuted font-devanagari tabular-nums">
-                      अधिकरण {m.adhikarana_id}: {formatOut(m.adhikarana_name)} (#{m.chunk_id})
+                      {formatOut('अधिकरण')} {m.adhikarana_id}: {formatOut(m.adhikarana_name)} (#{m.chunk_id})
                     </span>
                     {(m.pradeep || m.uddyot) && (
                       <button
@@ -263,6 +355,13 @@ export function ShastraDarshanaTab({
                 </article>
               );
             })}
+            <ShastraPaginationBar
+              shown={filteredMb.length}
+              total={allFilteredMb.length}
+              step={40}
+              onLoadMore={() => setVisibleCount((c) => c + 40)}
+              onShowAll={() => setVisibleCount(allFilteredMb.length)}
+            />
           </div>
         )
       )}
@@ -278,6 +377,11 @@ export function ShastraDarshanaTab({
               const swKey = `${it.kanda}.${it.id}`;
               const swText = vpShard.swopajna[swKey];
               const open = expandedCommentKey === `vp-${swKey}`;
+              const samuddeshaTitle = it.samuddesh
+                ? KANDA3_SAMUDDESHA[it.samuddesh]
+                  ? `${formatOut(KANDA3_SAMUDDESHA[it.samuddesh]!)} (${it.samuddesh})`
+                  : formatOut(it.samuddesh)
+                : '';
               return (
                 <article
                   key={`${it.num}-${swKey}`}
@@ -285,7 +389,7 @@ export function ShastraDarshanaTab({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="font-mono text-textMuted tabular-nums">
-                      {swKey} {it.samuddesh ? `· ${formatOut(it.samuddesh)}` : ''}
+                      {swKey} {samuddeshaTitle ? `· ${samuddeshaTitle}` : ''}
                     </span>
                     {swText && (
                       <button
@@ -320,6 +424,13 @@ export function ShastraDarshanaTab({
                 </article>
               );
             })}
+            <ShastraPaginationBar
+              shown={filteredVp.length}
+              total={allFilteredVp.length}
+              step={50}
+              onLoadMore={() => setVisibleCount((c) => c + 50)}
+              onShowAll={() => setVisibleCount(allFilteredVp.length)}
+            />
           </div>
         )
       )}
@@ -341,7 +452,7 @@ export function ShastraDarshanaTab({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="font-devanagari font-medium text-textMuted tabular-nums">
-                      {formatOut(b.section || `प्रकरण ${b.num}`)} {b.kaarika_id ? `(#${b.kaarika_id})` : ''}
+                      {formatOut(b.section || (b.num === 0 ? 'मङ्गलाचरणम्' : `प्रकरण ${b.num}`))} {b.kaarika_id ? `(#${b.kaarika_id})` : `(#${b.num})`}
                     </span>
                     {b.vyakhyaa && (
                       <button
@@ -382,6 +493,13 @@ export function ShastraDarshanaTab({
                 </article>
               );
             })}
+            <ShastraPaginationBar
+              shown={filteredBhushana.length}
+              total={allFilteredBhushana.length}
+              step={40}
+              onLoadMore={() => setVisibleCount((c) => c + 40)}
+              onShowAll={() => setVisibleCount(allFilteredBhushana.length)}
+            />
           </div>
         )
       )}
@@ -390,7 +508,7 @@ export function ShastraDarshanaTab({
         <div className="rounded-xl border border-border-subtle bg-surface p-5 space-y-3">
           <div className="flex items-center justify-between text-xs text-textMuted tabular-nums">
             <span>Liṅgānuśāsanam Sūtras</span>
-            <span>{linga.length} total</span>
+            <span>Showing {filteredLinga.length} of {allFilteredLinga.length} (total {linga.length})</span>
           </div>
           {filteredLinga.length === 0 ? (
             <p className="text-xs text-textMuted py-4">No sūtras matched your filter.</p>
@@ -421,7 +539,56 @@ export function ShastraDarshanaTab({
                 </li>
               ))}
             </ul>
+            <ShastraPaginationBar
+              shown={filteredLinga.length}
+              total={allFilteredLinga.length}
+              step={80}
+              onLoadMore={() => setVisibleCount((c) => c + 80)}
+              onShowAll={() => setVisibleCount(allFilteredLinga.length)}
+            />
+          </>
           )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ShastraPaginationBar({
+  shown,
+  total,
+  step,
+  onLoadMore,
+  onShowAll,
+}: {
+  readonly shown: number;
+  readonly total: number;
+  readonly step: number;
+  readonly onLoadMore: () => void;
+  readonly onShowAll: () => void;
+}): React.ReactElement | null {
+  if (total === 0) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-surface px-4 py-3 text-xs">
+      <span className="text-textMuted tabular-nums">
+        Showing {shown} of {total} entries
+      </span>
+      {shown < total && (
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onLoadMore}
+            className="rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 font-medium text-textPrimary hover:border-border-strong transition-colors"
+          >
+            Show next {Math.min(step, total - shown)}
+          </button>
+          <button
+            type="button"
+            onClick={onShowAll}
+            className="rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 font-medium text-accent hover:border-accent transition-colors"
+          >
+            Show all ({total})
+          </button>
         </div>
       )}
     </div>

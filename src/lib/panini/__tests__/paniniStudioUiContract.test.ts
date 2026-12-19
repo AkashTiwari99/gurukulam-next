@@ -130,7 +130,11 @@ describe('Panini Studio GUI & SSR contracts', () => {
 
     expect(html).toContain('role="tablist"');
     expect(html).toContain('aria-label="Panini Studio Modes"');
+    expect(html).toContain('Word &amp; Compare');
+    expect(html).toContain('Dhātu &amp; Sanādi');
     expect(html).toContain('Sandhi &amp; Samāsa');
+    expect(html).toContain('Taddhita &amp; Nāmadhātu');
+    expect(html).toContain('Abhyāsa Drills');
     expect(html).toContain('Śāstra &amp; Kaumudī Library');
     expect(html).toContain('role="tab"');
     expect(html).toContain('role="tabpanel"');
@@ -172,5 +176,23 @@ describe('Panini Studio GUI & SSR contracts', () => {
     expect(html).toContain('14 Māheśvara Sūtrāṇi');
     expect(html).toContain('Open Pratyāhāra &amp; Śikṣā Lab');
     expect(html).not.toContain('text-[10px]');
+  });
+
+  it('renders VyakaranaGranthagaraSection cleanly without duplicate script labels or unmounted pane loss', () => {
+    const loadModule = createTsxModuleLoader();
+    const { VyakaranaGranthagaraSection } = loadModule(
+      path.resolve(process.cwd(), 'src/components/library/VyakaranaGranthagaraSection.tsx'),
+    ) as {
+      readonly VyakaranaGranthagaraSection: React.ComponentType;
+    };
+
+    const html = renderToStaticMarkup(React.createElement(VyakaranaGranthagaraSection));
+
+    expect(html).toContain('Śāstra Granthas &amp; Siddhānta Kaumudī');
+    expect(html).toContain('Śāstra &amp; Darśana Granthas');
+    expect(html).toContain('Siddhānta Kaumudī Course (91 Prakaraṇas)');
+    expect(html).toContain('Mahābhāṣya (Paspaśāhnika)');
+    expect(html).toContain('Vākyapadīyam + Svopajña');
+    expect(html).not.toContain('IAST (Roman) (IAST)');
   });
 });

@@ -572,9 +572,9 @@ export function LibraryHub() {
       )}
 
       {/* Section 2: Vyākaraṇa & Śāstra Granthāgāra (Mahābhāṣya, Vākyapadīya, Siddhānta Kaumudī) */}
-      {(activeCategory === 'all' || activeCategory === 'vyakarana') && (
+      <div className={activeCategory === 'all' || activeCategory === 'vyakarana' ? 'block' : 'hidden'}>
         <VyakaranaGranthagaraSection />
-      )}
+      </div>
 
       {/* Interactive PDF Reader Modal */}
       {selectedPdf && (
