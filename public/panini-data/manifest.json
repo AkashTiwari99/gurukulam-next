@@ -1,6 +1,6 @@
 {
   "schemaVersion": "4.1.0",
-  "generatedAt": "2026-12-19T16:56:48.922Z",
+  "generatedAt": "2026-12-19T17:16:59.023Z",
   "counts": {
     "sutras": 3983,
     "shabdas": 9007,
@@ -104,7 +104,7 @@
     "studio-reference.json": {
       "path": "studio-reference.json",
       "bytes": 224057,
-      "sha256": "35b095afe269f2ab65c57ff6554d514719af5e276e3e4bf0309fef734426ae55"
+      "sha256": "b0061fe6c7463039cc032eb54c025f92def35091e905871e4be70d9c738ff018"
     },
     "shastra-texts.json": {
       "path": "shastra-texts.json",

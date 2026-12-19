@@ -513,6 +513,7 @@ export function ShastraDarshanaTab({
           {filteredLinga.length === 0 ? (
             <p className="text-xs text-textMuted py-4">No sūtras matched your filter.</p>
           ) : (
+          <>
             <ul className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-canvas max-h-96 overflow-y-auto text-xs">
               {filteredLinga.map((l) => (
                 <li
