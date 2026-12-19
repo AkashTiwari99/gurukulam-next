@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { ArrowRight, BookOpen, ChevronDown, ChevronRight, GitBranch, Search } from 'lucide-react';
 import { SanskritRichText } from '@/components/tools/SanskritRichText';
+import { normalizeSutraKey } from '@/lib/panini/paniniKnowledgeLink';
 import {
   getSutraStructuralMeta,
   PANINI_FUNDAMENTALS_TREE,
@@ -82,8 +83,9 @@ export function AshtadhyayiTreeExplorer({
   const [expandedLeafId, setExpandedLeafId] = React.useState<string | null>('maheshvara-14');
 
   // Load full 3,983-sutra index once
-  React.useEffect(() => {
+  const fetchSutraIndex = React.useCallback((): (() => void) => {
     let mounted = true;
+    setIndexLoading(true);
     void loadAllSutrasIndex().then((items) => {
       if (!mounted) return;
       setAllSutras(items);
@@ -93,6 +95,8 @@ export function AshtadhyayiTreeExplorer({
       mounted = false;
     };
   }, []);
+
+  React.useEffect(() => fetchSutraIndex(), [fetchSutraIndex]);
 
   const hydrateSutraInline = React.useCallback(
     async (sutraId: string, includeCorpus = false): Promise<void> => {
@@ -141,16 +145,24 @@ export function AshtadhyayiTreeExplorer({
     return () => clearTimeout(timer);
   }, [selectedSutraId, indexLoading]);
 
-  // Filter sutras for Tree 1
+  // Filter sutras for Tree 1 (handles ASCII/Devanagari IDs, commas/slashes, 5-digit composite IDs, Sanskrit & English)
   const filteredSutras = React.useMemo(() => {
-    const qRaw = searchQuery.trim();
+    const qRaw = searchQuery.trim().replace(/[[\]\s]+/g, ' ');
     if (!qRaw) return allSutras;
+    const qDigitRaw = qRaw
+      .replace(/[०-९]/g, (d) => String('०१२३४५६७८९'.indexOf(d)))
+      .replace(/[,/]/g, '.');
+    const qNormId = normalizeSutraKey(qDigitRaw);
+    const qCompact = qRaw.replace(/\s+/g, '');
     const qDev = normalizePhoneticInput(qRaw);
     const qLower = qRaw.toLowerCase();
     return allSutras.filter(
       (st) =>
-        st.id === qRaw ||
-        st.id.startsWith(qRaw) ||
+        st.id === qDigitRaw ||
+        st.id === qNormId ||
+        st.id.startsWith(qDigitRaw) ||
+        st.s.includes(qRaw) ||
+        (qCompact.length > 0 && st.s.replace(/\s+/g, '').includes(qCompact)) ||
         (qDev.length > 0 && st.s.includes(qDev)) ||
         st.e.toLowerCase().includes(qLower),
     );
@@ -322,6 +334,19 @@ export function AshtadhyayiTreeExplorer({
               <p className="rounded-lg border border-border-subtle bg-canvas p-4 text-xs text-textMuted">
                 Loading 3,983 sūtras into tree...
               </p>
+            ) : allSutras.length === 0 ? (
+              <div className="rounded-lg border border-border-subtle bg-canvas p-4 flex flex-wrap items-center justify-between gap-2 text-xs text-textSecondary">
+                <span>Could not load the Aṣṭādhyāyī sūtra index from local shards.</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void fetchSutraIndex();
+                  }}
+                  className="rounded-md border border-border-subtle bg-surface px-2.5 py-1 font-medium text-accent hover:border-accent transition-colors"
+                >
+                  Retry loading sūtras
+                </button>
+              </div>
             ) : ashtadhyayiTree.length === 0 ? (
               <p className="rounded-lg border border-border-subtle bg-canvas p-4 text-xs text-textMuted">
                 No sūtras matched &ldquo;{searchQuery}&rdquo;.

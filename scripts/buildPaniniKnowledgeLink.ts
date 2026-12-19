@@ -752,17 +752,77 @@ function main(): void {
     })),
   }));
 
+  const DEVA_DIGIT_TABLE: Readonly<Record<string, string>> = {
+    '०': '0', '१': '1', '२': '2', '३': '3', '४': '4',
+    '५': '5', '६': '6', '७': '7', '८': '8', '९': '9',
+  };
   const skSutraTitleMap = new Map<string, string>();
+  const scanBracketSutraTitles = (raw: string): void => {
+    for (const m of raw.matchAll(/<<([^|>\n]{1,70})>>\s*\[\[([1-8१-८]\.[1-4१-४]\.[0-9०-९]+)\]\]/g)) {
+      const sid = m[2]!.replace(/[०-९]/g, (d) => DEVA_DIGIT_TABLE[d] ?? d);
+      if (!skSutraTitleMap.has(sid)) skSutraTitleMap.set(sid, m[1]!.trim());
+    }
+  };
   for (const prak of skCourseClean) {
     for (const lesson of prak.lessons) {
-      for (const m of lesson.contents.matchAll(/<<([^|>\n]+)>>\s*\[\[([0-9]+\.[0-9]+\.[0-9]+)\]\]/g)) {
-        if (!skSutraTitleMap.has(m[2]!)) skSutraTitleMap.set(m[2]!, m[1]!.trim());
-      }
+      scanBracketSutraTitles(lesson.contents);
       for (const m of lesson.contents.matchAll(/\*\*([0-9]+\.[0-9]+\.[0-9]+)\s*[-–—:\s]*([^\n*]+)\*\*/g)) {
         if (!skSutraTitleMap.has(m[1]!)) skSutraTitleMap.set(m[1]!, m[2]!.trim());
       }
     }
   }
+  for (const raw of [...Object.values(kashika), ...Object.values(kaumudi), ...Object.values(tattvabodhini), ...Object.values(bhashya)]) {
+    if (typeof raw === 'string' && raw.includes('[[')) scanBracketSutraTitles(raw);
+  }
+
+  // Verified fallback titles for canonical sutras whose commentary text omitted inline <<...>> headings
+  const CANONICAL_SUTRA_FALLBACK: Readonly<Record<string, string>> = {
+    '1.2.35': 'उच्चैस्तरां वा वषट्कारः',
+    '1.4.16': 'सिति च',
+    '2.1.41': 'सिद्धशुष्कपक्वबन्धैश्च',
+    '2.1.65': 'पोटायुवतिस्तोककतिपयगृष्टिधेनुवशावेहद्बष्कयणीप्रवक्तृश्रोत्रियाध्यापकधूर्तैर्जातिः',
+    '2.3.34': 'दूरान्तिकार्थैः षष्ठ्यन्यतरस्याम्',
+    '2.3.53': 'कृञः प्रतियत्ने',
+    '2.3.60': 'द्वितीया ब्राह्मणे',
+    '3.1.123': 'छन्दसि निष्टर्क्यदेवहूयप्रणीयोन्नीयोच्छिष्यमर्यस्तर्याध्वर्यखन्यखान्यदेवयज्यापृच्छ्यप्रतिषीव्यब्रह्मवाद्यभाव्यस्ताव्योपचाय्यपृडानि',
+    '3.2.73': 'विजुपे च्छन्दसि',
+    '3.3.26': 'अवोदोर्नियः',
+    '3.4.17': 'सृपितृदोः कसुन्',
+    '3.4.86': 'एरुः',
+    '3.4.100': 'इतश्च',
+    '4.1.59': 'दीर्घजिह्वी च च्छन्दसि',
+    '4.1.125': 'भ्रुवो वुक् च',
+    '4.1.166': 'वृद्धस्य च पूजायाम्',
+    '4.1.167': 'यूनश्च कुत्सायाम्',
+    '4.2.49': 'पाशादिभ्यो यः',
+    '4.3.7': 'ग्रामजनपदैकदेशादञ्ठञौ',
+    '5.3.87': 'संज्ञायां कन्',
+    '5.3.89': 'कुत्वा डुपच्',
+    '5.3.102': 'शिलाया ढः',
+    '6.1.62': 'अचि शीर्षः',
+    '6.1.100': 'नित्यमाम्रेडिते डाचि',
+    '6.1.136': 'अडभ्यासव्यवायेऽपि',
+    '6.1.218': 'चङ्यन्यतरस्याम्',
+    '6.2.42': 'कुरुगार्हपतरिक्तगुर्वसूतजरत्यश्लीलदृढरूपापारेवडवातैतिलकद्रूपण्यकम्बलो दासीभाराणां च',
+    '6.2.51': 'तवै चान्तश्च युगपत्',
+    '6.2.127': 'चीरमुपमानम्',
+    '6.3.126': 'छन्दसि च',
+    '6.4.71': 'लुङ्लङ्लृङ्क्ष्वडुदात्तः',
+    '6.4.76': 'इरयो रे',
+    '6.4.122': 'तृफलभजत्रपश्च',
+    '6.4.147': 'ढे लोपोऽकद्र्वाः',
+    '7.1.91': 'णलुत्तमो वा',
+    '7.2.34': 'ग्रसितस्कभितस्तभितोत्तभितचत्तविकस्तविशस्तृशंस्तृशास्तृतरुतृतरूतृवरुतृवरूतृवरुत्रीरुज्ज्वलितिक्षरितिक्षमितिवमित्यमितीति च',
+    '7.2.69': 'सनिं ससनिवांसम्',
+    '7.3.97': 'बहुलं छन्दसि',
+    '7.4.8': 'नित्यं छन्दसि',
+    '7.4.65': 'दाधर्तिदर्धर्तिदर्धर्षिबोभूतुतेतिक्तेऽलर्ष्यापनीफणत्संसनिष्यदत्करिक्रत्कनिक्रदद्भरिभ्रद्दविध्वतोदविद्युतत्तरित्रतःसरीसृपतंवरीवृजन्मर्मृज्यागनीगन्तीति च',
+    '8.1.6': 'प्रसमुपोदः पादपूरणे',
+    '8.2.43': 'संयोगादेरातो धातोर्यण्वतः',
+    '8.3.24': 'नश्चापदान्तस्य झलि',
+    '8.3.42': 'तिरसोऽन्यतरस्याम्',
+    '8.3.106': 'पूर्वपदात्',
+  };
 
   // 1. Sutras (3,983) -> sutras-index.json + sutras-1-4.json + sutras-5-8.json + commentaries-1-4.json + commentaries-5-8.json
   const sutraIndexItems: StudioSutraIndexItem[] = [];
@@ -778,13 +838,18 @@ function main(): void {
     const tbText = tattvabodhini[compositeId] ?? '';
     const headerMatch = tbText.match(/<<([^>]+)>>/);
     const lskHeaderMatch = (laghukaumudi[compositeId] ?? '').match(/<<([^>]+)>>/);
+    const tbBacktickMatch = tbText.match(/^\s*`([^`\n]{1,55})`/);
     const tbLeadMatch = tbText.match(/^\s*([^\s।॥`][^।॥\n`]{0,55}?)\s*।/);
     const bhLeadMatch = (bhashya[compositeId] ?? '').match(/^\s*([^।॥\n?!()]+?)\s*(?:\(\d+\)|किमर्थ|॥|\?)/);
+    const pmLeadMatch = (padamanjari[compositeId] ?? '').match(/^\s*([^।॥\n']{1,45}?)\s*॥/);
     const rawSutraTitle =
       headerMatch?.[1]?.trim() ||
       lskHeaderMatch?.[1]?.trim() ||
+      tbBacktickMatch?.[1]?.trim() ||
+      CANONICAL_SUTRA_FALLBACK[sutraId] ||
       skSutraTitleMap.get(sutraId) ||
       tbLeadMatch?.[1]?.trim() ||
+      pmLeadMatch?.[1]?.trim() ||
       (bhLeadMatch?.[1] && bhLeadMatch[1].trim().length <= 55 ? bhLeadMatch[1].trim() : '') ||
       '';
     const sutraTitle = rawSutraTitle ? nfc(rawSutraTitle) : '';

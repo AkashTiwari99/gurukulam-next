@@ -130,6 +130,8 @@ describe('Panini Studio GUI & SSR contracts', () => {
 
     expect(html).toContain('role="tablist"');
     expect(html).toContain('aria-label="Panini Studio Modes"');
+    expect(html).toContain('Sandhi &amp; Samāsa');
+    expect(html).toContain('Śāstra &amp; Kaumudī Library');
     expect(html).toContain('role="tab"');
     expect(html).toContain('role="tabpanel"');
     expect(html).toContain('aria-labelledby="studio-tab-word"');

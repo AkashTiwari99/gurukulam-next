@@ -20,6 +20,7 @@ import { useTranslation } from '@/context/ScriptContext';
 import { getScriptFontClass, transliterate } from '@/lib/transliterate';
 import { getAssetPath } from '@/lib/assets';
 import { useBookmarks } from '@/lib/bookmarks';
+import { VyakaranaGranthagaraSection } from '@/components/library/VyakaranaGranthagaraSection';
 
 export interface LibraryItem {
   id: string;
@@ -211,7 +212,7 @@ export function LibraryHub() {
   const { sortedItems: savedBookmarks, lastRead, remove: removeBookmark, clearAll: clearBookmarks } = useBookmarks();
 
   const [searchQuery, setSearchQuery] = React.useState('');
-  const [activeCategory, setActiveCategory] = React.useState<'all' | 'scripture' | 'pdf'>('all');
+  const [activeCategory, setActiveCategory] = React.useState<'all' | 'scripture' | 'vyakarana' | 'pdf'>('all');
   const [selectedPdf, setSelectedPdf] = React.useState<LibraryItem | null>(null);
   const [bookmarksOpen, setBookmarksOpen] = React.useState(false);
 
@@ -257,7 +258,10 @@ export function LibraryHub() {
           <div className="relative w-full sm:max-w-md">
             <Search className="w-4 h-4 text-textMuted absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
+              id="library-search-input"
+              name="library-search-input"
               type="text"
+              aria-label="Search library items"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('library.searchPlaceholder')}
@@ -288,6 +292,17 @@ export function LibraryHub() {
               }`}
             >
               {t('library.scriptures')} (5)
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveCategory('vyakarana')}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${fontClass} ${
+                activeCategory === 'vyakarana'
+                  ? 'bg-accent text-on-accent shadow-subtle'
+                  : 'bg-subtle text-textSecondary hover:text-textPrimary'
+              }`}
+            >
+              Śāstra &amp; Vyākaraṇa (5)
             </button>
             <button
               type="button"
@@ -554,6 +569,11 @@ export function LibraryHub() {
             ))}
           </div>
         </section>
+      )}
+
+      {/* Section 2: Vyākaraṇa & Śāstra Granthāgāra (Mahābhāṣya, Vākyapadīya, Siddhānta Kaumudī) */}
+      {(activeCategory === 'all' || activeCategory === 'vyakarana') && (
+        <VyakaranaGranthagaraSection />
       )}
 
       {/* Interactive PDF Reader Modal */}

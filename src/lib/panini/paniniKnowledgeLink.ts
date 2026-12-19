@@ -283,13 +283,17 @@ export async function loadExtendedPaniniKnowledge(
   const includePadanta = options?.includePadanta ?? false;
   if (typeof fetch !== 'function') return extendedCache;
 
-  const maybeProcess = (
-    globalThis as { readonly process?: { readonly env?: Readonly<Record<string, string | undefined>> } }
-  ).process;
+  const envDataUrl = (process.env.NEXT_PUBLIC_PANINI_DATA_URL ?? '').trim();
+  const envBasePath = (process.env.NEXT_PUBLIC_BASE_PATH ?? '').replace(/\/+$/, '');
+  const runtimeBase =
+    envBasePath.length > 0
+      ? envBasePath
+      : typeof window !== 'undefined' && window.location.pathname.startsWith('/gurukulam-next')
+        ? '/gurukulam-next'
+        : DEFAULT_EXTENDED_PATH;
   const rawDataBase =
     basePath ??
-    maybeProcess?.env?.NEXT_PUBLIC_PANINI_DATA_URL ??
-    `${(maybeProcess?.env?.NEXT_PUBLIC_BASE_PATH ?? DEFAULT_EXTENDED_PATH).replace(/\/+$/, '')}/panini-data`;
+    (envDataUrl.length > 0 ? envDataUrl : `${runtimeBase.replace(/\/+$/, '')}/panini-data`);
   const cleanDataBase = rawDataBase.replace(/\/+$/, '');
 
   const loadRef = async (): Promise<ExtendedPaniniKnowledge | null> => {

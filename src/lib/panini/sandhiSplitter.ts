@@ -3,7 +3,9 @@
  * Padanta-verified Reverse Sandhi Splitter (`संधि-विच्छेदक`).
  */
 
-import { ShastraGrammarEngine } from '../grammar/ShastraGrammarEngine';
+import {
+  synthesizeSandhi,
+} from './paniniSandhiSamasaEngine';
 import { isKnownPadantaOrStem } from './paniniKnowledgeLink';
 
 export interface SandhiJoinOutcome {
@@ -25,45 +27,16 @@ export interface SandhiSplitCandidate {
   readonly attestedCount: 0 | 1 | 2;
 }
 
-const joinEngine = new ShastraGrammarEngine();
-
 export function joinSandhiWords(rawWord1: string, rawWord2: string): SandhiJoinOutcome {
-  const word1 = rawWord1.normalize('NFC').trim();
-  const word2 = rawWord2.normalize('NFC').trim();
-  if (!word1 || !word2) {
-    return {
-      word1,
-      word2,
-      joined: `${word1} ${word2}`.trim(),
-      ruleId: 'NONE',
-      sutraRef: '',
-      sutraText: '',
-      explanation: 'दोनों पद प्रविष्ट करें।',
-    };
-  }
-
-  const audit = joinEngine.auditVerse('sandhi-join', `${word1} ${word2}`);
-  const match = audit.defects.find((d) => d.suggestedText !== undefined);
-  if (match && match.suggestedText !== undefined) {
-    return {
-      word1,
-      word2,
-      joined: match.suggestedText,
-      ruleId: match.ruleId,
-      sutraRef: match.sutraRef,
-      sutraText: match.sutraText,
-      explanation: match.explanationDevanagari,
-    };
-  }
-
+  const res = synthesizeSandhi(rawWord1, rawWord2);
   return {
-    word1,
-    word2,
-    joined: `${word1} ${word2}`,
-    ruleId: 'NO_SANDHI_REQUIRED',
-    sutraRef: '6.1.125 / 8.3.19',
-    sutraText: 'सन्धि-निषेध / विवृति',
-    explanation: 'इन दोनों पदों के बीच अनिवार्य सन्धि-दोष नहीं पाया गया (अथवा प्रगृह्य/विवृति स्वीकार्य है)।',
+    word1: res.word1,
+    word2: res.word2,
+    joined: res.joined,
+    ruleId: res.ruleId,
+    sutraRef: res.sutraRef,
+    sutraText: res.sutraText,
+    explanation: res.explanation,
   };
 }
 
@@ -285,9 +258,63 @@ const REVERSE_SANDHI_PATTERNS: ReadonlyArray<ReverseSandhiPattern> = [
   },
   {
     trigger: 'न्न',
-    replacements: [['न्', 'अ']],
-    ruleName: 'ङमो ह्रस्वात्',
+    replacements: [['न्', 'अ'], ['त्', 'न'], ['द्', 'न']],
+    ruleName: 'ङमो ह्रस्वात् / यरोऽनुनासिके',
     sutraRef: '8.3.32',
+  },
+  {
+    trigger: 'र्',
+    replacements: [['ः', '']],
+    ruleName: 'ससजुषो रुः (रत्व)',
+    sutraRef: '8.2.66',
+  },
+  {
+    trigger: 'स्त',
+    replacements: [['ः', 'त']],
+    ruleName: 'विसर्जनीयस्य सः',
+    sutraRef: '8.3.34',
+  },
+  {
+    trigger: 'श्च',
+    replacements: [['ः', 'च']],
+    ruleName: 'विसर्जनीयस्य सः + श्चुत्व',
+    sutraRef: '8.3.34',
+  },
+  {
+    trigger: 'ष्फ',
+    replacements: [['ः', 'फ']],
+    ruleName: 'इदुदुपधस्य चाप्रत्ययस्य',
+    sutraRef: '8.3.41',
+  },
+  {
+    trigger: 'ष्क',
+    replacements: [['ः', 'क']],
+    ruleName: 'इदुदुपधस्य चाप्रत्ययस्य',
+    sutraRef: '8.3.41',
+  },
+  {
+    trigger: 'द्ध',
+    replacements: [['त्', 'ह'], ['द्', 'ह']],
+    ruleName: 'झयो होऽन्यतरस्याम्',
+    sutraRef: '8.4.62',
+  },
+  {
+    trigger: 'दी',
+    replacements: [['त्', 'ई']],
+    ruleName: 'झलां जशोऽन्ते',
+    sutraRef: '8.2.39',
+  },
+  {
+    trigger: 'र्म',
+    replacements: [['ः', 'म']],
+    ruleName: 'ससजुषो रुः',
+    sutraRef: '8.2.66',
+  },
+  {
+    trigger: 'र्षि',
+    replacements: [['', 'ऋषि'], ['ा', 'ऋषि']],
+    ruleName: 'आद्गुणः + उरण् रपरः',
+    sutraRef: '6.1.87',
   },
 ];
 
@@ -295,7 +322,8 @@ const COMMON_SANDHI_PADS: ReadonlySet<string> = new Set(
   [
     'तथा', 'यथा', 'सदा', 'सर्वदा', 'कदा', 'एकदा', 'एव', 'इति', 'अत्र', 'तत्र', 'यत्र', 'कुत्र',
     'अपि', 'अद्य', 'च', 'वा', 'न', 'अयम्', 'इदम्', 'एतत्', 'तत्', 'सत्', 'महत्', 'जगत्', 'वाक्',
-    'प्रति', 'अभि', 'परि', 'अति', 'अधि', 'एकम्', 'उदयः', 'उत्तरम्', 'आलयः', 'ईशः',
+    'प्रति', 'अभि', 'परि', 'अति', 'अधि', 'एकम्', 'उदयः', 'उत्तरम्', 'आलयः', 'ईशः', 'उत्', 'हारः',
+    'नमः', 'ते', 'निः', 'फलम्', 'मलः', 'विद्या', 'सु', 'आगतम्', 'रामः', 'शिवः', 'नाथः', 'महा', 'ऋषिः',
   ].map((w) => w.normalize('NFC')),
 );
 

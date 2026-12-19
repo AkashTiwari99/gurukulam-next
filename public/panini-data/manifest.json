@@ -1,6 +1,6 @@
 {
   "schemaVersion": "4.1.0",
-  "generatedAt": "2026-12-19T09:56:52.500Z",
+  "generatedAt": "2026-12-19T16:01:34.767Z",
   "counts": {
     "sutras": 3983,
     "shabdas": 9007,
@@ -13,18 +13,18 @@
   "shards": {
     "sutras-index.json": {
       "path": "sutras-index.json",
-      "bytes": 487121,
-      "sha256": "e3b9f33dcabc40e0510f56ef72334384583ccfe617c8278657d0296c026d564b"
+      "bytes": 487613,
+      "sha256": "3cb00726d8d0e785dc2234eb8508247af02c8f04f1ce90da30c712639a7c0102"
     },
     "sutras-1-4.json": {
       "path": "sutras-1-4.json",
-      "bytes": 3073644,
-      "sha256": "0b840bc17c4f26ba5bbf6c69caf5b76cb0123d53b11c3d79d4ed3b8bb3f2fc17"
+      "bytes": 3073718,
+      "sha256": "b742f48372b2171c1f5f83c1759d547bcf99e319f3144f3c665444c77a5d13e0"
     },
     "sutras-5-8.json": {
       "path": "sutras-5-8.json",
-      "bytes": 3817428,
-      "sha256": "8168288063d561a2c6bb4ac91ff176d35ba8232f08fd0648af6fe7ea9362508a"
+      "bytes": 3817846,
+      "sha256": "88d02ea50e5661f7548ea62d728a6744fecd21893c7004d0f4b9b18d099cea4c"
     },
     "commentaries-1-4.json": {
       "path": "commentaries-1-4.json",
@@ -104,7 +104,7 @@
     "studio-reference.json": {
       "path": "studio-reference.json",
       "bytes": 224057,
-      "sha256": "1758dc66fbb489b86eecc73466dc0626ca09903d7252ee13868203e54f03fb50"
+      "sha256": "af873ffa895a9eb28f6c673f988bd1b28ece24496062d97fa25157679032d73a"
     },
     "shastra-texts.json": {
       "path": "shastra-texts.json",

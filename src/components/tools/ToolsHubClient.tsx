@@ -138,6 +138,10 @@ export function ToolsHubClient() {
       params.delete('id');
     }
     window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
+    const activeBtn = tabRefs.current[activeTab];
+    if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+      activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+    }
   }, [hydratedTab, activeTab]);
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>): void => {

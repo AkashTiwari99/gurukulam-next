@@ -97,7 +97,7 @@ interface GrammarAuditsPayload {
   >;
 }
 
-const IDB_NAME = 'gurukulam-panini-v3';
+const IDB_NAME = 'gurukulam-panini-v4';
 const IDB_STORE = 'shards';
 const IDB_VERSION = 1;
 
@@ -108,19 +108,18 @@ let cachedManifest: PaniniDataManifest | null = null;
 let cachedGrammarAudits: GrammarAuditsPayload | null = null;
 let dbPromise: Promise<IDBDatabase | null> | null = null;
 
-function readPublicEnv(key: string): string {
-  const maybeProcess = (
-    globalThis as { readonly process?: { readonly env?: Readonly<Record<string, string | undefined>> } }
-  ).process;
-  return maybeProcess?.env?.[key] ?? '';
-}
-
 function getBasePath(): string {
-  return readPublicEnv('NEXT_PUBLIC_BASE_PATH').replace(/\/+$/, '');
+  // Literal process.env access ensures Next.js DefinePlugin inlines NEXT_PUBLIC_BASE_PATH in browser bundles
+  const envBase = (process.env.NEXT_PUBLIC_BASE_PATH ?? '').replace(/\/+$/, '');
+  if (envBase.length > 0) return envBase;
+  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/gurukulam-next')) {
+    return '/gurukulam-next';
+  }
+  return '';
 }
 
 export function getPaniniDataBaseUrl(): string {
-  const override = readPublicEnv('NEXT_PUBLIC_PANINI_DATA_URL').replace(/\/+$/, '');
+  const override = (process.env.NEXT_PUBLIC_PANINI_DATA_URL ?? '').replace(/\/+$/, '');
   if (override.length > 0) return override;
   return `${getBasePath()}/panini-data`;
 }
