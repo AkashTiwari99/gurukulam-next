@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-18T17:19:36.445Z",
+  "generatedAt": "2026-12-21T18:15:11.388Z",
   "summary": {
     "filesScanned": 650,
     "totalVerses": 23982,
-    "validVerses": 23640,
+    "validVerses": 23641,
     "shastraLicenseCount": 191,
-    "yatiWarningCount": 19,
+    "yatiWarningCount": 18,
     "errorCount": 323,
-    "flaggedCount": 342
+    "flaggedCount": 341
   },
   "flaggedVerses": [
     {
@@ -10948,35 +10948,6 @@
       ]
     },
     {
-      "verseId": "RAM_k04_S035_V023",
-      "relativePath": "ramayana/kishkindhakanda/sarga_35.json",
-      "schemaKind": "ramayana_sarga",
-      "textField": "text",
-      "displayRef": "4.35.23",
-      "domain": "ARSHA",
-      "meterName": "Unknown",
-      "severity": "ERROR",
-      "rawText": "तव हि मुखमिदं निरीक्ष्य कोपात्क्षतजसमे नयने निरीक्षमाणाः ।\nहरिवरवनिता न यान्ति शान्तिं प्रथमभयस्य हि शङ्किताः स्म सर्वाः ॥  4.35.23 ॥ ",
-      "padas": [
-        "तव हि मुखमिदं निरीक्ष्य कोपात्क्ष",
-        "तजसमे नयने निरीक्षमाणाः",
-        "हरिवरवनिता न यान्ति शान्तिं",
-        "प्रथमभयस्य हि शङ्किताः स्म सर्वाः"
-      ],
-      "explanation": "छन्दः 'Unknown' (अक्षर-संख्या: [13, 12, 12, 13]) में पाद 1, 2, 3, 4 असङ्गत है।",
-      "firedShastraRules": [
-        {
-          "ruleId": "SHIKSHA_MATRA_KALA",
-          "title": "Matra Kala Classification",
-          "sanskritSutra": "एकमात्रो भवेद्ध्रस्वो द्विमात्रो दीर्घ उच्यते । त्रिमात्रस्तु प्लुतो ज्ञेयो व्यञ्जनं चार्धमात्रकम् ॥",
-          "source": "याज्ञवल्क्य-शिक्षा / पाणिनीय-शिक्षा",
-          "category": "SHIKSHA",
-          "outcome": "APPLIED",
-          "detail": "50 अक्षराणि (0 हलन्त-संयोग सहित)।"
-        }
-      ]
-    },
-    {
       "verseId": "RAM_k04_S039_V044",
       "relativePath": "ramayana/kishkindhakanda/sarga_39.json",
       "schemaKind": "ramayana_sarga",
@@ -11012,6 +10983,35 @@
           "outcome": "APPLIED",
           "detail": "पाद 3 पादान्त-गुरु विकल्पः।",
           "padaIndex": 2
+        }
+      ]
+    },
+    {
+      "verseId": "RAM_k04_S004_V035",
+      "relativePath": "ramayana/kishkindhakanda/sarga_4.json",
+      "schemaKind": "ramayana_sarga",
+      "textField": "text",
+      "displayRef": "4.4.35",
+      "domain": "ARSHA",
+      "meterName": "Unknown",
+      "severity": "ERROR",
+      "rawText": "स तु विपुलयशाः कपिप्रवीरः पवनसुतः कृतकृत्यवत् प्रहृष्टः ।\nगिरिवरमुरुविक्रमः प्रयातः स शुभमतिः सह रामलक्ष्मणाभ्याम् ॥  4.4.35 ॥ ",
+      "padas": [
+        "स तु विपुलयशाः कपिप्रवीरः",
+        "पवनसुतः कृतकृत्यवत् प्रहृष्टः",
+        "गिरिवरमुरुविक्रमः प्रयातः स",
+        "शुभमतिः सह रामलक्ष्मणाभ्याम्"
+      ],
+      "explanation": "छन्दः 'Unknown' (अक्षर-संख्या: [12, 13, 13, 12]) में पाद 1, 2, 3, 4 असङ्गत है।",
+      "firedShastraRules": [
+        {
+          "ruleId": "SHIKSHA_MATRA_KALA",
+          "title": "Matra Kala Classification",
+          "sanskritSutra": "एकमात्रो भवेद्ध्रस्वो द्विमात्रो दीर्घ उच्यते । त्रिमात्रस्तु प्लुतो ज्ञेयो व्यञ्जनं चार्धमात्रकम् ॥",
+          "source": "याज्ञवल्क्य-शिक्षा / पाणिनीय-शिक्षा",
+          "category": "SHIKSHA",
+          "outcome": "APPLIED",
+          "detail": "50 अक्षराणि (2 हलन्त-संयोग सहित)।"
         }
       ]
     },
@@ -11370,35 +11370,6 @@
           "outcome": "APPLIED",
           "detail": "पाद 3: Pathya Odd (LGG)",
           "padaIndex": 2
-        }
-      ]
-    },
-    {
-      "verseId": "RAM_k05_S030_V044",
-      "relativePath": "ramayana/sundarakanda/sarga_30.json",
-      "schemaKind": "ramayana_sarga",
-      "textField": "text",
-      "displayRef": "5.30.44",
-      "domain": "ARSHA",
-      "meterName": "Unknown",
-      "severity": "ERROR",
-      "rawText": "इति स बहुविधं महाप्रभावोजगतिपतेः प्रमदामवेक्षमाणः ।\nमधुरमवितथं जगाद वाक्यं द्रुमविटपान्तरमास्थितो हनूमान् ॥ 5.30.44 ॥",
-      "padas": [
-        "इति स बहुविधं महाप्रभावोज",
-        "गतिपतेः प्रमदामवेक्षमाणः",
-        "मधुरमवितथं जगाद वाक्यं",
-        "द्रुमविटपान्तरमास्थितो हनूमान्"
-      ],
-      "explanation": "छन्दः 'Unknown' (अक्षर-संख्या: [13, 12, 12, 13]) में पाद 1, 2, 3, 4 असङ्गत है।",
-      "firedShastraRules": [
-        {
-          "ruleId": "SHIKSHA_MATRA_KALA",
-          "title": "Matra Kala Classification",
-          "sanskritSutra": "एकमात्रो भवेद्ध्रस्वो द्विमात्रो दीर्घ उच्यते । त्रिमात्रस्तु प्लुतो ज्ञेयो व्यञ्जनं चार्धमात्रकम् ॥",
-          "source": "याज्ञवल्क्य-शिक्षा / पाणिनीय-शिक्षा",
-          "category": "SHIKSHA",
-          "outcome": "APPLIED",
-          "detail": "50 अक्षराणि (1 हलन्त-संयोग सहित)।"
         }
       ]
     },
@@ -12482,12 +12453,12 @@
       "severity": "ERROR",
       "rawText": "अथ स रणविगतमुत्तमौजास्त्रिदशरिपुः प्रथितो निशाचरेन्द्रः ।\nस्वसुतवचनमादृतः प्रियं तत्समनुनिशम्य जगाद चैव सुतुम्  ॥  7.29.37  ॥ ",
       "padas": [
-        "अथ स रणविगतमुत्तमौजास्त्रि",
-        "दशरिपुः प्रथितो निशाचरेन्द्रः",
-        "स्वसुतवचनमादृतः प्रियं त",
-        "त्समनुनिशम्य जगाद चैव सुतुम्"
+        "अथ स रणविगतमुत्तमौजा",
+        "स्त्रिदशरिपुः प्रथितो निशाचरेन्द्रः",
+        "स्वसुतवचनमादृतः प्रियं तत्स",
+        "मनुनिशम्य जगाद चैव सुतुम्"
       ],
-      "explanation": "छन्दः 'Unknown' (अक्षर-संख्या: [13, 12, 12, 13]) में पाद 1, 2, 3, 4 असङ्गत है।",
+      "explanation": "छन्दः 'Unknown' (अक्षर-संख्या: [12, 13, 13, 12]) में पाद 1, 2, 3, 4 असङ्गत है।",
       "firedShastraRules": [
         {
           "ruleId": "SHIKSHA_MATRA_KALA",
@@ -14795,12 +14766,12 @@
       "severity": "ERROR",
       "rawText": "इति लक्ष्मणवाक्यमुत्तमं नृपतिरतीव मनोहरं महात्मा ।\nपरितोषमवाप दृष्टचेताः स निशम्येन्द्रसमानविक्रमौजाः  ॥  7.86.21  ॥ ",
       "padas": [
-        "इति लक्ष्मणवाक्यमुत्तमं नृप",
-        "तिरतीव मनोहरं महात्मा",
-        "परितोषमवाप दृष्टचेताः",
-        "स निशम्येन्द्रसमानविक्रमौजाः"
+        "इति लक्ष्मणवाक्यमुत्तमं नृ",
+        "पतिरतीव मनोहरं महात्मा",
+        "परितोषमवाप दृष्टचेताः स",
+        "निशम्येन्द्रसमानविक्रमौजाः"
       ],
-      "explanation": "छन्दः 'Unknown' (अक्षर-संख्या: [12, 11, 11, 12]) में पाद 1, 2, 3, 4 असङ्गत है।",
+      "explanation": "छन्दः 'Unknown' (अक्षर-संख्या: [11, 12, 12, 11]) में पाद 1, 2, 3, 4 असङ्गत है।",
       "firedShastraRules": [
         {
           "ruleId": "SHIKSHA_MATRA_KALA",
@@ -15586,35 +15557,6 @@
       ]
     },
     {
-      "verseId": "RAM_k06_S052_V038",
-      "relativePath": "ramayana/yuddhakanda/sarga_52.json",
-      "schemaKind": "ramayana_sarga",
-      "textField": "text",
-      "displayRef": "6.52.38",
-      "domain": "ARSHA",
-      "meterName": "Unknown",
-      "severity": "ERROR",
-      "rawText": "स तु पवनसुतो निहत्य शत्रून्क्षतजवहाः सरितश्च संविकीर्य ।\nरिपुवधजनितश्रमो महात्मा मुदमगमत् कपिभिः सुपूज्यमानः ॥ 6.52.38 ॥",
-      "padas": [
-        "स तु पवनसुतो निहत्य शत्रून्क्ष",
-        "तजवहाः सरितश्च संविकीर्य",
-        "रिपुवधजनितश्रमो महात्मा",
-        "मुदमगमत् कपिभिः सुपूज्यमानः"
-      ],
-      "explanation": "छन्दः 'Unknown' (अक्षर-संख्या: [13, 12, 12, 13]) में पाद 1, 2, 3, 4 असङ्गत है।",
-      "firedShastraRules": [
-        {
-          "ruleId": "SHIKSHA_MATRA_KALA",
-          "title": "Matra Kala Classification",
-          "sanskritSutra": "एकमात्रो भवेद्ध्रस्वो द्विमात्रो दीर्घ उच्यते । त्रिमात्रस्तु प्लुतो ज्ञेयो व्यञ्जनं चार्धमात्रकम् ॥",
-          "source": "याज्ञवल्क्य-शिक्षा / पाणिनीय-शिक्षा",
-          "category": "SHIKSHA",
-          "outcome": "APPLIED",
-          "detail": "50 अक्षराणि (1 हलन्त-संयोग सहित)।"
-        }
-      ]
-    },
-    {
       "verseId": "RAM_k06_S053_V026",
       "relativePath": "ramayana/yuddhakanda/sarga_53.json",
       "schemaKind": "ramayana_sarga",
@@ -16063,6 +16005,35 @@
       ]
     },
     {
+      "verseId": "RAM_k06_S077_V023",
+      "relativePath": "ramayana/yuddhakanda/sarga_77.json",
+      "schemaKind": "ramayana_sarga",
+      "textField": "text",
+      "displayRef": "6.77.23",
+      "domain": "ARSHA",
+      "meterName": "Unknown",
+      "severity": "ERROR",
+      "rawText": "अथ निनदति सादिते निकुम्भे पवनसुतेन रणे बभूव युद्धम् ।\nदशरथसुतराक्षसेन्द्रसून्वोर्भृशतरमागतरोषयोः सुभीमम् ॥ 6.77.23 ॥",
+      "padas": [
+        "अथ निनदति सादिते निकुम्भे",
+        "पवनसुतेन रणे बभूव युद्धम्",
+        "दशरथसुतराक्षसेन्द्रसून्वोर्भृ",
+        "शतरमागतरोषयोः सुभीमम्"
+      ],
+      "explanation": "छन्दः 'Unknown' (अक्षर-संख्या: [12, 13, 13, 12]) में पाद 1, 2, 3, 4 असङ्गत है।",
+      "firedShastraRules": [
+        {
+          "ruleId": "SHIKSHA_MATRA_KALA",
+          "title": "Matra Kala Classification",
+          "sanskritSutra": "एकमात्रो भवेद्ध्रस्वो द्विमात्रो दीर्घ उच्यते । त्रिमात्रस्तु प्लुतो ज्ञेयो व्यञ्जनं चार्धमात्रकम् ॥",
+          "source": "याज्ञवल्क्य-शिक्षा / पाणिनीय-शिक्षा",
+          "category": "SHIKSHA",
+          "outcome": "APPLIED",
+          "detail": "50 अक्षराणि (2 हलन्त-संयोग सहित)।"
+        }
+      ]
+    },
+    {
       "verseId": "RAM_k06_S082_V025",
       "relativePath": "ramayana/yuddhakanda/sarga_82.json",
       "schemaKind": "ramayana_sarga",
@@ -16139,6 +16110,35 @@
           "outcome": "APPLIED",
           "detail": "पाद 6: Pathya Even (LGL)",
           "padaIndex": 5
+        }
+      ]
+    },
+    {
+      "verseId": "RAM_k06_S097_V036",
+      "relativePath": "ramayana/yuddhakanda/sarga_97.json",
+      "schemaKind": "ramayana_sarga",
+      "textField": "text",
+      "displayRef": "6.97.36",
+      "domain": "ARSHA",
+      "meterName": "Unknown",
+      "severity": "ERROR",
+      "rawText": "अथ विजयमवाप्य वानरेन्द्रः समरमुखे सुरसिद्धयक्षसङ्घैः ।\nअवनितलगतैश्च भूतसङ्घैर्हरुषसमाकुलितैर्निरीक्ष्यमाणः ॥ 6.97.36 ॥",
+      "padas": [
+        "अथ विजयमवाप्य वानरेन्द्रः",
+        "समरमुखे सुरसिद्धयक्षसङ्घैः",
+        "अवनितलगतैश्च भूतसङ्घैर्ह",
+        "रुषसमाकुलितैर्निरीक्ष्यमाणः"
+      ],
+      "explanation": "छन्दः 'Unknown' (अक्षर-संख्या: [12, 13, 13, 12]) में पाद 1, 2, 3, 4 असङ्गत है।",
+      "firedShastraRules": [
+        {
+          "ruleId": "SHIKSHA_MATRA_KALA",
+          "title": "Matra Kala Classification",
+          "sanskritSutra": "एकमात्रो भवेद्ध्रस्वो द्विमात्रो दीर्घ उच्यते । त्रिमात्रस्तु प्लुतो ज्ञेयो व्यञ्जनं चार्धमात्रकम् ॥",
+          "source": "याज्ञवल्क्य-शिक्षा / पाणिनीय-शिक्षा",
+          "category": "SHIKSHA",
+          "outcome": "APPLIED",
+          "detail": "50 अक्षराणि (0 हलन्त-संयोग सहित)।"
         }
       ]
     },
@@ -16855,7 +16855,7 @@
         "गन्तव्यमस्ति कियदित्यसकृद्वदन्ती",
         "रामाश्रुणः कृतवती प्रथमावतारम्"
       ],
-      "explanation": "पाद 2, अक्षर 8 पर यति-सूचना (YATI_WARNING): पद-मध्य-यति-भङ्गः (जवाह्निचतुरा|णि) — यतिस्थान पर पदान्त/सन्धि/समास अपेक्षित। | पाद 3, अक्षर 8 पर यति-सूचना (YATI_WARNING): पद-मध्य-यति-भङ्गः (कियदि|त्यसकृद्वदन्ती) — यतिस्थान पर पदान्त/सन्धि/समास अपेक्षित।",
+      "explanation": "पाद 2, अक्षर 8 पर यति-सूचना (YATI_WARNING): पद-मध्य-यति-भङ्गः (जवाह्निचतुरा|णि) — यतिस्थान पर पदान्त/सन्धि/समास अपेक्षित।",
       "firedShastraRules": [
         {
           "ruleId": "SHIKSHA_MATRA_KALA",
@@ -16873,7 +16873,7 @@
           "source": "पाणिनीय-सन्धि-समास एवं छन्दोमञ्जरी यति-नियमः",
           "category": "PANINI",
           "outcome": "WARNING",
-          "detail": "2 यति-सूचना (YATI_WARNING) प्राप्त।"
+          "detail": "1 यति-सूचना (YATI_WARNING) प्राप्त।"
         }
       ]
     },
@@ -17648,44 +17648,6 @@
           "category": "SHIKSHA",
           "outcome": "APPLIED",
           "detail": "76 अक्षराणि (3 हलन्त-संयोग सहित)।"
-        },
-        {
-          "ruleId": "PANINI_YATI_SANDHI_SAMASA",
-          "title": "Paninian Sandhi & Samasa Yati Rule",
-          "sanskritSutra": "यतिः सर्वत्र पादान्ते सन्धि-समास-पूर्वपदयोश्च नित्यं न दुष्यति।",
-          "source": "पाणिनीय-सन्धि-समास एवं छन्दोमञ्जरी यति-नियमः",
-          "category": "PANINI",
-          "outcome": "WARNING",
-          "detail": "1 यति-सूचना (YATI_WARNING) प्राप्त।"
-        }
-      ]
-    },
-    {
-      "verseId": "makaranda-shlok-77",
-      "relativePath": "shlok_mala/shlok_mala_4.json",
-      "schemaKind": "shlok_mala",
-      "textField": "sanskrit",
-      "displayRef": "श्लोक ७७",
-      "domain": "ARSHA",
-      "meterName": "Shardulavikridita (शार्दूलविक्रीडितम्)",
-      "severity": "YATI_WARNING",
-      "rawText": "मातर्मैथिलि राक्षसींस्त्वयि तदैवार्द्रापराधस्त्वया\nरक्षन्त्याः पवनात्मजाल्लघुतरा रामस्य गोष्ठीकृता ।\nकाकं तञ्च विभीषणं शरणमित्युक्तिक्षमौ रक्षतः\nसा नस्सान्द्रमहागसस्सुखयतु क्षान्तिस्तवास्मामिकी॥ ७८ ॥",
-      "padas": [
-        "मातर्मैथिलि राक्षसींस्त्वयि तदैवार्द्रापराधस्त्वया",
-        "रक्षन्त्याः पवनात्मजाल्लघुतरा रामस्य गोष्ठीकृता",
-        "काकं तञ्च विभीषणं शरणमित्युक्तिक्षमौ रक्षतः",
-        "सा नस्सान्द्रमहागसस्सुखयतु क्षान्तिस्तवास्मामिकी"
-      ],
-      "explanation": "पाद 3, अक्षर 12 पर यति-सूचना (YATI_WARNING): पद-मध्य-यति-भङ्गः (शरणमि|त्युक्तिक्षमौ) — यतिस्थान पर पदान्त/सन्धि/समास अपेक्षित।",
-      "firedShastraRules": [
-        {
-          "ruleId": "SHIKSHA_MATRA_KALA",
-          "title": "Matra Kala Classification",
-          "sanskritSutra": "एकमात्रो भवेद्ध्रस्वो द्विमात्रो दीर्घ उच्यते । त्रिमात्रस्तु प्लुतो ज्ञेयो व्यञ्जनं चार्धमात्रकम् ॥",
-          "source": "याज्ञवल्क्य-शिक्षा / पाणिनीय-शिक्षा",
-          "category": "SHIKSHA",
-          "outcome": "APPLIED",
-          "detail": "76 अक्षराणि (0 हलन्त-संयोग सहित)।"
         },
         {
           "ruleId": "PANINI_YATI_SANDHI_SAMASA",
