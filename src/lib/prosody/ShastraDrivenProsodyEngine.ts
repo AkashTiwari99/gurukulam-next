@@ -1586,7 +1586,7 @@ export function splitIntoShastraPadas(
     if (allHalfSized && total >= 38 && total <= 56) {
       const padas: ShikshaSyllable[][] = [];
       for (const ls of segments) {
-        const s = splitHemistichInTwo(lines, ls, 8, false);
+        const s = splitHemistichInTwo(lines, ls, 8, false, domain);
         padas.push(s[0], s[1]);
       }
       return padas;
@@ -1600,7 +1600,7 @@ export function splitIntoShastraPadas(
     const padas: ShikshaSyllable[][] = [];
     for (let i = 0; i < segments.length; i++) {
       if (i === maxIdx) {
-        const s = splitHemistichInTwo(lines, segments[i], Math.round(avgOther), false);
+        const s = splitHemistichInTwo(lines, segments[i], Math.round(avgOther), false, domain);
         padas.push(s[0], s[1]);
       } else {
         padas.push(segments[i]);
@@ -1612,6 +1612,22 @@ export function splitIntoShastraPadas(
   if (segments.length === 2) {
     const l1 = segments[0];
     const l2 = segments[1];
+    // Prevent Ardhasamavṛtta (Viyoginī 10+11 = 14+16 = 30 mātrās, Pushpitagra 12+13, Aupacchandasika 11+12)
+    // from being misclassified as Gīti/Āryā when clean word boundaries & cadence match the syllable meter.
+    const isViyoginiPair =
+      l1.length === 21 &&
+      l2.length === 21 &&
+      hasWordBoundaryBefore(lines, l1[10]) &&
+      hasWordBoundaryBefore(lines, l2[10]) &&
+      resolvePadaWithBacktracking(
+        l1.slice(0, 10),
+        (pat) => pat.slice(0, 9) === 'LLGLLGLGL',
+        false,
+      ).matched;
+    if (isViyoginiPair) {
+      return [l1.slice(0, 10), l1.slice(10), l2.slice(0, 10), l2.slice(10)];
+    }
+
     // Try Arya / Giti Matra partition (12+18 = 30 first half, 12+15 = 27 or 12+18 = 30 second half)
     const m1 = matraOfSyllables(l1, true);
     const m2 = matraOfSyllables(l2, true);
@@ -1630,10 +1646,20 @@ export function splitIntoShastraPadas(
 
     const total = l1.length + l2.length;
     if (total === 16) return [l1, l2];
-    const targetHalf =
-      Math.abs(l1.length - l2.length) <= 4
-        ? Math.round((l1.length + l2.length) / 4)
-        : Math.round(Math.min(l1.length, l2.length) / 2);
+    // Ardhasamavṛtta hemistich targets (Pushpitagra 12+13, Aupacchandasika 11+12, Viyogini 10+11)
+    let targetHalf: number;
+    if (l1.length === 25 && l2.length === 25) {
+      targetHalf = 12;
+    } else if (l1.length === 23 && l2.length === 23) {
+      targetHalf = 11;
+    } else if (l1.length === 21 && l2.length === 21) {
+      targetHalf = 10;
+    } else {
+      targetHalf =
+        Math.abs(l1.length - l2.length) <= 4
+          ? Math.round((l1.length + l2.length) / 4)
+          : Math.round(Math.min(l1.length, l2.length) / 2);
+    }
     const p12 = splitHemistichInTwo(lines, l1, targetHalf, false, domain);
     const p34 = splitHemistichInTwo(lines, l2, targetHalf, true, domain);
     return [...p12, ...p34];
@@ -1959,8 +1985,8 @@ export function classifyYatiSplit(
   // 3a. Visarga-O or Repha sandhi at prevSyl, or assimilated Hal conjunct starting nextSyl
   const hasHalOrVisargaSandhi =
     prevClean.endsWith('ो') ||
-    /^[क-ह]्[क-ह]/.test(nextClean) && /^[नदजगबलशषस]्/.test(nextClean) ||
-    /^[क-ह]+र्$/.test(prevClean) ||
+    (/^[क-ह]्[क-ह]/.test(nextClean) && /^[नदजगबलशषस]्/.test(nextClean)) ||
+    /र्$/.test(prevClean) ||
     nextClean.startsWith('र्');
 
   if (hasHalOrVisargaSandhi && cleanLeft.length >= 3 && rightText.length >= 3) {
@@ -1972,10 +1998,8 @@ export function classifyYatiSplit(
   }
 
   // 3b. Ach Sandhi (Guna / Vriddhi / Savarna Dirgha / Yan) where merged vowel spans prevSyl and opens a polysyllabic uttarapada
-  const hasAchSandhi =
-    (ACH_SANDHI_MATRAS_OR_VOWELS.test(prevClean) || /^[यवर]/.test(nextClean)) &&
-    cleanLeft.length >= 3 &&
-    rightText.length >= 4 &&
+  const isCoalescedAch =
+    ACH_SANDHI_MATRAS_OR_VOWELS.test(prevClean) &&
     (prevClean.endsWith('े') ||
       prevClean.endsWith('ै') ||
       prevClean.endsWith('ो') ||
@@ -1983,6 +2007,11 @@ export function classifyYatiSplit(
       prevClean.endsWith('ा') ||
       prevClean.endsWith('ी') ||
       prevClean.endsWith('ू'));
+  const isYanSandhi =
+    (prevClean.endsWith('इ') || prevClean.endsWith('ि') || prevClean.endsWith('उ') || prevClean.endsWith('ु')) &&
+    /^(?:[यवर]|[क-ह]्[यवर])/.test(nextClean);
+  const hasAchSandhi =
+    cleanLeft.length >= 3 && rightText.length >= 4 && (isCoalescedAch || isYanSandhi);
 
   if (hasAchSandhi) {
     return {

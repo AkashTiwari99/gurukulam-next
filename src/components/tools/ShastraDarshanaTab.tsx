@@ -293,68 +293,92 @@ export function ShastraDarshanaTab({
             No Mahābhāṣya sections matched your filter.
           </div>
         ) : (
-          <div className="space-y-3">
-            {filteredMb.map((m) => {
-              const k = `mb-${m.chunk_id}`;
-              const open = expandedCommentKey === k;
-              return (
-                <article
-                  key={k}
-                  className="rounded-xl border border-border-subtle bg-surface p-5 space-y-3"
+          <div className="space-y-4">
+            {filteredMb
+              .reduce<Array<{ adhikaranaName: string; chunks: Array<(typeof filteredMb)[number]> }>>(
+                (acc, item) => {
+                  const last = acc[acc.length - 1];
+                  if (last && last.adhikaranaName === item.adhikarana_name) {
+                    last.chunks.push(item);
+                  } else {
+                    acc.push({ adhikaranaName: item.adhikarana_name, chunks: [item] });
+                  }
+                  return acc;
+                },
+                [],
+              )
+              .map((group, gIdx) => (
+                <section
+                  key={`${group.adhikaranaName}-${gIdx}`}
+                  className="rounded-xl border border-border-subtle bg-surface p-5 space-y-4"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-textMuted font-devanagari">
-                      {formatOut('अधिकरणम्')} · {formatOut(m.adhikarana_name)}
+                  <header className="border-b border-border-subtle pb-2.5 flex items-center justify-between gap-2">
+                    <h4 className="text-xs font-medium text-accent font-devanagari">
+                      {formatOut('अधिकरणम्')} · {formatOut(group.adhikaranaName)}
+                    </h4>
+                    <span className="text-xs text-textMuted tabular-nums">
+                      {group.chunks.length} {group.chunks.length === 1 ? 'khaṇḍa' : 'khaṇḍas'}
                     </span>
-                    {(m.pradeep || m.uddyot) && (
-                      <button
-                        type="button"
-                        aria-expanded={open}
-                        onClick={() => setExpandedCommentKey(open ? '' : k)}
-                        className="rounded-md border border-border-subtle bg-canvas px-2.5 py-1 text-xs font-medium text-textSecondary hover:border-border-strong hover:text-textPrimary transition-colors"
-                      >
-                        {open ? 'Hide Pradīpa / Uddyota' : 'Show Pradīpa / Uddyota'}
-                      </button>
-                    )}
+                  </header>
+                  <div className="divide-y divide-border-subtle space-y-4">
+                    {group.chunks.map((m, cIdx) => {
+                      const k = `mb-${m.chunk_id}`;
+                      const open = expandedCommentKey === k;
+                      return (
+                        <div key={k} className={cIdx > 0 ? 'pt-4 space-y-3' : 'space-y-3'}>
+                          <p className="font-devanagari text-sm text-textPrimary leading-7 whitespace-pre-line">
+                            <SanskritRichText
+                              text={m.bhashya}
+                              formatOut={formatOut}
+                              onSelectSutra={onSelectSutra}
+                            />
+                          </p>
+                          {(m.pradeep || m.uddyot) && (
+                            <div>
+                              <button
+                                type="button"
+                                aria-expanded={open}
+                                onClick={() => setExpandedCommentKey(open ? '' : k)}
+                                className="rounded-md border border-border-subtle bg-canvas px-2.5 py-1 text-xs font-medium text-textSecondary hover:border-border-strong hover:text-textPrimary transition-colors"
+                              >
+                                {open ? 'Hide Pradīpa / Uddyota' : 'Show Pradīpa / Uddyota'}
+                              </button>
+                            </div>
+                          )}
+                          {open && (
+                            <div className="space-y-2 border-t border-border-subtle pt-3 text-xs">
+                              {m.pradeep && (
+                                <div className="rounded-lg border border-border-subtle bg-canvas p-3.5 space-y-1">
+                                  <div className="font-medium text-textMuted">Kaiyaṭa Pradīpa</div>
+                                  <p className="font-devanagari text-textSecondary leading-relaxed whitespace-pre-line">
+                                    <SanskritRichText
+                                      text={m.pradeep}
+                                      formatOut={formatOut}
+                                      onSelectSutra={onSelectSutra}
+                                    />
+                                  </p>
+                                </div>
+                              )}
+                              {m.uddyot && (
+                                <div className="rounded-lg border border-border-subtle bg-canvas p-3.5 space-y-1">
+                                  <div className="font-medium text-textMuted">Nāgeśa Uddyota</div>
+                                  <p className="font-devanagari text-textSecondary leading-relaxed whitespace-pre-line">
+                                    <SanskritRichText
+                                      text={m.uddyot}
+                                      formatOut={formatOut}
+                                      onSelectSutra={onSelectSutra}
+                                    />
+                                  </p>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
-                  <p className="font-devanagari text-sm text-textPrimary leading-relaxed whitespace-pre-line">
-                    <SanskritRichText
-                      text={m.bhashya}
-                      formatOut={formatOut}
-                      onSelectSutra={onSelectSutra}
-                    />
-                  </p>
-                  {open && (
-                    <div className="space-y-2 border-t border-border-subtle pt-3 text-xs">
-                      {m.pradeep && (
-                        <div className="rounded-lg border border-border-subtle bg-canvas p-3.5 space-y-1">
-                          <div className="font-medium text-textMuted">Kaiyaṭa Pradīpa</div>
-                          <p className="font-devanagari text-textSecondary leading-relaxed whitespace-pre-line">
-                            <SanskritRichText
-                              text={m.pradeep}
-                              formatOut={formatOut}
-                              onSelectSutra={onSelectSutra}
-                            />
-                          </p>
-                        </div>
-                      )}
-                      {m.uddyot && (
-                        <div className="rounded-lg border border-border-subtle bg-canvas p-3.5 space-y-1">
-                          <div className="font-medium text-textMuted">Nāgeśa Uddyota</div>
-                          <p className="font-devanagari text-textSecondary leading-relaxed whitespace-pre-line">
-                            <SanskritRichText
-                              text={m.uddyot}
-                              formatOut={formatOut}
-                              onSelectSutra={onSelectSutra}
-                            />
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </article>
-              );
-            })}
+                </section>
+              ))}
             <ShastraPaginationBar
               shown={filteredMb.length}
               total={allFilteredMb.length}

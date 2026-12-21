@@ -9,17 +9,19 @@ export const metadata: Metadata = {
 
 export default function ToolsPage() {
   return (
-    <main className="min-h-screen bg-canvas py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-6">
-        <header className="space-y-2 border-b border-border-subtle pb-6">
-          <p className="text-xs font-medium text-textMuted">
-            संस्कृत-साधन-मञ्चः · Vedic typing and Paninian diagnostics
-          </p>
-          <h1 className="font-devanagari text-3xl sm:text-4xl font-semibold text-textPrimary">
-            Sanskrit &amp; Shastra Tools
-          </h1>
-          <p className="text-sm text-textSecondary max-w-2xl leading-relaxed">
-            Panini Knowledge Studio, Chandas and Vyakarana analyzer, Vedic Devanagari keyboard, and multi-script transliterator.
+    <main className="min-h-screen bg-canvas py-4 sm:py-6 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto space-y-4">
+        <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border-subtle pb-4">
+          <div className="space-y-1">
+            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-textPrimary">
+              Sanskrit &amp; Śāstra Studio
+            </h1>
+            <p className="text-xs sm:text-sm text-textSecondary">
+              Pāṇinian morphology, sandhi, sentence anvaya, prosody diagnostics, and Vedic keyboard
+            </p>
+          </div>
+          <p className="font-devanagari text-sm text-textMuted">
+            संस्कृत-साधन-मञ्चः
           </p>
         </header>
 

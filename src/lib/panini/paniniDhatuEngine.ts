@@ -12,6 +12,7 @@
 import {
   ACH_SVARA,
   CONSONANTS,
+  KHAR,
   NATVA_ALLOWED_INTERVENING,
   decomposeDevanagari,
 } from '@/lib/grammar/devanagariPhonology';
@@ -494,15 +495,39 @@ function joinWithAOrAtAugment(stemPh: ReadonlyArray<string>): string {
 
 function attachConsonantEnding(stemPh: ReadonlyArray<string>, suffix: string): string {
   const last = stemPh[stemPh.length - 1] ?? '';
-  const suffFirst = decomposeDevanagari(suffix)[0] ?? '';
-  // Simplified consonant sandhi for 2nd/3rd/7th class roots (e.g., रुध् + ति -> रुणद्धि, ध् + धि -> द्धि)
-  if (ASPIRATED_STOPS.has(last) && (suffFirst === 'त' || suffFirst === 'थ')) {
+  const sufPh = decomposeDevanagari(suffix);
+  const suffFirst = sufPh[0] ?? '';
+  // Word-final single consonant suffix (e.g. लङ् 3rd sg 'त्' on रुणध् -> अरुणत्, 8.4.56 / 8.2.39)
+  if (suffix === 'त्' && CONSONANTS.has(last)) {
+    if (ASPIRATED_STOPS.has(last)) {
+      const plainVoiced = SOFT_ASP_TO_D[last] ?? DEASPIRATE[last] ?? last;
+      const voiceless = CHAR_TO_PLAIN_VOICELESS[plainVoiced] ?? plainVoiced;
+      return composeDevanagari([...stemPh.slice(0, -1), voiceless]);
+    }
+    return composeDevanagari([...stemPh.slice(0, -1), 'त']);
+  }
+  // झषस्तथोर्धोऽधः (8.2.40): aspirated stop + त/थ (non-final) -> voiced d + ध (रुणध् + ति -> रुणद्धि)
+  if (ASPIRATED_STOPS.has(last) && sufPh.length >= 2 && (suffFirst === 'त' || suffFirst === 'थ')) {
     const voicedBase = [...stemPh.slice(0, -1), SOFT_ASP_TO_D[last] ?? last];
     const voicedSuffix = suffix.replace(/^त/, 'ध').replace(/^थ/, 'ध');
     return composeDevanagari([...voicedBase, ...decomposeDevanagari(voicedSuffix)]);
   }
-  return composeDevanagari([...stemPh, ...decomposeDevanagari(suffix)]);
+  // खरि च (8.4.55): aspirated/voiced stop + खर् (स आदि) -> चर्त्व (रुणध् + सि -> रुणत्सि)
+  if (ASPIRATED_STOPS.has(last) && KHAR.has(suffFirst)) {
+    const plain = SOFT_ASP_TO_D[last] ?? DEASPIRATE[last] ?? last;
+    const voiceless = CHAR_TO_PLAIN_VOICELESS[plain] ?? plain;
+    return composeDevanagari([...stemPh.slice(0, -1), voiceless, ...sufPh]);
+  }
+  return composeDevanagari([...stemPh, ...sufPh]);
 }
+
+const CHAR_TO_PLAIN_VOICELESS: Readonly<Record<string, string>> = {
+  ग: 'क',
+  ज: 'च',
+  ड: 'ट',
+  द: 'त',
+  ब: 'प',
+};
 
 function attachThematicSuffix(
   thematicStem: ReadonlyArray<string>,
@@ -865,15 +890,54 @@ function buildAthematicTableSet(
   const lotA = ['ताम्', 'आताम्', 'अताम्', 'स्व', 'आथाम्', 'ध्वम्', 'ऐ', 'आवहै', 'आमहै'] as const;
 
   const langP =
-    gana.code === '05' || gana.code === '08'
-      ? (['त्', 'ताम्', 'अन्', 'ः', 'तम्', 'त', 'अम्', 'व', 'म'] as const)
-      : (['त्', 'ताम्', 'उः', 'ः', 'तम्', 'त', 'अम्', 'व', 'म'] as const);
+    gana.code === '03' || (gana.code === '02' && (rootPh[rootPh.length - 1] ?? '') === 'आ')
+      ? (['त्', 'ताम्', 'उः', 'ः', 'तम्', 'त', 'अम्', 'व', 'म'] as const)
+      : (['त्', 'ताम्', 'अन्', 'ः', 'तम्', 'त', 'अम्', 'व', 'म'] as const);
   const langA = ['त', 'आताम्', 'अत', 'थाः', 'आथाम्', 'ध्वम्', 'इ', 'वहि', 'महि'] as const;
 
   const vidhiP = ['यात्', 'याताम्', 'युः', 'याः', 'यातम्', 'यात', 'याम्', 'याव', 'याम'] as const;
   const vidhiA = ['ईत', 'ईयाताम्', 'ईरन्', 'ईथाः', 'ईयाथाम्', 'ईध्वम्', 'ईय', 'ईवहि', 'ईमहि'] as const;
 
   const pLat = gana.code === '03' ? latP3 : latP;
+
+  // Special classical handling for अस् (Gaṇa 02, 6.4.111 श्नसोरल्लोपः & 7.3.96/97)
+  if (gana.code === '02' && rootDisplay === 'अस्' && pada === 'P') {
+    const asTable = (
+      id: DhatuSynthLakaraTable['id'],
+      label: string,
+      english: string,
+      sutraRef: string,
+      forms: ReadonlyArray<string>,
+    ): DhatuSynthLakaraTable => ({
+      id,
+      label,
+      english,
+      sutraRef,
+      rows: [
+        [
+          { purushaIndex: 0, vachanaIndex: 0, surface: forms[0]!, steps: [{ stage: forms[0]!, sutras: [sutraRef, '6.4.111'] }] },
+          { purushaIndex: 0, vachanaIndex: 1, surface: forms[1]!, steps: [{ stage: forms[1]!, sutras: [sutraRef, '6.4.111'] }] },
+          { purushaIndex: 0, vachanaIndex: 2, surface: forms[2]!, steps: [{ stage: forms[2]!, sutras: [sutraRef, '6.4.111'] }] },
+        ],
+        [
+          { purushaIndex: 1, vachanaIndex: 0, surface: forms[3]!, steps: [{ stage: forms[3]!, sutras: [sutraRef, '7.4.50'] }] },
+          { purushaIndex: 1, vachanaIndex: 1, surface: forms[4]!, steps: [{ stage: forms[4]!, sutras: [sutraRef, '6.4.111'] }] },
+          { purushaIndex: 1, vachanaIndex: 2, surface: forms[5]!, steps: [{ stage: forms[5]!, sutras: [sutraRef, '6.4.111'] }] },
+        ],
+        [
+          { purushaIndex: 2, vachanaIndex: 0, surface: forms[6]!, steps: [{ stage: forms[6]!, sutras: [sutraRef] }] },
+          { purushaIndex: 2, vachanaIndex: 1, surface: forms[7]!, steps: [{ stage: forms[7]!, sutras: [sutraRef, '6.4.111'] }] },
+          { purushaIndex: 2, vachanaIndex: 2, surface: forms[8]!, steps: [{ stage: forms[8]!, sutras: [sutraRef, '6.4.111'] }] },
+        ],
+      ],
+    });
+    return [
+      asTable('lat', 'लट्', 'Present', '3.2.123', ['अस्ति', 'स्तः', 'सन्ति', 'असि', 'स्थः', 'स्थ', 'अस्मि', 'स्वः', 'स्मः']),
+      asTable('lot', 'लोट्', 'Imperative', '3.3.162', ['अस्तु', 'स्ताम्', 'सन्तु', 'एधि', 'स्तम्', 'स्त', 'असानि', 'असाव', 'असाम']),
+      asTable('lang', 'लङ्', 'Imperfect', '3.2.111', ['आसीत्', 'आस्ताम्', 'आसन्', 'आसीः', 'आस्तम्', 'आस्त', 'आसम्', 'आस्व', 'आस्म']),
+      asTable('vidhiling', 'विधिलिङ्', 'Potential / Optative', '3.3.161', ['स्यात्', 'स्याताम्', 'स्युः', 'स्याः', 'स्यातम्', 'स्यात', 'स्याम्', 'स्याव', 'स्याम']),
+    ];
+  }
 
   return [
     {
@@ -967,12 +1031,24 @@ function buildKrdantas(
     irreg?.ktva ??
     composeDevanagari(isSetRoot && isCons ? [...rootPh, 'इ', 'त', 'व', 'आ'] : [...rootPh, 'त', 'व', 'आ']);
 
-  // 6.1.71 ह्रस्वस्य पिति कृति तुक्: short final vowel gets त् (प्रजित्य, प्रश्रुत्य, प्रकृत्य); long vowel & आ-ending do not (प्रभूय, प्रणीय, प्रदाय)
-  const lyapRaw = isCons
-    ? composeDevanagari(['प', 'र', 'अ', ...rootPh, 'य', 'अ'])
-    : isShortVowel
-      ? composeDevanagari(['प', 'र', 'अ', ...rootPh, 'त', 'य', 'अ'])
-      : composeDevanagari(['प', 'र', 'अ', ...rootPh, 'य', 'अ']);
+  // 6.1.71 ह्रस्वस्य पिति कृति तुक्; combine प्र + vowel-initial roots properly (प्र + आप्य -> प्राप्य, प्र + इत्य -> प्रेत्य)
+  const firstRootPh = rootPh[0] ?? '';
+  let lyapRaw: string;
+  if (firstRootPh === 'अ' || firstRootPh === 'आ') {
+    const rest = rootPh.slice(1);
+    lyapRaw = composeDevanagari(['प', 'र', 'आ', ...rest, ...(isShortVowel && !isCons ? ['त'] : []), 'य', 'अ']);
+  } else if (firstRootPh === 'इ' || firstRootPh === 'ई' || firstRootPh === 'उ' || firstRootPh === 'ऊ' || firstRootPh === 'ऋ') {
+    const coalesced = firstRootPh === 'इ' || firstRootPh === 'ई' ? 'ए' : firstRootPh === 'उ' || firstRootPh === 'ऊ' ? 'ओ' : 'अ';
+    const extraR = firstRootPh === 'ऋ' ? ['र'] : [];
+    const rest = rootPh.slice(1);
+    lyapRaw = composeDevanagari(['प', 'र', coalesced, ...extraR, ...rest, ...(isShortVowel && !isCons ? ['त'] : []), 'य', 'अ']);
+  } else {
+    lyapRaw = isCons
+      ? composeDevanagari(['प', 'र', 'अ', ...rootPh, 'य', 'अ'])
+      : isShortVowel
+        ? composeDevanagari(['प', 'र', 'अ', ...rootPh, 'त', 'य', 'अ'])
+        : composeDevanagari(['प', 'र', 'अ', ...rootPh, 'य', 'अ']);
+  }
   const lyapNat = applyRootNatva(lyapRaw, 2);
 
   // अनीयर्: आ + अ -> आ (दानीयम्), otherwise pre-vocalic guṇa/ayādi + अनीयम् (भवनीयम्, नयनीयम्, करणीयम्)
@@ -988,6 +1064,13 @@ function buildKrdantas(
   let shatrStem: ReadonlyArray<string>;
   if (BHVADI_SHAP_STEM_SUBSTITUTION[rootDisplay]) {
     shatrStem = BHVADI_SHAP_STEM_SUBSTITUTION[rootDisplay]!.slice(0, -1);
+  } else if (ganaCode === '10') {
+    shatrStem = [...applyVriddhiOrGunaForNich(rootPh), 'अ', 'य'];
+  } else if (ganaCode === '04') {
+    const trimmed = last === 'अ' ? rootPh.slice(0, -1) : rootPh;
+    shatrStem = [...trimmed, 'य'];
+  } else if (ganaCode === '06') {
+    shatrStem = last === 'अ' ? rootPh.slice(0, -1) : rootPh;
   } else if (ganaCode === '08' && last === 'ऋ') {
     shatrStem = [...rootPh.slice(0, -1), 'उ', 'र', 'व'];
   } else if (ganaCode === '08') {
@@ -1074,17 +1157,40 @@ export function synthesizeDhatuParadigm(
   let angaDisplay = root;
 
   if (voice === 'karmani') {
-    // 3.1.67 सार्वधातुके यक् + 1.3.13 भावकर्मणोः (आत्मनेपद)
+    // 3.1.67 सार्वधातुके यक् + 7.4.28 रिङ् शयग्लिङ्क्षु (ऋ->रि) + 1.3.13 भावकर्मणोः (आत्मनेपद)
     const last = rootPh[rootPh.length - 1] ?? '';
     const karmaniStemPh =
       last === 'आ'
         ? [...rootPh.slice(0, -1), 'ई', 'य', 'अ']
         : last === 'इ' || last === 'उ'
           ? [...rootPh.slice(0, -1), last === 'इ' ? 'ई' : 'ऊ', 'य', 'अ']
-          : [...rootPh, 'य', 'अ'];
+          : last === 'ऋ'
+            ? [...rootPh.slice(0, -1), 'र', 'इ', 'य', 'अ']
+            : [...rootPh, 'य', 'अ'];
     angaDisplay = composeDevanagari(karmaniStemPh);
     lakaras = [
-      ...conjugateThematic(root, rootPh.length, karmaniStemPh, 'A', '3.1.67', 'यक्', ['1.3.13']),
+      ...conjugateThematic(root, rootPh.length, karmaniStemPh, 'A', '3.1.67', 'यक्', last === 'ऋ' ? ['1.3.13', '7.4.28'] : ['1.3.13']),
+      buildLrutTable(root, rootPh, 'A', 'karmani'),
+    ];
+  } else if (voice === 'san_kartari') {
+    const sanStemPh = buildSanDesiderativeStem(root, rootPh);
+    angaDisplay = composeDevanagari(sanStemPh);
+    lakaras = [
+      ...conjugateThematic(root, rootPh.length, sanStemPh, pada, '3.1.7', 'सन् (इच्छायाम्)', ['6.1.9', '7.4.79']),
+      buildLrutTable(root, rootPh, pada, 'kartari'),
+    ];
+  } else if (voice === 'yangluk_kartari') {
+    const yangLukStemPh = buildYangLukStem(root, rootPh);
+    angaDisplay = composeDevanagari(yangLukStemPh);
+    lakaras = [
+      ...buildYangLukTableSet(root, yangLukStemPh),
+      buildLrutTable(root, rootPh, 'P', 'kartari'),
+    ];
+  } else if (voice === 'yang_karmani') {
+    const yangStemPh = buildYangIntensiveStem(root, rootPh);
+    angaDisplay = composeDevanagari(yangStemPh);
+    lakaras = [
+      ...conjugateThematic(root, rootPh.length, yangStemPh, 'A', '3.1.22', 'यङ् (पौनःपुन्ये)', ['6.1.9', '7.4.82', '1.3.12']),
       buildLrutTable(root, rootPh, 'A', 'karmani'),
     ];
   } else if (voice === 'nich_kartari' || ganaCode === '10') {
@@ -1107,7 +1213,7 @@ export function synthesizeDhatuParadigm(
     const substStem = BHVADI_SHAP_STEM_SUBSTITUTION[root];
     const gun = applyGunaToEndOrLaghu(rootPh, true, true);
     const trimmedGunPh = (gun.ph[gun.ph.length - 1] ?? '') === 'अ' ? gun.ph.slice(0, -1) : gun.ph;
-    const stemPh = substStem ?? (rootPh[rootPh.length - 1] === 'आ' ? rootPh : [...trimmedGunPh, 'अ']);
+    const stemPh = substStem ?? (rootPh[rootPh.length - 1] === 'आ' ? [...rootPh.slice(0, -1), 'अ'] : [...trimmedGunPh, 'अ']);
     angaDisplay = composeDevanagari(stemPh);
     lakaras = [
       ...conjugateThematic(root, rootPh.length, stemPh, pada, '3.1.68', 'शप्', gun.applied ? ['7.3.84'] : []),
@@ -1136,7 +1242,22 @@ export function synthesizeDhatuParadigm(
     ];
   }
 
-  const rawKrdantas = buildKrdantas(root, rootPh, ganaCode === '10' ? 'nich_kartari' : voice, ganaCode);
+  const effectiveKrdantaRootPh =
+    voice === 'san_kartari'
+      ? buildSanDesiderativeStem(root, rootPh).slice(0, -1)
+      : voice === 'yang_karmani'
+        ? buildYangIntensiveStem(root, rootPh).slice(0, -1)
+        : rootPh;
+  const effectiveKrdantaRoot =
+    voice === 'san_kartari' || voice === 'yang_karmani'
+      ? composeDevanagari(effectiveKrdantaRootPh)
+      : root;
+  const rawKrdantas = buildKrdantas(
+    effectiveKrdantaRoot,
+    effectiveKrdantaRootPh,
+    ganaCode === '10' ? 'nich_kartari' : voice,
+    voice === 'san_kartari' ? '01' : ganaCode,
+  );
   const fixKrdantaSurface = (item: DhatuKrdantaItem): DhatuKrdantaItem => {
     const itemMorpheme = createPaninianMorpheme({
       surfaceNfc: root,
@@ -1149,30 +1270,12 @@ export function synthesizeDhatuParadigm(
       : item;
   };
   const krdantas = rawKrdantas.map(fixKrdantaSurface);
-  const extendedKrdantas = buildExtendedKrdantas(root, rootPh, ganaCode, effectiveBaseKind === 'SANADYANTA_DHATU' ? voice : 'kartari').map(fixKrdantaSurface);
-
-  if (voice === 'san_kartari') {
-    const sanStemPh = buildSanDesiderativeStem(root, rootPh);
-    angaDisplay = composeDevanagari(sanStemPh);
-    lakaras = [
-      ...conjugateThematic(root, rootPh.length, sanStemPh, pada, '3.1.7', 'सन् (इच्छायाम्)', ['6.1.9', '7.4.79']),
-      buildLrutTable(root, rootPh, pada, 'kartari'),
-    ];
-  } else if (voice === 'yangluk_kartari') {
-    const yangLukStemPh = buildYangLukStem(root, rootPh);
-    angaDisplay = composeDevanagari(yangLukStemPh);
-    lakaras = [
-      ...buildYangLukTableSet(root, yangLukStemPh),
-      buildLrutTable(root, rootPh, 'P', 'kartari'),
-    ];
-  } else if (voice === 'yang_karmani') {
-    const yangStemPh = buildYangIntensiveStem(root, rootPh);
-    angaDisplay = composeDevanagari(yangStemPh);
-    lakaras = [
-      ...conjugateThematic(root, rootPh.length, yangStemPh, 'A', '3.1.22', 'यङ् (पौनःपुन्ये)', ['6.1.9', '7.4.82', '1.3.12']),
-      buildLrutTable(root, rootPh, 'A', 'karmani'),
-    ];
-  }
+  const extendedKrdantas = buildExtendedKrdantas(
+    effectiveKrdantaRoot,
+    effectiveKrdantaRootPh,
+    voice === 'san_kartari' ? '01' : ganaCode,
+    effectiveBaseKind === 'SANADYANTA_DHATU' ? voice : 'kartari',
+  ).map(fixKrdantaSurface);
 
   const lrutForExt = lakaras.find((l) => l.id === 'lrut') ?? lakaras[lakaras.length - 1]!;
   const extendedLakaras = buildExtendedLakaras(
@@ -1355,14 +1458,24 @@ function buildExtendedLakaras(
         .replace(/मि$/, 'म्')
         .replace(/वः$/, 'व')
         .replace(/मः$/, 'म');
+      const atmLrungStem = cell.surface
+        .replace(/न्ते$/, 'न्त')
+        .replace(/यते$/, 'यत')
+        .replace(/येते$/, 'येताम्')
+        .replace(/से$/, 'थाः')
+        .replace(/येथे$/, 'येथाम्')
+        .replace(/ध्वे$/, 'ध्वम्')
+        .replace(/ावहे$/, 'आवहि')
+        .replace(/ामहे$/, 'आमहि');
       const augmented = joinWithAOrAtAugment(decomposeDevanagari(noTi));
+      const augmentedAtm = joinWithAOrAtAugment(decomposeDevanagari(atmLrungStem));
       return {
         purushaIndex: rIdx,
         vachanaIndex: cIdx,
-        surface: effectivePada === 'P' ? augmented : joinWithAOrAtAugment(decomposeDevanagari(cell.surface.replace(/ते$/, 'त').replace(/न्ते$/, 'न्त'))),
+        surface: effectivePada === 'P' ? augmented : augmentedAtm,
         steps: [
           { stage: `${rootDisplay} + स्य (लृङ्)`, sutras: ['3.3.139'] },
-          { stage: augmented, sutras: ['6.4.71'] },
+          { stage: effectivePada === 'P' ? augmented : augmentedAtm, sutras: ['6.4.71'] },
         ],
       };
     }),
@@ -1398,15 +1511,37 @@ function buildExtendedLakaras(
     ['आ', 'स', 'व'],
     ['आ', 'स', 'म'],
   ];
+  const ashirAtmEndings = [
+    'षीष्ट',
+    'षीयास्ताम्',
+    'षीरन्',
+    'षीष्ठाः',
+    'षीयास्थाम्',
+    'षीध्वम्',
+    'षीय',
+    'षीवहि',
+    'षीमहि',
+  ] as const;
+  const rootAshirAtmStem =
+    last === 'आ'
+      ? `${composeDevanagari([...rootPh.slice(0, -1), 'आ'])}सी`
+      : last === 'अ'
+        ? composeDevanagari([...rootPh.slice(0, -1), 'इ'])
+        : composeDevanagari(rootPh);
   const ashirRows: DhatuSynthCell[] = ashirEndings.map((end, idx) => {
     const pIdx = Math.floor(idx / 3);
     const vIdx = idx % 3;
     const surf = composeDevanagari([...ashirBase, ...end]);
+    const atmEnd = ashirAtmEndings[idx]!;
+    const atmSurf =
+      last === 'आ'
+        ? `${composeDevanagari(rootPh)}${atmEnd.replace(/^ष/, 'स')}`
+        : `${rootAshirAtmStem}${last === 'अ' ? 'ष' + atmEnd.slice(1) : atmEnd}`;
     return {
       purushaIndex: pIdx,
       vachanaIndex: vIdx,
-      surface: pada === 'P' ? surf : `${composeDevanagari(rootPh)}षीष्ट`,
-      steps: [{ stage: surf, sutras: ['3.4.116', '3.4.104'] }],
+      surface: pada === 'P' ? surf : atmSurf,
+      steps: [{ stage: pada === 'P' ? surf : atmSurf, sutras: ['3.4.116', pada === 'P' ? '3.4.104' : '3.4.102'] }],
     };
   });
   const ashirTable: DhatuSynthLakaraTable = {

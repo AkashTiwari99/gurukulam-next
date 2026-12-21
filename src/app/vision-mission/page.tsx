@@ -18,7 +18,7 @@ export default function VisionMissionPage() {
             <span>संकल्प एवं ध्येय • Institutional Charter</span>
           </div>
 
-          <h1 className="font-devanagari text-3xl sm:text-4xl md:text-5xl font-bold text-textPrimary leading-tight">
+          <h1 className="font-sans text-3xl sm:text-4xl md:text-5xl font-bold text-textPrimary leading-tight">
             Our Vision & Sacred Mission
           </h1>
 

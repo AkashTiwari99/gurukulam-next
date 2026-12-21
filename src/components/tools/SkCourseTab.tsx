@@ -165,21 +165,28 @@ export function SkCourseTab({ formatOut, onOpenSutra }: SkCourseTabProps) {
                 </h4>
               </div>
 
-              <ol className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-canvas max-h-80 overflow-y-auto text-xs">
-                {activePrakarana.lessons.map((lesson) => (
-                  <li
-                    key={lesson.lessonid}
-                    className="p-3"
-                  >
-                    <span className="font-devanagari text-sm text-textPrimary leading-relaxed">
-                      <SanskritRichText
-                        text={fixKnownSkLessonRefs(lesson.contents)}
-                        formatOut={formatOut}
-                        onSelectSutra={onOpenSutra}
-                      />
-                    </span>
-                  </li>
-                ))}
+              <ol className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-canvas max-h-[30rem] overflow-y-auto text-xs">
+                {activePrakarana.lessons
+                  .filter((lesson, idx, arr) => {
+                    if (idx === 0) return true;
+                    const curr = fixKnownSkLessonRefs(lesson.contents).trim();
+                    const prev = fixKnownSkLessonRefs(arr[idx - 1]!.contents).trim();
+                    return curr !== prev;
+                  })
+                  .map((lesson) => (
+                    <li
+                      key={lesson.lessonid}
+                      className="p-4"
+                    >
+                      <span className="font-devanagari text-sm text-textPrimary leading-7">
+                        <SanskritRichText
+                          text={fixKnownSkLessonRefs(lesson.contents)}
+                          formatOut={formatOut}
+                          onSelectSutra={onOpenSutra}
+                        />
+                      </span>
+                    </li>
+                  ))}
               </ol>
             </div>
           )}
@@ -206,7 +213,7 @@ export function SkCourseTab({ formatOut, onOpenSutra }: SkCourseTabProps) {
                 onChange={(e) => setSkaQuery(e.target.value)}
                 placeholder="Filter Śākaṭāyana or Aṣṭādhyāyī sūtra text"
                 aria-label="Filter Sakatayana concordance"
-                className="w-full sm:w-56 rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 text-xs text-textPrimary placeholder:text-textMuted focus:border-accent focus:outline-none"
+                className="w-full sm:w-80 rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 text-xs text-textPrimary placeholder:text-textMuted focus:border-accent focus:outline-none"
               />
             </div>
 

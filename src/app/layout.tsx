@@ -102,7 +102,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="bg-canvas text-textPrimary min-h-screen flex flex-col font-adishila font-vedic selection:bg-accent-soft selection:text-accent">
+      <body className="bg-canvas text-textPrimary min-h-screen flex flex-col selection:bg-accent-soft selection:text-accent">
         <ThemeProvider attribute="data-theme" defaultTheme="system" themes={['light', 'dark', 'bhojpatra', 'system']} enableSystem>
           <ScriptProvider>
             <PwaRegister />

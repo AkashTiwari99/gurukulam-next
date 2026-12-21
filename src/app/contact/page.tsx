@@ -25,7 +25,7 @@ export default function ContactPage() {
           <span className="px-3 py-1 rounded-full text-xs font-semibold bg-accent-soft text-accent">
             सम्पर्क • Reach Out
           </span>
-          <h1 className="font-devanagari text-4xl sm:text-5xl font-bold text-textPrimary">
+          <h1 className="font-sans text-4xl sm:text-5xl font-bold text-textPrimary">
             Contact & Inquiries
           </h1>
           <p className="text-sm sm:text-base text-textSecondary max-w-xl mx-auto">
@@ -103,6 +103,7 @@ export default function ContactPage() {
                   धन्यवाद! Thank you for reaching out. Our team will respond to your query shortly.
                 </p>
                 <button
+                  type="button"
                   onClick={() => setSubmitted(false)}
                   className="px-6 py-2.5 rounded-full border border-border-subtle hover:bg-subtle text-xs font-semibold text-textPrimary"
                 >
@@ -119,6 +120,7 @@ export default function ContactPage() {
                     <input
                       required
                       id="contact-name"
+                      name="name"
                       type="text"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -133,6 +135,7 @@ export default function ContactPage() {
                     <input
                       required
                       id="contact-email"
+                      name="email"
                       type="email"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -149,6 +152,7 @@ export default function ContactPage() {
                   <input
                     required
                     id="contact-subject"
+                    name="subject"
                     type="text"
                     value={formData.subject}
                     onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
@@ -164,6 +168,7 @@ export default function ContactPage() {
                   <textarea
                     required
                     id="contact-message"
+                    name="message"
                     rows={4}
                     value={formData.message}
                     onChange={(e) => setFormData({ ...formData, message: e.target.value })}

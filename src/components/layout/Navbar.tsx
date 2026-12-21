@@ -75,7 +75,7 @@ export function Navbar() {
       }
     };
     const handleResize = () => {
-      if (window.innerWidth >= 1024) {
+      if (window.innerWidth >= 1280) {
         setMobileMenuOpen(false);
       }
     };
@@ -163,6 +163,12 @@ export function Navbar() {
               className="relative"
               onMouseEnter={() => setAboutDropdownOpen(true)}
               onMouseLeave={() => setAboutDropdownOpen(false)}
+              onFocus={() => setAboutDropdownOpen(true)}
+              onBlur={(e) => {
+                if (!aboutRef.current?.contains(e.relatedTarget as Node | null)) {
+                  setAboutDropdownOpen(false);
+                }
+              }}
             >
               <Link
                 href="/about"

@@ -105,13 +105,15 @@ export function PwaRegister() {
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstall);
 
-    window.addEventListener('appinstalled', () => {
+    const handleAppInstalled = () => {
       deferredPrompt = null;
       notifyListeners();
-    });
+    };
+    window.addEventListener('appinstalled', handleAppInstalled);
 
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+      window.removeEventListener('appinstalled', handleAppInstalled);
     };
   }, []);
 

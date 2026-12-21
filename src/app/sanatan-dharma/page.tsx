@@ -75,7 +75,7 @@ export default function SanatanDharmaPage() {
           <span className="px-3 py-1 rounded-full text-xs font-semibold bg-accent-soft text-accent">
             शाश्वत दर्शन • Eternal Philosophy
           </span>
-          <h1 className="font-devanagari text-4xl sm:text-5xl font-bold text-textPrimary tracking-tight">
+          <h1 className="font-sans text-4xl sm:text-5xl font-bold text-textPrimary">
             Sanatan Dharma & Research
           </h1>
           <p className="text-base sm:text-lg text-textSecondary leading-relaxed">

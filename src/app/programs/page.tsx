@@ -122,7 +122,7 @@ export default function ProgramsPage() {
           <span className="px-3 py-1 rounded-full text-xs font-semibold bg-accent-soft text-accent">
             विद्याक्रम • Our Programs
           </span>
-          <h1 className="font-devanagari text-4xl sm:text-5xl font-bold text-textPrimary tracking-tight">
+          <h1 className="font-sans text-4xl sm:text-5xl font-bold text-textPrimary">
             Vedic Educational Programs
           </h1>
           <p className="text-base sm:text-lg text-textSecondary leading-relaxed">

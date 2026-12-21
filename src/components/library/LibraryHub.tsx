@@ -8,10 +8,8 @@ import {
   Download,
   ExternalLink,
   Search,
-  Sparkles,
   ChevronRight,
   Headphones,
-  ScrollText,
   Bookmark,
   X,
   Eye,
@@ -223,16 +221,38 @@ export function LibraryHub() {
       }
     };
     if (selectedPdf) {
+      const prevOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       window.addEventListener('keydown', handleKeyDown);
-    } else {
-      document.body.style.overflow = '';
+      return () => {
+        document.body.style.overflow = prevOverflow;
+        window.removeEventListener('keydown', handleKeyDown);
+      };
     }
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.body.style.overflow = '';
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [selectedPdf]);
+
+  React.useEffect(() => {
+    if (
+      typeof window !== 'undefined' &&
+      window.location.hash === '#saved-bookmarks' &&
+      (lastRead || savedBookmarks.length > 0)
+    ) {
+      document.getElementById('saved-bookmarks')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [lastRead, savedBookmarks.length]);
+
+  const scriptureTotal = React.useMemo(
+    () => LIBRARY_COLLECTION.filter((item) => item.category === 'scripture').length,
+    [],
+  );
+  const pdfTotal = React.useMemo(
+    () => LIBRARY_COLLECTION.filter((item) => item.category === 'pdf').length,
+    [],
+  );
 
   const filteredItems = LIBRARY_COLLECTION.filter((item) => {
     const matchesCategory = activeCategory === 'all' || item.category === activeCategory;
@@ -291,7 +311,7 @@ export function LibraryHub() {
                   : 'bg-subtle text-textSecondary hover:text-textPrimary'
               }`}
             >
-              {t('library.scriptures')} (5)
+              {t('library.scriptures')} ({scriptureTotal})
             </button>
             <button
               type="button"
@@ -313,12 +333,12 @@ export function LibraryHub() {
                   : 'bg-subtle text-textSecondary hover:text-textPrimary'
               }`}
             >
-              {t('library.pdfs')} (7)
+              {t('library.pdfs')} ({pdfTotal})
             </button>
           </div>
         </div>
 
-        {searchQuery && (
+        {searchQuery && activeCategory !== 'vyakarana' && (
           <p className="text-xs text-textMuted pt-1">
             खोज परिणाम: <span className="font-semibold text-textPrimary">{filteredItems.length}</span> ग्रन्थ मिले
           </p>

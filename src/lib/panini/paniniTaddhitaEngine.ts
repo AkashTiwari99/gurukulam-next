@@ -6,7 +6,7 @@
  * strictly to Prātipadika stems (`validateMorphologicalAttachment`).
  */
 
-import { ACH_SVARA, decomposeDevanagari } from '@/lib/grammar/devanagariPhonology';
+import { ACH_SVARA, CONSONANTS, decomposeDevanagari } from '@/lib/grammar/devanagariPhonology';
 import {
   createPaninianMorpheme,
   normalizePaninianScript,
@@ -90,6 +90,14 @@ function applyAdiVriddhi(ph: ReadonlyArray<string>): { readonly ph: ReadonlyArra
   for (let i = 0; i < ph.length; i += 1) {
     const ch = ph[i] ?? '';
     if (ACH_SVARA.has(ch)) {
+      // 7.3.3 न य्वाभ्यां पदान्ताभ्यां पूर्वौ तु ताभ्यामैच् (e.g., व्याकरण -> वैयाकरण)
+      if (i >= 2 && (ph[i - 1] === 'य' || ph[i - 1] === 'व') && CONSONANTS.has(ph[i - 2] ?? '')) {
+        const aich = ph[i - 1] === 'य' ? 'ऐ' : 'औ';
+        return {
+          ph: [...ph.slice(0, i - 1), aich, ph[i - 1]!, ...ph.slice(i)],
+          applied: true,
+        };
+      }
       const replacement = ADIVRDDHI_MAP[ch];
       if (!replacement) return { ph, applied: false };
       return {
@@ -102,10 +110,13 @@ function applyAdiVriddhi(ph: ReadonlyArray<string>): { readonly ph: ReadonlyArra
 }
 
 function dropBhaFinalVowel(ph: ReadonlyArray<string>): ReadonlyArray<string> {
-  // 6.4.148 यस्येति च (drops final अ/आ/इ/ई before तद्धित अ/इ/ए)
+  // 6.4.148 यस्येति च (drops final अ/आ/इ/ई before तद्धित अ/इ/ए; ऋ -> र् via 6.1.77)
   const last = ph[ph.length - 1] ?? '';
   if (last === 'अ' || last === 'आ' || last === 'इ' || last === 'ई') {
     return ph.slice(0, -1);
+  }
+  if (last === 'ऋ' || last === 'ॠ') {
+    return [...ph.slice(0, -1), 'र'];
   }
   return ph;
 }
@@ -188,25 +199,31 @@ export function synthesizeTaddhitaForm(
   }
 
   if (pratyayaId === 'tva') {
-    const cleanBase = last === 'स' ? ph.slice(0, -1) : ph;
+    // 8.2.7 नलोपः प्रातिपदिकान्तस्य (राजन् -> राजत्वम्); सकारान्त (तेजस् -> तेजस्त्वम्) सुरक्षित
+    const cleanBase = last === 'न' ? ph.slice(0, -1) : ph;
     const derived = composeDevanagari([...cleanBase, 'त', 'व', 'अ']);
-    steps.push({ stage: `${stem} + त्व → ${derived}म् (नित्यं नपुंसकम्)`, sutras: ['5.1.119'] });
+    steps.push({ stage: `${stem} + त्व → ${derived}म् (नित्यं नपुंसकम्)`, sutras: last === 'न' ? ['5.1.119', '8.2.7'] : ['5.1.119'] });
     return { stem, pratyaya: meta, derivedStem: derived, masculine: '—', feminine: '—', neuter: `${derived}म्`, isAvyaya: false, steps };
   }
 
   if (pratyayaId === 'tal') {
-    const derived = composeDevanagari([...ph, 'त', 'आ']);
-    steps.push({ stage: `${stem} + तल् → ${derived} (नित्यं स्त्रीलिङ्गम्)`, sutras: ['5.1.119'] });
+    const cleanBase = last === 'न' ? ph.slice(0, -1) : ph;
+    const derived = composeDevanagari([...cleanBase, 'त', 'आ']);
+    steps.push({ stage: `${stem} + तल् → ${derived} (नित्यं स्त्रीलिङ्गम्)`, sutras: last === 'न' ? ['5.1.119', '8.2.7'] : ['5.1.119'] });
     return { stem, pratyaya: meta, derivedStem: derived, masculine: '—', feminine: derived, neuter: '—', isAvyaya: false, steps };
   }
 
   if (pratyayaId === 'matup') {
-    // 8.2.9 मादुपधायाश्च मतोर्वोऽयवादिभ्यः (अ/आ ending or म-upadhā uses वत्; इ/ई/उ uses मत्)
-    const usesVat = last === 'अ' || last === 'आ' || penult === 'म';
+    // 8.2.9 मादुपधायाश्च मतोर्वोऽयवादिभ्यः (अ/आ अन्त्य या उपधा, अथवा म-उपधा -> वत्; इ/ई/उ -> मत्)
+    const usesVat =
+      last === 'अ' ||
+      last === 'आ' ||
+      penult === 'म' ||
+      (CONSONANTS.has(last) && (penult === 'अ' || penult === 'आ'));
     const suf = usesVat ? ['व', 'त'] : ['म', 'त'];
     const baseNeut = composeDevanagari([...ph, ...suf]);
-    const mascNom = usesVat ? `${stem}वान्` : `${stem}मान्`;
-    const femNom = usesVat ? `${stem}वती` : `${stem}मती`;
+    const mascNom = composeDevanagari([...ph, usesVat ? 'व' : 'म', 'आ', 'न']);
+    const femNom = composeDevanagari([...ph, usesVat ? 'व' : 'म', 'त', 'ई']);
     steps.push({
       stage: usesVat ? `मादुपधायाश्च मतोर्वः → ${mascNom}` : `मतुप् → ${mascNom}`,
       sutras: usesVat ? ['5.2.94', '8.2.9'] : ['5.2.94'],
@@ -246,11 +263,15 @@ export function synthesizeTaddhitaForm(
       प्रशस्य: ['श्रेयस्', 'श्रेष्ठ'],
     };
     const preset = IRREG_COMP[stem];
+    // 6.4.155 टेः — delete the full final टि (from the last vowel onward, 1.1.64 अचोऽन्त्यादि टि)
+    let tiIdx = ph.length - 1;
+    while (tiIdx > 0 && !ACH_SVARA.has(ph[tiIdx] ?? '')) tiIdx -= 1;
+    const baseWithoutTi = ph.slice(0, tiIdx);
     const baseRoot = preset
       ? (pratyayaId === 'iyasun' ? preset[0] : preset[1])
       : composeDevanagari([
-          ...ph.slice(0, -1),
-          ...(pratyayaId === 'iyasun' ? ['ई', 'य', 'स'] : ['इ', 'ष', 'ठ', 'अ']),
+          ...baseWithoutTi,
+          ...(pratyayaId === 'iyasun' ? ['ई', 'य', 'अ', 'स'] : ['इ', 'ष', 'ठ', 'अ']),
         ]);
     if (pratyayaId === 'iyasun') {
       const mascNom = baseRoot.replace(/यस्$/, 'यान्');
@@ -272,8 +293,10 @@ export function synthesizeTaddhitaForm(
 
   if (pratyayaId === 'kan') {
     const derived = `${stem}क`;
-    steps.push({ stage: `${stem} + कन् → ${derived}ः`, sutras: ['5.3.70'] });
-    return { stem, pratyaya: meta, derivedStem: derived, masculine: `${derived}ः`, feminine: `${stem}का`, neuter: `${derived}म्`, isAvyaya: false, steps };
+    // 7.3.44 प्रत्ययस्थात् कात् पूर्वस्यात इदाप्यसुपः: बालक -> बालिका
+    const femDerived = last === 'अ' ? composeDevanagari([...ph.slice(0, -1), 'इ', 'क', 'आ']) : `${derived}ा`;
+    steps.push({ stage: `${stem} + कन् → ${derived}ः (${femDerived})`, sutras: last === 'अ' ? ['5.3.70', '7.3.44'] : ['5.3.70'] });
+    return { stem, pratyaya: meta, derivedStem: derived, masculine: `${derived}ः`, feminine: femDerived, neuter: `${derived}म्`, isAvyaya: false, steps };
   }
 
   if (pratyayaId === 'yat') {
@@ -292,9 +315,17 @@ export function synthesizeTaddhitaForm(
   }
 
   if (pratyayaId === 'chvi') {
-    const baseClean = last === 'न' ? ph.slice(0, -1) : dropBhaFinalVowel(ph);
-    const derived = composeDevanagari([...baseClean, 'ई']);
-    steps.push({ stage: `अस्य च्वौ (7.4.32 अ→ई) → ${derived} (कृ/भू/अस् योगे)`, sutras: ['5.4.50', '7.4.32'] });
+    // 7.4.32 अस्य च्वौ (अ/आ -> ई), 7.4.26 च्वौ च (ह्रस्व इ/उ -> दीर्घ ई/ऊ)
+    let baseClean = last === 'न' ? ph.slice(0, -1) : ph;
+    const endCh = baseClean[baseClean.length - 1] ?? '';
+    let chviVowel = 'ई';
+    if (endCh === 'उ' || endCh === 'ऊ') chviVowel = 'ऊ';
+    if (ACH_SVARA.has(endCh)) baseClean = baseClean.slice(0, -1);
+    const derived = composeDevanagari([...baseClean, chviVowel]);
+    steps.push({
+      stage: chviVowel === 'ऊ' ? `च्वौ च (7.4.26 उ→ऊ) → ${derived} (कृ/भू/अस् योगे)` : `अस्य च्वौ (7.4.32 अ→ई) → ${derived} (कृ/भू/अस् योगे)`,
+      sutras: chviVowel === 'ऊ' ? ['5.4.50', '7.4.26'] : ['5.4.50', '7.4.32'],
+    });
     return { stem, pratyaya: meta, derivedStem: derived, masculine: `${derived}भवति`, feminine: `${derived}करोति`, neuter: `${derived}स्यात्`, isAvyaya: true, steps };
   }
 

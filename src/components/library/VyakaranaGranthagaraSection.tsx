@@ -159,7 +159,7 @@ export function VyakaranaGranthagaraSection(): React.ReactElement {
         </div>
 
         {inspectedSutraId && (
-          <div className="xl:sticky xl:top-24 min-w-0">
+          <div className="xl:sticky xl:top-24 xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto min-w-0">
             <LiveSutraInspector
               sutraId={inspectedSutraId}
               formatOut={formatOut}

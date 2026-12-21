@@ -16,7 +16,7 @@ export default function KeyboardPage() {
             <Sparkles className="w-3.5 h-3.5" />
             <span>वैदिक देवनागरी टङ्कण यन्त्र</span>
           </div>
-          <h1 className="font-devanagari text-3xl sm:text-4xl font-bold text-textPrimary">
+          <h1 className="font-sans text-3xl sm:text-4xl font-bold text-textPrimary">
             Vedic Sanskrit Virtual Keyboard
           </h1>
           <p className="text-sm text-textSecondary max-w-xl mx-auto">

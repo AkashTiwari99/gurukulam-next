@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { X, ChevronLeft, ChevronRight, ZoomIn, Filter } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, ZoomIn } from 'lucide-react';
 import { getAssetPath } from '@/lib/assets';
 
 interface GalleryItem {
@@ -184,10 +184,11 @@ export function GalleryGrid() {
       {/* Gallery Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
         {filteredItems.map((item, index) => (
-          <div
+          <button
+            type="button"
             key={item.id}
             onClick={() => setSelectedIndex(index)}
-            className="group relative rounded-3xl overflow-hidden bg-surface border border-border-subtle hover:border-accent shadow-subtle hover:shadow-elevated transition-all duration-300 cursor-pointer flex flex-col"
+            className="group relative rounded-3xl overflow-hidden bg-surface border border-border-subtle hover:border-accent shadow-subtle hover:shadow-elevated transition-all duration-300 cursor-pointer flex flex-col text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <div className="relative aspect-[4/3] w-full overflow-hidden bg-subtle">
               <img
@@ -205,7 +206,7 @@ export function GalleryGrid() {
 
             <div className="p-5 flex-1 flex flex-col justify-between">
               <div>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-accent-soft text-accent">
+                <span className="px-2 py-0.5 rounded text-xs font-medium bg-accent-soft text-accent">
                   {item.category}
                 </span>
                 <h3 className="font-devanagari font-bold text-base text-textPrimary mt-2 group-hover:text-accent transition-colors leading-snug">
@@ -216,7 +217,7 @@ export function GalleryGrid() {
                 </p>
               </div>
             </div>
-          </div>
+          </button>
         ))}
       </div>
 
@@ -227,40 +228,40 @@ export function GalleryGrid() {
           aria-modal="true"
           aria-label={filteredItems[selectedIndex].title}
           onClick={() => setSelectedIndex(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fadeIn"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:px-16 bg-black/85 backdrop-blur-md animate-fadeIn"
           style={{ overscrollBehavior: 'contain' }}
         >
           {/* Close button */}
           <button
             type="button"
             onClick={() => setSelectedIndex(null)}
-            className="absolute top-4 right-4 z-50 p-2.5 rounded-full bg-surface/20 text-white hover:bg-surface/40 transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center"
+            className="absolute top-3 right-3 sm:top-4 sm:right-4 z-50 p-2.5 rounded-full bg-surface/20 text-white hover:bg-surface/40 transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center"
             aria-label="Close image lightbox"
           >
             <X className="w-6 h-6" />
           </button>
 
-          {/* Left Arrow */}
+          {/* Left Arrow (desktop/tablet outer gutter) */}
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
               setSelectedIndex((prev) => (prev !== null && prev > 0 ? prev - 1 : filteredItems.length - 1));
             }}
-            className="absolute left-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-surface/20 text-white hover:bg-surface/40 transition-colors z-50 min-w-[44px] min-h-[44px] flex items-center justify-center"
+            className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 p-3 rounded-full bg-surface/20 text-white hover:bg-surface/40 transition-colors z-50 min-w-[44px] min-h-[44px] items-center justify-center"
             aria-label="Previous image"
           >
             <ChevronLeft className="w-6 h-6" />
           </button>
 
-          {/* Right Arrow */}
+          {/* Right Arrow (desktop/tablet outer gutter) */}
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
               setSelectedIndex((prev) => (prev !== null && prev < filteredItems.length - 1 ? prev + 1 : 0));
             }}
-            className="absolute right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-surface/20 text-white hover:bg-surface/40 transition-colors z-50 min-w-[44px] min-h-[44px] flex items-center justify-center"
+            className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 p-3 rounded-full bg-surface/20 text-white hover:bg-surface/40 transition-colors z-50 min-w-[44px] min-h-[44px] items-center justify-center"
             aria-label="Next image"
           >
             <ChevronRight className="w-6 h-6" />
@@ -279,9 +280,9 @@ export function GalleryGrid() {
               />
             </div>
 
-            <div className="p-6 bg-surface border-t border-border-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="p-5 sm:p-6 bg-surface border-t border-border-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-accent bg-accent-soft px-2.5 py-0.5 rounded-full">
+                <span className="text-xs font-medium text-accent bg-accent-soft px-2.5 py-0.5 rounded-full">
                   {filteredItems[selectedIndex].category}
                 </span>
                 <h3 className="font-devanagari text-lg sm:text-xl font-bold text-textPrimary mt-1.5">
@@ -292,8 +293,28 @@ export function GalleryGrid() {
                 </p>
               </div>
 
-              <div className="text-xs text-textMuted font-mono flex-shrink-0">
-                {selectedIndex + 1} of {filteredItems.length}
+              <div className="flex items-center justify-between sm:justify-end gap-2 flex-shrink-0">
+                <div className="flex sm:hidden items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedIndex((prev) => (prev !== null && prev > 0 ? prev - 1 : filteredItems.length - 1))}
+                    className="p-2 rounded-full border border-border-subtle text-textPrimary hover:bg-subtle min-w-[40px] min-h-[40px] flex items-center justify-center"
+                    aria-label="Previous image"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedIndex((prev) => (prev !== null && prev < filteredItems.length - 1 ? prev + 1 : 0))}
+                    className="p-2 rounded-full border border-border-subtle text-textPrimary hover:bg-subtle min-w-[40px] min-h-[40px] flex items-center justify-center"
+                    aria-label="Next image"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+                <span className="text-xs text-textMuted font-mono tabular-nums">
+                  {selectedIndex + 1} of {filteredItems.length}
+                </span>
               </div>
             </div>
           </div>

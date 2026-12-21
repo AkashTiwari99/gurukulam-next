@@ -200,7 +200,7 @@ export default function CampusPage() {
           <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-accent-soft text-accent">
             गुरुकुल परिसर • Sacred Environment
           </span>
-          <h1 className="font-devanagari text-4xl sm:text-5xl font-bold text-textPrimary tracking-tight">
+          <h1 className="font-sans text-4xl sm:text-5xl font-bold text-textPrimary">
             Our Sacred Learning Space
           </h1>
           <p className="text-base sm:text-lg text-textSecondary leading-relaxed">

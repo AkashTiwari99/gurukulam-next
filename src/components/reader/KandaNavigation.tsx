@@ -72,6 +72,18 @@ export function KandaNavigation({
     setKandaDropdownOpen(false);
   };
 
+  React.useEffect(() => {
+    if (!sargaModalOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSargaModalOpen(false);
+        setSargaFilter('');
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [sargaModalOpen]);
+
   // Filter sargas for jump modal
   const allSargaNumbers = Array.from({ length: totalSargas }, (_, i) => i + 1);
   const filteredSargas = sargaFilter.trim()
@@ -81,10 +93,11 @@ export function KandaNavigation({
   return (
     <>
       <div className="sticky top-16 z-30 w-full bg-surface/90 backdrop-blur-md border-b border-border-subtle py-2.5 px-3 sm:px-4 shadow-subtle transition-colors">
-        <div className="max-w-5xl mx-auto flex items-center justify-between gap-1.5 sm:gap-2">
+        <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 min-w-0">
           {/* Previous Sarga */}
           {prevSarga ? (
             <button
+              type="button"
               onClick={() => navigateTo(currentKanda, prevSarga)}
               className="flex items-center space-x-1 px-2.5 sm:px-3 py-1.5 rounded-full border border-border-subtle hover:bg-subtle text-xs sm:text-sm font-medium text-textSecondary hover:text-accent transition-colors min-h-[38px]"
               aria-label={`पूर्व सर्ग ${prevSarga}`}
@@ -95,6 +108,7 @@ export function KandaNavigation({
             </button>
           ) : prevKanda ? (
             <button
+              type="button"
               onClick={() => navigateTo(prevKanda.slug, prevKanda.total)}
               className="flex items-center space-x-1 px-2.5 sm:px-3 py-1.5 rounded-full border border-border-subtle hover:bg-subtle text-xs sm:text-sm font-medium text-textSecondary hover:text-accent transition-colors min-h-[38px]"
               aria-label={`पूर्व काण्ड ${prevKanda.name}`}
@@ -139,6 +153,7 @@ export function KandaNavigation({
                   <div className="h-px bg-border-subtle my-1" />
                   {KANDAS_LIST.map((k) => (
                     <button
+                      type="button"
                       key={k.slug}
                       onClick={() => navigateTo(k.slug, 1)}
                       className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition-colors min-h-[36px] flex items-center justify-between ${
@@ -170,6 +185,7 @@ export function KandaNavigation({
           {/* Next Sarga */}
           {nextSarga ? (
             <button
+              type="button"
               onClick={() => navigateTo(currentKanda, nextSarga)}
               className="flex items-center space-x-1 px-2.5 sm:px-3 py-1.5 rounded-full border border-border-subtle hover:bg-subtle text-xs sm:text-sm font-medium text-textSecondary hover:text-accent transition-colors min-h-[38px]"
               aria-label={`अग्रिम सर्ग ${nextSarga}`}
@@ -180,6 +196,7 @@ export function KandaNavigation({
             </button>
           ) : nextKanda ? (
             <button
+              type="button"
               onClick={() => navigateTo(nextKanda.slug, 1)}
               className="flex items-center space-x-1 px-2.5 sm:px-3 py-1.5 rounded-full bg-accent hover:bg-accent-hover text-on-accent text-xs sm:text-sm font-semibold transition-colors min-h-[38px]"
               aria-label={`अग्रिम काण्ड ${nextKanda.name}`}
@@ -201,8 +218,20 @@ export function KandaNavigation({
 
       {/* Sarga Jump Modal */}
       {sargaModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
-          <div className="w-full max-w-2xl bg-surface border border-border-strong rounded-3xl shadow-elevated p-5 sm:p-6 max-h-[85vh] flex flex-col">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${currentKandaTitle} — सर्ग चयन`}
+          onClick={() => {
+            setSargaModalOpen(false);
+            setSargaFilter('');
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl bg-surface border border-border-strong rounded-3xl shadow-elevated p-5 sm:p-6 max-h-[85vh] flex flex-col"
+          >
             <div className="flex items-center justify-between pb-3 border-b border-border-subtle">
               <div>
                 <h3 className="font-bold text-lg text-textPrimary">
@@ -213,6 +242,7 @@ export function KandaNavigation({
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   setSargaModalOpen(false);
                   setSargaFilter('');
@@ -229,6 +259,9 @@ export function KandaNavigation({
               <div className="relative">
                 <Search className="w-4 h-4 text-textMuted absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
+                  id="kanda-sarga-filter"
+                  name="kanda-sarga-filter"
+                  aria-label="Filter sarga number"
                   type="text"
                   value={sargaFilter}
                   onChange={(e) => setSargaFilter(e.target.value)}
@@ -242,6 +275,7 @@ export function KandaNavigation({
             <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-10 gap-2 py-3 overflow-y-auto">
               {filteredSargas.map((sNum) => (
                 <button
+                  type="button"
                   key={sNum}
                   onClick={() => navigateTo(currentKanda, sNum)}
                   className={`h-11 rounded-xl text-sm font-semibold transition-all flex items-center justify-center min-h-[44px] ${

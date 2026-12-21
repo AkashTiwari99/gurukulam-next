@@ -44,7 +44,6 @@ import {
   loadDhatuPrayogas,
   loadDhatuVoiceForms,
   loadPrakriyaForWord,
-  loadStudioManifest,
   lookupShabda,
   normalizePhoneticInput,
   searchDhatuIndex,
@@ -52,7 +51,6 @@ import {
 } from '@/lib/panini/paniniStudioClient';
 import type {
   DhatuVoiceKey,
-  PaniniDataManifest,
   StudioDhatuIndexItem,
   StudioDhatuPrayogaItem,
   StudioPrakriyaEntry,
@@ -188,17 +186,6 @@ const LINGA_LABELS: Readonly<Record<string, string>> = {
   A: 'अव्यय / सर्वनाम (Indeclinable / Pronoun)',
 };
 
-const SMART_SAMPLES: ReadonlyArray<{ readonly label: string; readonly query: string }> = [
-  { label: 'रामाभ्याम्', query: 'रामाभ्याम्' },
-  { label: 'बालक', query: 'बालक' },
-  { label: 'सङ्गणकेभ्यः', query: 'सङ्गणकेभ्यः' },
-  { label: '6.1.77', query: '6.1.77' },
-  { label: 'इति + अत्र', query: 'इति + अत्र' },
-  { label: 'भू (Dhatu)', query: 'भू' },
-  { label: 'अण् (Pratyahara)', query: 'अण्' },
-  { label: 'तथैव', query: 'तथैव' },
-];
-
 const SUBANTA_DEMO_CHIPS: ReadonlyArray<{
   readonly label: string;
   readonly stem: string;
@@ -255,6 +242,7 @@ function isStudioMode(value: string | null): value is StudioMode {
     value === 'dhatu' ||
     value === 'sandhi' ||
     value === 'taddhita' ||
+    value === 'shabdabodha' ||
     value === 'sutra' ||
     value === 'pratyahara' ||
     value === 'abhyasa' ||
@@ -267,7 +255,6 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
   const [mode, setMode] = React.useState<StudioMode>('word');
   const [smartQuery, setSmartQuery] = React.useState<string>('रामाभ्याम्');
   const [outputScript, setOutputScript] = React.useState<Script>('devanagari');
-  const [manifest, setManifest] = React.useState<PaniniDataManifest | null>(null);
   const [extData, setExtData] = React.useState<ExtendedPaniniKnowledge | null>(null);
   const [hydratedFromUrl, setHydratedFromUrl] = React.useState<boolean>(false);
 
@@ -311,9 +298,9 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
   const [synthLakaraIdx, setSynthLakaraIdx] = React.useState<number>(0);
   const [inspectedDhatuCell, setInspectedDhatuCell] = React.useState<DhatuSynthCell | null>(null);
 
-  // Sutra Explorer + Docked Live Inspector state
+  // Sutra Explorer + Docked Live Inspector state (collapsed until a sūtra or the dock button is toggled)
   const [selectedSutraId, setSelectedSutraId] = React.useState<string>('6.1.77');
-  const [sutraInspectorOpen, setSutraInspectorOpen] = React.useState<boolean>(true);
+  const [sutraInspectorOpen, setSutraInspectorOpen] = React.useState<boolean>(false);
 
   // Sandhi, Samasa & Karaka state
   const [joinW1, setJoinW1] = React.useState<string>('इति');
@@ -351,6 +338,13 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
     shastra: null,
     course: null,
   });
+
+  const LINGA_BADGE_MAP: Readonly<Record<string, string>> = {
+    P: 'पुं० (m.)',
+    S: 'स्त्री० (f.)',
+    N: 'नपुं० (n.)',
+  };
+  const formatLingaBadge = (code: string): string => LINGA_BADGE_MAP[code] ?? code;
 
   const openSutraById = React.useCallback((rawId: string): void => {
     const norm = normalizeSutraKey(rawId);
@@ -399,12 +393,9 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
     });
   };
 
-  // Load manifest + extended Maheshvara/Shiksha data on mount
+  // Load extended Maheshvara/Shiksha data on mount
   React.useEffect(() => {
     let active = true;
-    void loadStudioManifest().then((m) => {
-      if (active && m) setManifest(m);
-    });
     void loadExtendedPaniniKnowledge(undefined, { includePadanta: false }).then((loaded) => {
       if (active && loaded) setExtData(loaded);
     });
@@ -699,89 +690,57 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
   }, [extData, shikshaQuery]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Unified Command Bar */}
-      <div className="rounded-xl border border-border-subtle bg-surface p-5 space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div className="space-y-1">
-            <h2 className="text-base font-semibold text-textPrimary">
-              Panini Knowledge Studio
-            </h2>
-            <p className="text-xs text-textSecondary">
-              Search a Sanskrit word, inflected form, dhātu root, Aṣṭādhyāyī sūtra (6.1.77), sandhi (iti + atra), or pratyāhāra (ac / अण्) in Devanagari or Roman.
-            </p>
-          </div>
-          <div className="font-mono text-xs text-textMuted tabular-nums">
-            {manifest
-              ? `${manifest.counts.sutras.toLocaleString()} sutras · ${manifest.counts.shabdas.toLocaleString()} shabdas · ${manifest.counts.dhatus.toLocaleString()} dhatus`
-              : 'Loading index'}
-          </div>
-        </div>
-
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleSmartSearchSubmit();
-          }}
-          className="flex flex-col sm:flex-row gap-2"
-        >
-          <div className="flex-1 space-y-1">
-            <label htmlFor="panini-smart-search" className="sr-only">
-              Unified Panini search
-            </label>
-            <input
-              id="panini-smart-search"
-              name="panini-smart-search"
-              type="text"
-              value={smartQuery}
-              onChange={(e) => setSmartQuery(e.target.value)}
-              placeholder="Search word, root, sutra (6.1.77), or sandhi (iti + atra)"
-              className="h-10 w-full rounded-lg border border-border-subtle bg-canvas px-4 text-sm text-textPrimary placeholder:text-textMuted focus:border-accent focus:outline-none"
-            />
-            {phoneticPreview && (
-              <p className="text-xs text-textMuted">
-                Devanagari preview: <span className="font-devanagari text-textPrimary">{phoneticPreview}</span>
-              </p>
-            )}
-          </div>
-          <button
-            type="submit"
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-5 h-10 text-sm font-medium text-on-accent hover:bg-accent-hover transition-colors flex-shrink-0"
+      <div className="rounded-xl border border-border-subtle bg-surface p-4 space-y-2.5">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSmartSearchSubmit();
+            }}
+            className="flex flex-1 flex-col sm:flex-row gap-2"
           >
-            <Search className="w-4 h-4 stroke-[1.5]" />
-            <span>Analyze</span>
-          </button>
-        </form>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs text-textMuted mr-1">Examples:</span>
-            {SMART_SAMPLES.map((s) => (
-              <button
-                key={s.label}
-                type="button"
-                onClick={() => handleSmartSearchSubmit(s.query)}
-                className="rounded-md border border-border-subtle bg-canvas px-2.5 py-1 text-xs text-textSecondary hover:text-textPrimary hover:border-border-strong transition-colors"
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
+            <div className="relative flex-1">
+              <label htmlFor="panini-smart-search" className="sr-only">
+                Unified Panini search
+              </label>
+              <input
+                id="panini-smart-search"
+                name="panini-smart-search"
+                type="text"
+                value={smartQuery}
+                onChange={(e) => setSmartQuery(e.target.value)}
+                placeholder="Jump to word, dhātu, sūtra (6.1.77), sandhi (iti + atra), or pratyāhāra"
+                className="h-9 w-full rounded-lg border border-border-subtle bg-canvas px-3.5 text-sm text-textPrimary placeholder:text-textMuted focus:border-accent focus:outline-none"
+              />
+            </div>
+            <button
+              type="submit"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent px-4 h-9 text-xs font-medium text-on-accent hover:bg-accent-hover transition-colors flex-shrink-0"
+            >
+              <Search className="w-3.5 h-3.5 stroke-[1.5]" aria-hidden="true" />
+              <span>Analyze</span>
+            </button>
+          </form>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <label htmlFor="studio-output-script" className="text-textMuted">
+            <label htmlFor="studio-output-script" className="sr-only">
               Output script
             </label>
             <select
               id="studio-output-script"
               name="studio-output-script"
+              aria-label="Output script"
               value={outputScript}
               onChange={(e) => setOutputScript(e.target.value as Script)}
-              className="h-8 rounded-md border border-border-subtle bg-canvas px-2.5 text-xs text-textPrimary focus:border-accent focus:outline-none"
+              className="h-9 rounded-lg border border-border-subtle bg-canvas px-2.5 text-xs text-textPrimary focus:border-accent focus:outline-none"
             >
               {SUPPORTED_SCRIPTS.filter((s) => s.id !== 'english').map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.label} ({s.nativeLabel})
+                  {s.label.toLowerCase().includes(s.nativeLabel.toLowerCase())
+                    ? s.label
+                    : `${s.label} (${s.nativeLabel})`}
                 </option>
               ))}
             </select>
@@ -790,10 +749,10 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                 type="button"
                 aria-pressed={sutraInspectorOpen}
                 onClick={() => setSutraInspectorOpen((prev) => !prev)}
-                className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors ${
+                className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors ${
                   sutraInspectorOpen
                     ? 'border-accent bg-accent-soft text-accent'
-                    : 'border-border-subtle bg-canvas text-textSecondary hover:text-textPrimary'
+                    : 'border-border-subtle bg-canvas text-textSecondary hover:text-textPrimary hover:border-border-strong'
                 }`}
               >
                 <BookOpen className="w-3.5 h-3.5 stroke-[1.5]" aria-hidden="true" />
@@ -802,7 +761,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
             )}
             <Link
               href="/library/#vyakarana-library"
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border-subtle bg-canvas px-2.5 text-xs font-medium text-textSecondary hover:text-accent hover:border-accent transition-colors"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border-subtle bg-canvas px-3 text-xs font-medium text-textSecondary hover:text-accent hover:border-accent transition-colors"
             >
               <Library className="w-3.5 h-3.5 stroke-[1.5]" aria-hidden="true" />
               <span>Śāstra &amp; Kaumudī Library</span>
@@ -810,9 +769,15 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
           </div>
         </div>
 
+        {phoneticPreview && (
+          <p className="text-xs text-textMuted">
+            Devanagari preview: <span className="font-devanagari text-textPrimary">{phoneticPreview}</span>
+          </p>
+        )}
+
         {/* Dual-routing banner if a short/halanta token matches a Pratyahara */}
         {smartPratyaharaHint && mode !== 'pratyahara' && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-subtle bg-canvas px-4 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-subtle bg-canvas px-4 py-2 text-xs">
             <span className="text-textSecondary">
               Also matches Pratyāhāra{' '}
               <span className="font-devanagari font-medium text-textPrimary">{smartPratyaharaHint.query}</span>{' '}
@@ -944,16 +909,16 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
             role="tabpanel"
             id="studio-panel-word"
             aria-labelledby="studio-tab-word"
-            className="space-y-6"
+            className="space-y-4"
           >
-            <div className="rounded-xl border border-border-subtle bg-surface p-5 space-y-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <h3 className="text-base font-medium text-textPrimary">
+            <div className="rounded-xl border border-border-subtle bg-surface p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <h3 className="text-sm font-medium text-textPrimary">
                     Pāṇinian Subanta Machine (प्रत्ययान्त पद-निर्माण एवं विश्लेषण)
                   </h3>
                   <p className="text-xs text-textSecondary">
-                    Decline any Sanskrit prātipadika or reverse-analyze any inflected word using live Aṣṭādhyāyī rules (4.1.2, णत्व 8.4.2, षत्व 8.3.59), with lexicon attestation when available.
+                    Decline any prātipadika or reverse-analyze inflected forms using live Aṣṭādhyāyī rules.
                   </p>
                 </div>
 
@@ -1083,79 +1048,77 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                 <>
                   {/* Reverse-parsed inflected matches (lexicon + live Pāṇinian analyzer) */}
                   {(hasLexiconReverse || (!selectedStem && hasLiveReverse)) && (
-                    <div className="space-y-2">
-                      <div className="text-xs font-medium text-textMuted">
-                        Reverse inflection analysis for &ldquo;{normalizedWordInput}&rdquo;
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                        {hasLexiconReverse
-                          ? wordResult!.reverseMatches.slice(0, 9).map((m, idx) => {
-                              const isSelected =
-                                selectedParadigm === 'AUTO' &&
-                                !synthReverseSelection &&
-                                selectedStem?.w === m.stem.w &&
-                                selectedStem?.l === m.stem.l;
-                              return (
-                                <button
-                                  key={`${m.stem.w}-${m.cellIndex}-${idx}`}
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedParadigm('AUTO');
-                                    setSynthReverseSelection(null);
-                                    setSelectedStem(m.stem);
-                                    setInspectedCellIdx(m.vibhaktiIndex * 3 + m.vachanaIndex);
-                                  }}
-                                  className={`rounded-lg border p-3 text-left transition-colors ${
-                                    isSelected
-                                      ? 'border-accent bg-canvas'
-                                      : 'border-border-subtle bg-canvas hover:border-border-strong'
-                                  }`}
-                                >
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className="font-devanagari text-sm font-medium text-textPrimary">
-                                      {formatOut(m.stem.w)}
-                                    </span>
-                                    <span className="text-xs font-mono text-textMuted">{m.stem.l}</span>
-                                  </div>
-                                  <div className="mt-1 text-xs text-textSecondary">
-                                    {VIBHAKTI_NAMES[m.vibhaktiIndex] ?? '—'} · {VACHANA_NAMES[m.vachanaIndex] ?? '—'}
-                                  </div>
-                                </button>
-                              );
-                            })
-                          : liveReverseAnalyses.map((hit, idx) => {
-                              const activeHit =
-                                synthReverseSelection?.stem === hit.stem &&
-                                synthReverseSelection?.paradigm.id === hit.paradigm.id;
-                              const isDefaultFirst = !synthReverseSelection && idx === 0;
-                              return (
-                                <button
-                                  key={`${hit.stem}-${hit.paradigm.id}-${idx}`}
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedParadigm('AUTO');
-                                    setSynthReverseSelection(hit);
-                                    setInspectedCellIdx(hit.vibhaktiIndex * 3 + hit.vachanaIndex);
-                                  }}
-                                  className={`rounded-lg border p-3 text-left transition-colors ${
-                                    activeHit || isDefaultFirst
-                                      ? 'border-accent bg-canvas'
-                                      : 'border-border-subtle bg-canvas hover:border-border-strong'
-                                  }`}
-                                >
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className="font-devanagari text-sm font-medium text-textPrimary">
-                                      {formatOut(hit.stem)}
-                                    </span>
-                                    <span className="text-xs font-mono text-accent">{hit.paradigm.exemplar}</span>
-                                  </div>
-                                  <div className="mt-1 text-xs text-textSecondary">
-                                    {VIBHAKTI_NAMES[hit.vibhaktiIndex] ?? '—'} · {VACHANA_NAMES[hit.vachanaIndex] ?? '—'}
-                                  </div>
-                                </button>
-                              );
-                            })}
-                      </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-medium text-textMuted mr-1">
+                        Matches for &ldquo;{normalizedWordInput}&rdquo;:
+                      </span>
+                      {hasLexiconReverse
+                        ? wordResult!.reverseMatches.slice(0, 9).map((m, idx) => {
+                            const matchCell = m.vibhaktiIndex * 3 + m.vachanaIndex;
+                            const isSelected =
+                              selectedParadigm === 'AUTO' &&
+                              !synthReverseSelection &&
+                              selectedStem?.w === m.stem.w &&
+                              selectedStem?.l === m.stem.l &&
+                              (inspectedCellIdx !== null ? inspectedCellIdx === matchCell : idx === 0);
+                            return (
+                              <button
+                                key={`${m.stem.w}-${m.cellIndex}-${idx}`}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedParadigm('AUTO');
+                                  setSynthReverseSelection(null);
+                                  setSelectedStem(m.stem);
+                                  setInspectedCellIdx(matchCell);
+                                }}
+                                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors ${
+                                  isSelected
+                                    ? 'border-accent bg-accent-soft text-accent font-medium'
+                                    : 'border-border-subtle bg-canvas text-textSecondary hover:border-border-strong hover:text-textPrimary'
+                                }`}
+                              >
+                                <span className="font-devanagari font-medium text-textPrimary">
+                                  {formatOut(m.stem.w)}
+                                </span>
+                                <span className="text-textMuted">·</span>
+                                <span>{formatLingaBadge(m.stem.l)}</span>
+                                <span className="text-textMuted">·</span>
+                                <span>{VIBHAKTI_NAMES[m.vibhaktiIndex] ?? '—'} {VACHANA_NAMES[m.vachanaIndex] ?? '—'}</span>
+                              </button>
+                            );
+                          })
+                        : liveReverseAnalyses.map((hit, idx) => {
+                            const matchCell = hit.vibhaktiIndex * 3 + hit.vachanaIndex;
+                            const activeHit =
+                              synthReverseSelection?.stem === hit.stem &&
+                              synthReverseSelection?.paradigm.id === hit.paradigm.id &&
+                              (inspectedCellIdx !== null ? inspectedCellIdx === matchCell : idx === 0);
+                            const isDefaultFirst = !synthReverseSelection && idx === 0;
+                            return (
+                              <button
+                                key={`${hit.stem}-${hit.paradigm.id}-${idx}`}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedParadigm('AUTO');
+                                  setSynthReverseSelection(hit);
+                                  setInspectedCellIdx(matchCell);
+                                }}
+                                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors ${
+                                  activeHit || isDefaultFirst
+                                    ? 'border-accent bg-accent-soft text-accent font-medium'
+                                    : 'border-border-subtle bg-canvas text-textSecondary hover:border-border-strong hover:text-textPrimary'
+                                }`}
+                              >
+                                <span className="font-devanagari font-medium text-textPrimary">
+                                  {formatOut(hit.stem)}
+                                </span>
+                                <span className="text-textMuted">·</span>
+                                <span className="font-mono text-accent">{hit.paradigm.exemplar}</span>
+                                <span className="text-textMuted">·</span>
+                                <span>{VIBHAKTI_NAMES[hit.vibhaktiIndex] ?? '—'} {VACHANA_NAMES[hit.vachanaIndex] ?? '—'}</span>
+                              </button>
+                            );
+                          })}
                     </div>
                   )}
 
@@ -1181,7 +1144,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                               : 'border border-border-subtle bg-canvas text-textSecondary hover:text-textPrimary'
                           }`}
                         >
-                          {formatOut(st.w)} ({st.l})
+                          {formatOut(st.w)} · {formatLingaBadge(st.l)}
                         </button>
                       ))}
                     </div>
@@ -1191,9 +1154,9 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
             </div>
 
             {activeRows.length > 0 ? (
-              <div className="rounded-xl border border-border-subtle bg-surface p-5 space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border-subtle pb-4">
-                  <div className="space-y-1.5">
+              <div className="rounded-xl border border-border-subtle bg-surface p-4 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-border-subtle pb-3">
+                  <div className="flex-1 min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h4 className="font-devanagari text-2xl font-semibold text-textPrimary">
                         {formatOut(activeTitle)}
@@ -1204,6 +1167,16 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                       <span className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5 font-mono text-xs text-textMuted">
                         {useLexiconRows ? 'Lexicon attested' : 'Synthesized by Sūtra'}
                       </span>
+                      {useLexiconRows && selectedStem.sk && (
+                        <span className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5 text-xs text-textMuted">
+                          Siddhānta Kaumudī
+                        </span>
+                      )}
+                      {useLexiconRows && selectedStem.lsk && (
+                        <span className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5 text-xs text-textMuted">
+                          Laghu Siddhānta Kaumudī
+                        </span>
+                      )}
                     </div>
                     {useLexiconRows && selectedStem.g && (
                       <p className="text-xs text-textSecondary">
@@ -1211,12 +1184,12 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                       </p>
                     )}
                     {useLexiconRows && selectedStem.mw && (
-                      <p className="text-xs text-textSecondary">
+                      <p className="text-xs text-textSecondary line-clamp-1">
                         <span className="font-medium text-textPrimary">Monier-Williams:</span> {selectedStem.mw}
                       </p>
                     )}
                     {useLexiconRows && selectedStem.ap && (
-                      <p className="text-xs text-textSecondary">
+                      <p className="text-xs text-textSecondary line-clamp-1">
                         <span className="font-medium text-textPrimary">Apte Hindi:</span> {selectedStem.ap}
                       </p>
                     )}
@@ -1232,15 +1205,9 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                         <SanskritRichText text={selectedStem.sn} formatOut={formatOut} onSelectSutra={openSutraById} />
                       </p>
                     )}
-                    {useLexiconRows && (selectedStem.sk || selectedStem.lsk) && (
-                      <div className="flex flex-wrap gap-1.5 pt-1 text-xs text-textMuted">
-                        {selectedStem.sk && <span className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5">Siddhānta Kaumudī</span>}
-                        {selectedStem.lsk && <span className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5">Laghu Siddhānta Kaumudī</span>}
-                      </div>
-                    )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 flex-shrink-0">
                     {useLexiconRows && prakriyaList.length > 0 && (
                       <button
                         type="button"
@@ -1603,7 +1570,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-              <div className="rounded-xl border border-border-subtle bg-surface p-4 space-y-3">
+              <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto rounded-xl border border-border-subtle bg-surface p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-medium text-textPrimary">
                     Dhātupāṭha Index
@@ -3148,7 +3115,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
 
         {/* Always-available Live Aṣṭādhyāyī Sūtra Inspector Dock alongside active tool */}
         {mode !== 'sutra' && sutraInspectorOpen && (
-          <div className="xl:sticky xl:top-24 min-w-0">
+          <div className="xl:sticky xl:top-24 xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto min-w-0">
             <LiveSutraInspector
               sutraId={selectedSutraId}
               formatOut={formatOut}

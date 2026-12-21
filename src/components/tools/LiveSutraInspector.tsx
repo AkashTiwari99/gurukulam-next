@@ -216,7 +216,7 @@ export function LiveSutraInspector({
           <p>Rule index data is loading or this ID belongs to a Vārtika / sequential commentary note.</p>
         </div>
       ) : activeTab === 'vritti' ? (
-        <div className="space-y-2.5 text-xs max-h-96 overflow-y-auto pr-1">
+        <div className="space-y-2.5 text-xs max-h-[65vh] overflow-y-auto pr-1">
           {detail.e && (
             <p className="text-textPrimary leading-relaxed">{detail.e}</p>
           )}
@@ -273,7 +273,7 @@ export function LiveSutraInspector({
           )}
         </div>
       ) : activeTab === 'examples' ? (
-        <div className="space-y-2.5 text-xs max-h-96 overflow-y-auto pr-1">
+        <div className="space-y-2.5 text-xs max-h-[65vh] overflow-y-auto pr-1">
           {detail.pr.length > 0 && (
             <ul className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-canvas">
               {detail.pr.map((ex, i) => (
@@ -309,7 +309,7 @@ export function LiveSutraInspector({
           )}
         </div>
       ) : (
-        <div className="space-y-2.5 text-xs max-h-96 overflow-y-auto pr-1">
+        <div className="space-y-2.5 text-xs max-h-[65vh] overflow-y-auto pr-1">
           {detail.ks && (
             <div className="rounded-lg border border-border-subtle bg-canvas p-3 space-y-1">
               <div className="font-medium text-textMuted">Kāśikā Vṛtti</div>

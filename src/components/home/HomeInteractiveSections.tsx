@@ -155,6 +155,9 @@ export function HomeInteractiveSections() {
             ) : (
               <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row gap-2">
                 <input
+                  id="newsletter-email"
+                  name="newsletter-email"
+                  aria-label="Email address for Gurukulam updates"
                   type="email"
                   required
                   value={email}

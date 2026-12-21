@@ -31,13 +31,27 @@ import {
 import { suggestSandhiCorrection } from './sandhiAutoSuggester';
 import type { VyakaranaDefect, WordToken } from './vyakaranaTypes';
 
+const REPHA_VISARGA_AVYAYAS: ReadonlySet<string> = new Set([
+  'पुनः',
+  'प्रातः',
+  'अन्तः',
+  'स्वः',
+  'अहः',
+]);
+
+const BHO_VISARGA_PREFIXES: ReadonlySet<string> = new Set([
+  'भोः',
+  'भगोः',
+  'अघोः',
+]);
+
 const UPASARGAS_A_ENDING: ReadonlySet<string> = new Set([
   'प्र', 'परा', 'अप', 'अव', 'उप',
 ]);
 
 const NATVA_POST_ALLOWED: ReadonlySet<string> = new Set(['य', 'व', 'म', 'न']);
 const NATVA_ALLOWED_SUFFIX_RE =
-  /(?:ेन|ानाम्|ानम्|मान[ःम्ा]?|नीय[ःम्ा]?|अनीय[ःम्ा]?|इन[ःम्ा]?)$/;
+  /(?:ेन|ानाम्|ानम्|ानि|ीनाम्|ूनाम्|ृणाम्|ृनाम्|इना|उना|इनी|उनी|ीनि|ूनि|मान[ःम्ा]?|नीय[ःम्ा]?|अनीय[ःम्ा]?|इन[ःम्ा]?)$/;
 const COMPOUND_N_SECOND_MEMBERS = [
   'नाम',
   'नाथ',
@@ -227,8 +241,28 @@ export function checkInterWordSandhi(
         isArshaCandidate: false,
       });
     }
-    // 2.2 विसर्ग उत्व: अतो रोरप्लुतादप्लुते (6.1.113) एवं हशि च (6.1.114)
-    else if (preVisarga === 'अ' && (next.firstPhoneme === 'अ' || HASH.has(next.firstPhoneme))) {
+    // 2.2 भोभगोअघोअपूर्वस्य योऽशि (8.3.17): भोः/भगोः/अघोः + अश् -> विसर्ग-लोप (य् लोप)
+    else if (BHO_VISARGA_PREFIXES.has(prev.surface) && ASH.has(next.firstPhoneme)) {
+      defects.push({
+        domain: 'VYAKARANA',
+        ruleId: 'VISARGA_LOPA',
+        sutraRef: 'अष्टाध्यायी 8.3.17',
+        sutraText: 'भोभगोअघोअपूर्वस्य योऽशि',
+        category: 'VISARGA_SANDHI',
+        severity: 'ERROR',
+        matchedText: pairText,
+        suggestedText: `${prev.surface.slice(0, -1)} ${next.surface}`,
+        explanationDevanagari: `'${prev.surface}' के बाद अश् (${next.firstPhoneme}) आने पर विसर्ग/यकार का लोप अपेक्षित है।`,
+        span,
+        isArshaCandidate: false,
+      });
+    }
+    // 2.3 विसर्ग उत्व: अतो रोरप्लुतादप्लुते (6.1.113) एवं हशि च (6.1.114) — पुनः/प्रातः आदि रु-अव्ययों को छोड़कर
+    else if (
+      preVisarga === 'अ' &&
+      !REPHA_VISARGA_AVYAYAS.has(prev.surface) &&
+      (next.firstPhoneme === 'अ' || HASH.has(next.firstPhoneme))
+    ) {
       defects.push({
         domain: 'VYAKARANA',
         ruleId: 'VISARGA_UTVA',
@@ -242,10 +276,10 @@ export function checkInterWordSandhi(
         isArshaCandidate: false,
       });
     }
-    // 2.3 विसर्ग लोप: भोभगोअघोअपूर्वस्य योऽशि (8.3.17) + 8.3.19
+    // 2.4 विसर्ग लोप: भोभगोअघोअपूर्वस्य योऽशि (8.3.17) + 8.3.19
     else if (
       (preVisarga === 'आ' && ASH.has(next.firstPhoneme)) ||
-      (preVisarga === 'अ' && ACH_SVARA.has(next.firstPhoneme) && next.firstPhoneme !== 'अ')
+      (preVisarga === 'अ' && !REPHA_VISARGA_AVYAYAS.has(prev.surface) && ACH_SVARA.has(next.firstPhoneme) && next.firstPhoneme !== 'अ')
     ) {
       defects.push({
         domain: 'VYAKARANA',
@@ -261,8 +295,11 @@ export function checkInterWordSandhi(
         isArshaCandidate: false,
       });
     }
-    // 2.4 विसर्ग रत्व: ससजुषो रुः (8.2.66) एवं रो रि (8.3.14)
-    else if (preVisarga !== 'अ' && preVisarga !== 'आ' && ASH.has(next.firstPhoneme)) {
+    // 2.5 विसर्ग रत्व: ससजुषो रुः (8.2.66) एवं रो रि (8.3.14) — पुनः/प्रातः आदि रु-अव्ययों सहित
+    else if (
+      (REPHA_VISARGA_AVYAYAS.has(prev.surface) || (preVisarga !== 'अ' && preVisarga !== 'आ')) &&
+      ASH.has(next.firstPhoneme)
+    ) {
       defects.push({
         domain: 'VYAKARANA',
         ruleId: next.firstPhoneme === 'र' ? 'VISARGA_RO_RI' : 'VISARGA_RATVA',
@@ -301,10 +338,13 @@ export function checkInterWordSandhi(
   }
 
   // =========================================================================
-  // 3. हल्-सन्धि (व्यञ्जन सन्धि)
+  // 3. हल्-सन्धि (व्यञ्जन सन्धि — विशिष्ट सूत्र प्रबलता क्रमेण)
   // =========================================================================
+  let matchedSpecificHalSandhi = false;
+
   // 3.1 तोर्लि (8.4.60): तवर्ग + ल् -> ल्
   if (TAVARGA.has(prev.lastPhoneme) && next.firstPhoneme === 'ल') {
+    matchedSpecificHalSandhi = true;
     defects.push({
       domain: 'VYAKARANA',
       ruleId: 'HAL_TORLI',
@@ -321,6 +361,7 @@ export function checkInterWordSandhi(
 
   // 3.2 श्चुत्व: स्तोः श्चुना श्चुः (8.4.40) — मुद्रित पदच्छेद (e.g. तान् शरान्) हेतु WARNING
   if ((prev.lastPhoneme === 'स' || TAVARGA.has(prev.lastPhoneme)) && (next.firstPhoneme === 'श' || CHAVARGA.has(next.firstPhoneme))) {
+    matchedSpecificHalSandhi = true;
     defects.push({
       domain: 'VYAKARANA',
       ruleId: 'HAL_SHCHUTVA',
@@ -340,6 +381,7 @@ export function checkInterWordSandhi(
     (prev.lastPhoneme === 'स' || TAVARGA.has(prev.lastPhoneme)) &&
     TAVARGA_RETRO.has(next.firstPhoneme)
   ) {
+    matchedSpecificHalSandhi = true;
     defects.push({
       domain: 'VYAKARANA',
       ruleId: 'HAL_SHTUTVA',
@@ -360,6 +402,7 @@ export function checkInterWordSandhi(
     HRASVA_SVARA.has(prev.prevLastPhoneme) &&
     ACH_SVARA.has(next.firstPhoneme)
   ) {
+    matchedSpecificHalSandhi = true;
     defects.push({
       domain: 'VYAKARANA',
       ruleId: 'HAL_NGAMUDAGAMA',
@@ -381,6 +424,7 @@ export function checkInterWordSandhi(
     next.phonemes.length >= 2 &&
     AT_PRATYAHARA.has(next.phonemes[1] ?? '')
   ) {
+    matchedSpecificHalSandhi = true;
     defects.push({
       domain: 'VYAKARANA',
       ruleId: 'HAL_CHHATVA_OPT',
@@ -395,8 +439,8 @@ export function checkInterWordSandhi(
     });
   }
 
-  // 3.6 जश्त्व (8.2.39) एवं चर्त्व (8.4.55)
-  if (JHAL.has(prev.lastPhoneme)) {
+  // 3.6 जश्त्व (8.2.39) एवं चर्त्व (8.4.55) — विशिष्ट श्चुत्व/ष्टुत्व/तोर्लि/छत्व बाधित न होने पर
+  if (!matchedSpecificHalSandhi && JHAL.has(prev.lastPhoneme)) {
     const isHardStop = 'कचटतप'.includes(prev.lastPhoneme);
     const isSoftStop = 'गजडदब'.includes(prev.lastPhoneme);
 

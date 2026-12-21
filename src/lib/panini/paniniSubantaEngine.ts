@@ -969,24 +969,38 @@ function synthesizeNakarantaPullinga(stem: string): ReadonlyArray<GeneratedSuban
 
 function synthesizeSakarantaNapumsaka(stem: string): ReadonlyArray<GeneratedSubantaCell> {
   const ph = decomposeDevanagari(stem);
-  const endsWithAs = ph.length >= 2 && ph[ph.length - 1] === 'स' && ph[ph.length - 2] === 'अ';
-  const beforeAs = endsWithAs ? ph.slice(0, -2) : ph;
-  const sBase = [...beforeAs, 'अ', 'स'];
+  const lastPh = ph[ph.length - 1] ?? '';
+  const vowelPh = ph.length >= 2 ? (ph[ph.length - 2] ?? 'अ') : 'अ';
+  const hasSakaraEnd = lastPh === 'स' && (vowelPh === 'अ' || vowelPh === 'इ' || vowelPh === 'उ');
+  const rootBeforeVowel = hasSakaraEnd ? ph.slice(0, -2) : ph;
+  const stemVowel = hasSakaraEnd ? vowelPh : 'अ';
+  const sBase = [...rootBeforeVowel, stemVowel, 'स'];
   const s = composeDevanagari(sBase);
 
-  const nomSg = `${composeDevanagari([...beforeAs, 'अ'])}${VISARGA}`;
-  const nomDu = composeDevanagari([...sBase, 'ई']);
-  const nomPl = `${composeDevanagari([...beforeAs, 'आ'])}${ANUSVARA}सि`;
-  const sa = composeDevanagari([...sBase, 'आ']);
-  const se = composeDevanagari([...sBase, 'ए']);
-  const sah = `${composeDevanagari([...sBase, 'अ'])}${VISARGA}`;
-  const soh = `${composeDevanagari([...sBase, 'ओ'])}${VISARGA}`;
-  const sam = `${composeDevanagari([...sBase, 'आ'])}म्`;
-  const si = composeDevanagari([...sBase, 'इ']);
-  const obhyam = `${composeDevanagari([...beforeAs, 'ओ'])}भ्याम्`;
-  const obhih = `${composeDevanagari([...beforeAs, 'ओ'])}भिः`;
-  const obhyah = `${composeDevanagari([...beforeAs, 'ओ'])}भ्यः`;
-  const ssu = `${nomSg}सु-${composeDevanagari([...sBase, 'स', 'उ'])}`;
+  const nomSg = `${composeDevanagari([...rootBeforeVowel, stemVowel])}${VISARGA}`;
+  const isInUk = stemVowel === 'इ' || stemVowel === 'उ';
+  const weakCons = isInUk ? 'ष' : 'स';
+  const longStemVowel = stemVowel === 'अ' ? 'आ' : stemVowel === 'इ' ? 'ई' : 'ऊ';
+
+  const nomDu = composeDevanagari([...rootBeforeVowel, stemVowel, weakCons, 'ई']);
+  const nomPl = `${composeDevanagari([...rootBeforeVowel, longStemVowel])}${ANUSVARA}${isInUk ? 'षि' : 'सि'}`;
+  const sa = composeDevanagari([...rootBeforeVowel, stemVowel, weakCons, 'आ']);
+  const se = composeDevanagari([...rootBeforeVowel, stemVowel, weakCons, 'ए']);
+  const sah = `${composeDevanagari([...rootBeforeVowel, stemVowel, weakCons, 'अ'])}${VISARGA}`;
+  const soh = `${composeDevanagari([...rootBeforeVowel, stemVowel, weakCons, 'ओ'])}${VISARGA}`;
+  const sam = `${composeDevanagari([...rootBeforeVowel, stemVowel, weakCons, 'आ'])}म्`;
+  const si = composeDevanagari([...rootBeforeVowel, stemVowel, weakCons, 'इ']);
+
+  const obhyam = isInUk
+    ? `${composeDevanagari([...rootBeforeVowel, stemVowel, 'र'])}भ्याम्`
+    : `${composeDevanagari([...rootBeforeVowel, 'ओ'])}भ्याम्`;
+  const obhih = isInUk
+    ? `${composeDevanagari([...rootBeforeVowel, stemVowel, 'र'])}भिः`
+    : `${composeDevanagari([...rootBeforeVowel, 'ओ'])}भिः`;
+  const obhyah = isInUk
+    ? `${composeDevanagari([...rootBeforeVowel, stemVowel, 'र'])}भ्यः`
+    : `${composeDevanagari([...rootBeforeVowel, 'ओ'])}भ्यः`;
+  const ssu = `${nomSg}सु-${composeDevanagari([...rootBeforeVowel, stemVowel, weakCons, weakCons, 'उ'])}`;
 
   return [
     buildCell(0, 0, nomSg, makeSteps(s, 'सुँ', [{ stage: nomSg, sutras: ['7.1.23', '8.2.66', '8.3.15'] }])),
@@ -1361,6 +1375,21 @@ const REVERSE_SUFFIX_RULES: ReadonlyArray<SuffixRule> = [
   { suffix: 'ओभ्यः', stemSuffix: 'अस्', paradigms: ['as_n'] },
   { suffix: 'असी', stemSuffix: 'अस्', paradigms: ['as_n'] },
   { suffix: 'आंसि', stemSuffix: 'अस्', paradigms: ['as_n'] },
+  { suffix: 'असा', stemSuffix: 'अस्', paradigms: ['as_n'] },
+  { suffix: 'असे', stemSuffix: 'अस्', paradigms: ['as_n'] },
+  { suffix: 'असः', stemSuffix: 'अस्', paradigms: ['as_n'] },
+  { suffix: 'असोः', stemSuffix: 'अस्', paradigms: ['as_n'] },
+  { suffix: 'असाम्', stemSuffix: 'अस्', paradigms: ['as_n'] },
+  { suffix: 'असि', stemSuffix: 'अस्', paradigms: ['as_n'] },
+  { suffix: 'उषा', stemSuffix: 'उस्', paradigms: ['as_n'] },
+  { suffix: 'उषे', stemSuffix: 'उस्', paradigms: ['as_n'] },
+  { suffix: 'उषः', stemSuffix: 'उस्', paradigms: ['as_n'] },
+  { suffix: 'उषी', stemSuffix: 'उस्', paradigms: ['as_n'] },
+  { suffix: 'ऊंषि', stemSuffix: 'उस्', paradigms: ['as_n'] },
+  { suffix: 'उर्भ्याम्', stemSuffix: 'उस्', paradigms: ['as_n'] },
+  { suffix: 'इषा', stemSuffix: 'इस्', paradigms: ['as_n'] },
+  { suffix: 'इषी', stemSuffix: 'इस्', paradigms: ['as_n'] },
+  { suffix: 'ईंषि', stemSuffix: 'इस्', paradigms: ['as_n'] },
   { suffix: 'ऋभ्याम्', stemSuffix: 'ऋ', paradigms: ['r_p_pitri', 'r_p_datri', 'r_s_matri'] },
   { suffix: 'ऋभिः', stemSuffix: 'ऋ', paradigms: ['r_p_pitri', 'r_p_datri', 'r_s_matri'] },
   { suffix: 'ऋभ्यः', stemSuffix: 'ऋ', paradigms: ['r_p_pitri', 'r_p_datri', 'r_s_matri'] },
@@ -1368,8 +1397,18 @@ const REVERSE_SUFFIX_RULES: ReadonlyArray<SuffixRule> = [
   { suffix: 'अरो', stemSuffix: 'ऋ', paradigms: ['r_p_pitri', 'r_s_matri'] },
   { suffix: 'अरौ', stemSuffix: 'ऋ', paradigms: ['r_p_pitri', 'r_s_matri'] },
   { suffix: 'अरः', stemSuffix: 'ऋ', paradigms: ['r_p_pitri', 'r_s_matri'] },
+  { suffix: 'त्रा', stemSuffix: 'तृ', paradigms: ['r_p_pitri', 'r_p_datri', 'r_s_matri'] },
+  { suffix: 'त्रे', stemSuffix: 'तृ', paradigms: ['r_p_pitri', 'r_p_datri', 'r_s_matri'] },
+  { suffix: 'त्रोः', stemSuffix: 'तृ', paradigms: ['r_p_pitri', 'r_p_datri', 'r_s_matri'] },
+  { suffix: 'अरि', stemSuffix: 'ऋ', paradigms: ['r_p_pitri', 'r_p_datri', 'r_s_matri'] },
   { suffix: 'आरौ', stemSuffix: 'ऋ', paradigms: ['r_p_datri'] },
   { suffix: 'आरः', stemSuffix: 'ऋ', paradigms: ['r_p_datri'] },
+  { suffix: 'आनौ', stemSuffix: 'अन्', paradigms: ['an_p'] },
+  { suffix: 'आनः', stemSuffix: 'अन्', paradigms: ['an_p'] },
+  { suffix: 'आनम्', stemSuffix: 'अन्', paradigms: ['an_p'] },
+  { suffix: 'अभिः', stemSuffix: 'अन्', paradigms: ['an_p'] },
+  { suffix: 'अभ्यः', stemSuffix: 'अन्', paradigms: ['an_p'] },
+  { suffix: 'अभ्याम्', stemSuffix: 'अन्', paradigms: ['an_p'] },
   { suffix: 'स्मै', stemSuffix: 'अ', paradigms: ['sarva_p', 'sarva_n'] },
   { suffix: 'स्मात्', stemSuffix: 'अ', paradigms: ['sarva_p', 'sarva_n'] },
   { suffix: 'स्मिन्', stemSuffix: 'अ', paradigms: ['sarva_p', 'sarva_n'] },

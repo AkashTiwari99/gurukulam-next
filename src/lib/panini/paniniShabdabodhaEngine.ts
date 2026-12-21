@@ -339,6 +339,26 @@ function analyzeSingleWord(word: string, index: number): ShabdabodhaTokenAnalysi
       akshara,
     };
   }
+  if (
+    /(?:त्य|य)$/.test(clean) &&
+    clean.length >= 4 &&
+    /^(?:प्र|परा|अप|सम्|अनु|अव|निस्|निर्|दुस्|दुर्|वि|आ|नि|अधि|अपि|अति|सु|उत्|उद्|अभि|प्रति|परि|उप)/.test(clean)
+  ) {
+    return {
+      index,
+      surface: clean,
+      baseGuess: clean.replace(/(?:त्य|य)$/, ''),
+      pos: 'KRIDANTA',
+      vibhaktiIndex: null,
+      vachanaIndex: null,
+      linga: null,
+      karakaRole: 'AVYAYA',
+      karakaLabel: 'ल्यप्-अव्ययम् (उपसर्गपूर्वकालः)',
+      grammarTag: 'कृदन्तम् · ल्यप् (समासेऽनञ्पूर्वे क्त्वो ल्यप्)',
+      sutraRefs: ['7.1.37', '1.1.40'],
+      akshara,
+    };
+  }
 
   // 4. Special high-frequency Subanta pronouns / forms before reverse fallback
   const SUBANTA_OVERRIDES: Readonly<Record<string, { readonly stem: string; readonly v: number; readonly n: number; readonly linga: 'P' | 'S' | 'N'; readonly sutra: string }>> = {
@@ -508,15 +528,17 @@ export function detectShabdaAlankara(rawText: string): ReadonlyArray<AlankaraMat
     });
   }
 
-  // 4. यमकम् (Repeated multi-syllable stem / sequence >= 3 Devanagari base chars)
+  // 4. यमकम् (Repeated multi-akshara sequence >= 3 syllables / >= 5 decomposed phonemes)
   const rawWords = clean
     .replace(/[।॥,.;!?]/g, ' ')
     .split(/\s+/)
-    .filter((w) => w.length >= 4);
+    .filter((w) => computeAksharaWord(w).aksharaCount >= 3);
   const wordSeen = new Map<string, number>();
   for (const w of rawWords) {
-    const stem = w.slice(0, 4);
-    wordSeen.set(stem, (wordSeen.get(stem) ?? 0) + 1);
+    const stem = w.replace(/(?:ः|म्)$/, '');
+    if (decomposeDevanagari(stem).length >= 5) {
+      wordSeen.set(stem, (wordSeen.get(stem) ?? 0) + 1);
+    }
   }
   const yamakas = [...wordSeen.entries()].filter(([, c]) => c >= 2).slice(0, 2);
   if (yamakas.length > 0) {
@@ -577,7 +599,7 @@ function toAsciiDigits(raw: string): string {
 function under100Stem(n: number): string {
   if (n <= 9) return STEM_FOR_COMPOUND[n] ?? '';
   const word = SANSKRIT_1_TO_99[n] ?? String(n);
-  return word.replace(/[ःम्]$/, '');
+  return word.replace(/(?:ः|म्)$/, '');
 }
 
 function scaleCompound(count: number, unitObj: { readonly unit: string; readonly dualUnit: string }): string {
@@ -602,12 +624,17 @@ export function numberToSanskrit(rawInput: string | number): SankhyaSynthesisRes
   const steps: string[] = [];
 
   if (ascii.length > 9) {
-    // Handle अर्बुद+ tiers cleanly via positional Sanskrit decomposition
+    // Handle अर्बुद+ tiers cleanly via positional Sanskrit decomposition & proper उत्तर Sandhi
     const highDigits = ascii.slice(0, ascii.length - 7);
     const lowNum = Number(ascii.slice(-7));
-    const highWord = numberToSanskrit(highDigits).sanskritWord.replace(/[ःम्]$/, '');
-    const lowPart = lowNum > 0 ? `${numberToSanskrit(lowNum).sanskritWord.replace(/[ःम्]$/, '')}ोत्तर` : '';
-    const word = lowPart ? `${lowPart}${highWord}कोटिः` : `${highWord}कोटिः`;
+    const highWord = numberToSanskrit(highDigits).sanskritWord.replace(/(?:ः|म्)$/, '');
+    const lowStem =
+      lowNum > 0
+        ? lowNum < 100
+          ? under100Stem(lowNum)
+          : numberToSanskrit(lowNum).sanskritWord.replace(/(?:ः|म्)$/, '')
+        : '';
+    const word = lowStem ? joinWithUttara(lowStem, `${highWord}कोटिः`) : `${highWord}कोटिः`;
     steps.push(`अङ्कानां वामतो गतिः (${devDigits}) → ${word}`);
     return {
       inputDigits: ascii,
@@ -638,14 +665,14 @@ export function numberToSanskrit(rawInput: string | number): SankhyaSynthesisRes
     if (rem >= divisor) {
       const q = Math.floor(rem / divisor);
       rem %= divisor;
-      const chunkWord = q < 100 ? scaleCompound(q, sc) : `${numberToSanskrit(q).sanskritWord.replace(/[ःम्]$/, '')}${sc.unit}`;
+      const chunkWord = q < 100 ? scaleCompound(q, sc) : `${numberToSanskrit(q).sanskritWord.replace(/(?:ः|म्)$/, '')}${sc.unit}`;
       steps.push(`${toDevanagariDigits(String(q))} × ${sc.label} = ${chunkWord}`);
       parts.push(chunkWord);
     }
   }
   if (rem > 0) {
-    const remWord = SANSKRIT_1_TO_99[rem] ?? String(rem);
-    steps.push(`अवशिष्टम् (${toDevanagariDigits(String(rem))}) = ${remWord}`);
+    const remWord = rem < 10 ? under100Stem(rem) : (SANSKRIT_1_TO_99[rem] ?? String(rem));
+    steps.push(`अवशिष्टम् (${toDevanagariDigits(String(rem))}) = ${SANSKRIT_1_TO_99[rem] ?? remWord}`);
     parts.push(remWord);
   }
 
@@ -684,18 +711,33 @@ export function analyzeSanskritSentence(rawText: string): ShabdabodhaAnalysis {
   const rawTokens = cleanedForWords ? cleanedForWords.split(' ') : [];
   const words: ShabdabodhaTokenAnalysis[] = rawTokens.map((tok, i) => analyzeSingleWord(tok, i));
 
-  // Upapada Vibhakti context refinement (e.g., नमः preceding/following चतुर्थी, सह after तृतीया)
+  // Upapada Vibhakti context refinement (नमः चतुर्थी 2.3.16, सह/साकम्/सार्धम् तृतीया 2.3.19)
   for (let i = 0; i < words.length; i += 1) {
     const w = words[i]!;
     if (w.surface === 'नमः' && i > 0 && words[i - 1]!.pos === 'SUBANTA') {
       const prev = words[i - 1]!;
-      if (prev.vibhaktiIndex !== 3 && prev.surface.endsWith('ाय')) {
+      if (prev.vibhaktiIndex !== 3 && /(?:ाय|ये|वे|यै|भ्यः)$/.test(prev.surface)) {
         words[i - 1] = {
           ...prev,
           vibhaktiIndex: 3,
           karakaRole: 'SAMPRADANA',
           karakaLabel: 'उपपद-चतुर्थी (नमः योगे · 2.3.16)',
           sutraRefs: ['2.3.16', ...prev.sutraRefs],
+        };
+      }
+    } else if (
+      (w.surface === 'सह' || w.surface === 'साकम्' || w.surface === 'सार्धम्') &&
+      i > 0 &&
+      words[i - 1]!.pos === 'SUBANTA'
+    ) {
+      const prev = words[i - 1]!;
+      if (prev.vibhaktiIndex !== 2 && /(?:ेन|ेण|या|आभ्याम्|ऐः|भिः)$/.test(prev.surface)) {
+        words[i - 1] = {
+          ...prev,
+          vibhaktiIndex: 2,
+          karakaRole: 'KARANA',
+          karakaLabel: 'सहार्थे तृतीया (2.3.19)',
+          sutraRefs: ['2.3.19', ...prev.sutraRefs],
         };
       }
     }
@@ -767,7 +809,7 @@ export function analyzeSanskritSentence(rawText: string): ShabdabodhaAnalysis {
     }
   }
 
-  // Ordered Prose Anvaya: Sambodhana -> Adhikarana -> Karta -> Apadana -> Sampradana -> Karana -> Sambandha -> Karma -> Avyaya -> Kriya
+  // Ordered Prose Anvaya clause-by-clause (preserves sentence boundaries । / ॥)
   const ANVAYA_ORDER: ReadonlyArray<KarakaRoleId> = [
     'SAMBODHANA',
     'ADHIKARANA',
@@ -780,8 +822,29 @@ export function analyzeSanskritSentence(rawText: string): ShabdabodhaAnalysis {
     'AVYAYA',
     'KRIYA',
   ];
-  const orderedAnvaya = ANVAYA_ORDER.flatMap((role) => words.filter((w) => w.karakaRole === role).map((w) => w.surface));
-  const anvayaSentence = orderedAnvaya.length > 0 ? `${orderedAnvaya.join(' ')} ।` : '';
+  const clausesRaw = norm
+    .split(/[।॥\n]+/)
+    .map((c) => c.trim())
+    .filter(Boolean);
+  let cursor = 0;
+  const orderedClauses: string[] = [];
+  for (const clauseText of clausesRaw) {
+    const clauseWordsRaw = clauseText
+      .replace(/[,.;!?'"()[\]]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .split(' ')
+      .filter(Boolean);
+    const clauseSlice = words.slice(cursor, cursor + clauseWordsRaw.length);
+    cursor += clauseWordsRaw.length;
+    const ordered = ANVAYA_ORDER.flatMap((role) =>
+      clauseSlice.filter((w) => w.karakaRole === role).map((w) => w.surface),
+    );
+    if (ordered.length > 0) {
+      orderedClauses.push(`${ordered.join(' ')} ।`);
+    }
+  }
+  const anvayaSentence = orderedClauses.join(' ');
 
   // Akṣara summary
   const syls = scanShikshaSyllables(norm).syllables;

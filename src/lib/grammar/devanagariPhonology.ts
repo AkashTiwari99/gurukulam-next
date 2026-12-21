@@ -131,13 +131,22 @@ export function decomposeDevanagari(word: string): string[] {
 
     if (CONSONANTS.has(ch)) {
       phonemes.push(ch);
-      const next = chars[i + 1];
+      let cursor = i + 1;
+      // Skip Nukta (\u093C) and Vedic pitch accents (\u0951-\u0954) so preceding virama/matra is not bypassed
+      while (
+        chars[cursor] === '\u093C' ||
+        (chars[cursor] !== undefined && chars[cursor]! >= '\u0951' && chars[cursor]! <= '\u0954')
+      ) {
+        cursor++;
+      }
+      const next = chars[cursor];
       if (next === VIRAMA) {
-        i++; // शुद्ध हल्, 'अ' नहीं
+        i = cursor; // शुद्ध हल्, 'अ' नहीं
       } else if (next !== undefined && MATRA_TO_SVARA[next] !== undefined) {
         phonemes.push(MATRA_TO_SVARA[next]);
-        i++;
+        i = cursor;
       } else {
+        i = cursor - 1;
         phonemes.push('अ');
       }
     }
@@ -191,11 +200,16 @@ const PADA_BOUNDARY_DELIMITER_RE = /^([।॥,;:"'“”‘’()]+)$/;
  */
 export function tokenizeVerse(rawVerse: string): WordToken[] {
   const tokens: WordToken[] = [];
-  const lines = rawVerse.split(/\r?\n/);
   let globalOffset = 0;
   let padaIndex = 0;
 
-  for (const line of lines) {
+  for (const lineMatch of rawVerse.matchAll(/([^\r\n]*)(\r?\n|$)/g)) {
+    const line = lineMatch[1] ?? '';
+    const eol = lineMatch[2] ?? '';
+    if (line.length === 0 && eol.length === 0 && (lineMatch.index ?? 0) >= rawVerse.length) {
+      break;
+    }
+
     const segments = line.split(/([।॥,;:"'“”‘’()]+)/);
     for (const seg of segments) {
       if (PADA_BOUNDARY_DELIMITER_RE.test(seg)) {
@@ -277,8 +291,12 @@ export function tokenizeVerse(rawVerse: string): WordToken[] {
 
       globalOffset += seg.length;
     }
-    padaIndex++;
-    globalOffset += 1; // newline
+    if (eol.length > 0) {
+      padaIndex++;
+      globalOffset += eol.length;
+    } else {
+      break;
+    }
   }
   return tokens;
 }

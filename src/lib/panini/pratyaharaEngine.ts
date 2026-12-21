@@ -58,6 +58,7 @@ const ROMAN_PRATYAHARA_ALIASES: Readonly<Record<string, string>> = {
   ral: 'रल्',
   jhal: 'झल्',
   jash: 'जश्',
+  jhash: 'झष्',
   khar: 'खर्',
   car: 'चर्', char: 'चर्',
   shar: 'शर्',
@@ -112,10 +113,32 @@ const PRESET_SUTRAS_MAP: Readonly<Record<string, ReadonlyArray<string>>> = Objec
   COMMON_PRATYAHARAS.map((p) => [p.devanagari, p.sutras]),
 );
 
+const IAST_FOLD_MAP: Readonly<Record<string, string>> = {
+  ā: 'a',
+  ī: 'i',
+  ū: 'u',
+  ṛ: 'r',
+  ṝ: 'r',
+  ḷ: 'l',
+  ṃ: 'm',
+  ṁ: 'm',
+  ḥ: 'h',
+  ṅ: 'n',
+  ñ: 'n',
+  ṇ: 'n',
+  ṭ: 't',
+  ḍ: 'd',
+  ś: 'sh',
+  ṣ: 'sh',
+};
+
 function normalizePratyaharaInput(raw: string): string {
   const trimmed = raw.normalize('NFC').trim();
   if (trimmed.length === 0) return '';
-  const lower = trimmed.toLowerCase().replace(/[^a-z]/g, '');
+  const folded = trimmed
+    .toLowerCase()
+    .replace(/[āīūṛṝḷṃṁḥṅñṇṭḍśṣ]/g, (ch) => IAST_FOLD_MAP[ch] ?? ch);
+  const lower = folded.replace(/[^a-z]/g, '');
   if (lower.length > 0 && ROMAN_PRATYAHARA_ALIASES[lower] !== undefined) {
     return ROMAN_PRATYAHARA_ALIASES[lower];
   }

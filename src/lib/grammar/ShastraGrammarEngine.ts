@@ -8,6 +8,20 @@ import { createPaninianMorpheme, repairDhatuSurfaceHalant } from '../panini/pani
 import type { VerseGrammarAudit, VyakaranaDefect, WordToken } from './vyakaranaTypes';
 
 const ZWJ_ZWNJ_WORD_RE = /[\u0900-\u097F]*[\u200C\u200D][\u0900-\u097F\u200C\u200D]*/g;
+const NOMINAL_TUM_FALSE_POSITIVES: ReadonlySet<string> = new Set([
+  'हेतुम',
+  'सेतुम',
+  'केतुम',
+  'ऋतुम',
+  'धातुम',
+  'मातुम',
+  'भ्रातुम',
+  'पितुम',
+  'मन्तुम',
+  'जन्तुम',
+  'तन्तुम',
+  'रामतुम',
+]);
 
 function checkScriptAndHalantBoundaries(rawText: string, tokens: readonly WordToken[]): VyakaranaDefect[] {
   const defects: VyakaranaDefect[] = [];
@@ -17,6 +31,7 @@ function checkScriptAndHalantBoundaries(rawText: string, tokens: readonly WordTo
     const rawWord = match[0];
     const end = start + rawWord.length;
     const clean = rawWord.replace(/[\u200C\u200D]/g, '');
+    const matchingTok = tokens.find((t) => start <= t.end && end >= t.start);
     defects.push({
       domain: 'VYAKARANA',
       ruleId: 'ORTHOGRAPHY_ZWJ_ARTIFACT',
@@ -27,13 +42,13 @@ function checkScriptAndHalantBoundaries(rawText: string, tokens: readonly WordTo
       matchedText: rawWord,
       suggestedText: clean,
       explanationDevanagari: `देवनागरी पद '${clean}' में अवांछित ZWJ/ZWNJ (शून्य-चौड़ाई योजक) है; शुद्ध NFC रूप '${clean}' अपेक्षित है।`,
-      span: { start, end, padaIndex: 0 },
+      span: { start, end, padaIndex: matchingTok?.padaIndex ?? 0 },
       isArshaCandidate: false,
     });
   }
 
   for (const tok of tokens) {
-    if (/(?:इतुम|तुम)$/.test(tok.surface)) {
+    if (/(?:इतुम|तुम)$/.test(tok.surface) && !NOMINAL_TUM_FALSE_POSITIVES.has(tok.surface)) {
       const morpheme = createPaninianMorpheme({
         surfaceNfc: tok.surface,
         baseKind: 'DHATU',

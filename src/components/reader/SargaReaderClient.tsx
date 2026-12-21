@@ -181,7 +181,7 @@ export function SargaReaderClient({
         {t('reader.bookmarksOnly')}
       </span>
       {bookmarkedCountInSarga > 0 && (
-        <span className="px-1.5 py-0.2 rounded-full bg-surface border border-border-subtle text-[10px] font-mono font-bold tabular-nums">
+        <span className="px-1.5 py-0.5 rounded-full bg-surface border border-border-subtle text-xs font-mono font-semibold tabular-nums">
           {bookmarkedCountInSarga}
         </span>
       )}
@@ -215,6 +215,7 @@ export function SargaReaderClient({
         return (
           <ShlokaCard
             key={`${prefix}-${verse.id || idx}`}
+            idPrefix={prefix}
             verse={displayVerse}
             index={idx}
             fontSizeClass={verseFontClasses}
@@ -250,6 +251,9 @@ export function SargaReaderClient({
         <div className="relative flex-1 min-w-[200px]">
           <Search className="w-3.5 h-3.5 text-textMuted absolute left-3 top-1/2 -translate-y-1/2" />
           <input
+            id="sarga-verse-search"
+            name="sarga-verse-search"
+            aria-label="Search within chapter verses"
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}

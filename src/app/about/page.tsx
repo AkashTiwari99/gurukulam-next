@@ -17,7 +17,7 @@ export default function AboutPage() {
             <Sparkles className="w-3.5 h-3.5" />
             <span>परम्परा एवं दर्शन • Our Heritage</span>
           </div>
-          <h1 className="font-devanagari text-4xl sm:text-5xl font-bold text-textPrimary">
+          <h1 className="font-sans text-4xl sm:text-5xl font-bold text-textPrimary">
             About Gurukulam
           </h1>
           <p className="text-base sm:text-lg text-textSecondary max-w-2xl mx-auto leading-relaxed">

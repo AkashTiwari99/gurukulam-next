@@ -427,6 +427,7 @@ export function repairDhatuSurfaceHalant(
   baseOrMorpheme: BaseEntityKind | PaninianMorpheme,
   derivedRoot?: string,
   manifestDhatuRoots?: ReadonlySet<string>,
+  expectedPratyayaKind?: PratyayaKind,
 ): HalantRepairOutcome {
   const baseKind: BaseEntityKind =
     typeof baseOrMorpheme === 'string' ? baseOrMorpheme : baseOrMorpheme.baseKind;
@@ -446,7 +447,11 @@ export function repairDhatuSurfaceHalant(
   }
 
   if (baseKind === 'SUP' || baseKind === 'PRATIPADIKA' || baseKind === 'AVYAYA' || baseKind === 'SAMASA_STEM') {
-    if (/(?:इतुम|तुम|तुम्)$/.test(surface) && baseKind !== 'SAMASA_STEM') {
+    if (
+      /(?:इतुम|तुम|तुम्)$/.test(surface) &&
+      baseKind !== 'SAMASA_STEM' &&
+      expectedPratyayaKind !== 'SUP'
+    ) {
       return {
         ok: 0,
         surface,
@@ -552,15 +557,26 @@ export function auditGeneratedFormsAgainstManifest(
   for (const item of candidates) {
     // Reject mismatch between claimed PadaCategory and baseKind/pratyayaKind
     if (
+      (item.category === 'KRIT' && item.pratyayaKind !== 'KRIT') ||
+      (item.category === 'TIN' && item.pratyayaKind !== 'TIN') ||
+      (item.category === 'SUP' && item.pratyayaKind !== 'SUP' && item.pratyayaKind !== 'TADDHITA')
+    ) {
+      violations.push({
+        form: item.form,
+        reasonCode: 'SUP_PRATIPADIKA_FORBIDS_KRIT_TIN',
+        detail: `Category mismatch: category '${item.category}' conflicts with pratyayaKind '${item.pratyayaKind}'.`,
+      });
+      continue;
+    }
+
+    if (
       item.category === 'KRIT' &&
-      item.pratyayaKind === 'KRIT' &&
-      !KRIT_PRATYAYA_NAMES.has(item.pratyayaName) &&
-      item.pratyayaName.length === 0
+      (item.pratyayaName.length === 0 || !KRIT_PRATYAYA_NAMES.has(item.pratyayaName))
     ) {
       violations.push({
         form: item.form,
         reasonCode: 'INVALID_HALANT_OR_IT_INTEGRITY',
-        detail: 'Missing kṛt pratyaya designation.',
+        detail: `Unknown or empty kṛt pratyaya designation '${item.pratyayaName}'.`,
       });
       continue;
     }
@@ -583,6 +599,7 @@ export function auditGeneratedFormsAgainstManifest(
       item.baseKind,
       item.baseKind === 'DHATU' || item.baseKind === 'SANADYANTA_DHATU' ? att.normalizedBase : undefined,
       manifestDhatuRoots,
+      item.pratyayaKind,
     );
     if (repair.ok === 0) {
       violations.push({

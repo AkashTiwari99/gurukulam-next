@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Copy, Check, Trash2, Delete, CornerDownLeft, Space } from 'lucide-react';
+import { Copy, Check, Trash2, Delete, CornerDownLeft, Space, Smartphone, ShieldCheck } from 'lucide-react';
 import { copyTextToClipboard } from '@/lib/clipboard';
 
 const CONSONANTS = [
@@ -173,7 +173,7 @@ export function VedicKeyboard() {
                 onClick={() => setSelectedFont('siddhanta')}
                 className={`px-2.5 py-0.5 rounded-full font-medium transition-colors whitespace-nowrap ${
                   selectedFont === 'siddhanta'
-                    ? 'bg-accent text-on-accent shadow-xs'
+                    ? 'bg-accent text-on-accent shadow-subtle'
                     : 'text-textSecondary hover:text-textPrimary'
                 }`}
                 title="Use Siddhanta Font"
@@ -185,7 +185,7 @@ export function VedicKeyboard() {
                 onClick={() => setSelectedFont('adishila')}
                 className={`px-2.5 py-0.5 rounded-full font-medium transition-colors whitespace-nowrap ${
                   selectedFont === 'adishila'
-                    ? 'bg-accent text-on-accent shadow-xs'
+                    ? 'bg-accent text-on-accent shadow-subtle'
                     : 'text-textSecondary hover:text-textPrimary'
                 }`}
                 title="Use Adishila SanVedic Font"
@@ -196,6 +196,7 @@ export function VedicKeyboard() {
           </div>
           <div className="flex items-center space-x-2">
             <button
+              type="button"
               onClick={() => setText('')}
               className="p-2 rounded-xl text-textMuted hover:text-status-danger hover:bg-subtle transition-colors text-xs flex items-center space-x-1 min-h-[36px]"
               title="Clear text"
@@ -205,6 +206,7 @@ export function VedicKeyboard() {
               <span className="hidden sm:inline">Clear</span>
             </button>
             <button
+              type="button"
               onClick={handleCopy}
               className="px-3.5 py-1.5 rounded-full bg-accent text-on-accent text-xs font-semibold hover:bg-accent-hover transition-colors flex items-center space-x-1.5 shadow-subtle min-h-[36px]"
               aria-label="Copy typed text"
@@ -255,14 +257,24 @@ export function VedicKeyboard() {
             <button
               type="button"
               onClick={() => setDeviceKeyboardEnabled(!deviceKeyboardEnabled)}
-              className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold border transition-colors flex items-center space-x-1 ${
+              className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors inline-flex items-center gap-1.5 ${
                 deviceKeyboardEnabled
                   ? 'border-status-info bg-status-info/10 text-status-info'
                   : 'border-status-success bg-status-success/10 text-status-success'
               }`}
               title="टैबलेट / फोन पर ऑन-स्क्रीन कीबोर्ड क्रैश रोकने के लिए टॉगल करें"
             >
-              <span>{deviceKeyboardEnabled ? '📱 OS Keypad: Active' : '🛡️ Tablet Mode (Crash-Proof)'}</span>
+              {deviceKeyboardEnabled ? (
+                <>
+                  <Smartphone className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>OS Keypad: Active</span>
+                </>
+              ) : (
+                <>
+                  <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Tablet Mode</span>
+                </>
+              )}
             </button>
           </div>
         </div>
@@ -273,6 +285,7 @@ export function VedicKeyboard() {
         {/* Category Tabs */}
         <div className="flex flex-wrap items-center gap-1.5 pb-3 border-b border-border-subtle">
           <button
+            type="button"
             onClick={() => setActiveTab('vowels')}
             className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all min-h-[36px] ${
               activeTab === 'vowels'
@@ -283,6 +296,7 @@ export function VedicKeyboard() {
             स्वर / मात्रा
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab('consonants')}
             className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all min-h-[36px] ${
               activeTab === 'consonants'
@@ -293,6 +307,7 @@ export function VedicKeyboard() {
             व्यञ्जन
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab('vedic')}
             className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all min-h-[36px] ${
               activeTab === 'vedic'
@@ -303,6 +318,7 @@ export function VedicKeyboard() {
             वैदिक स्वर
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab('sama')}
             className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all min-h-[36px] ${
               activeTab === 'sama'
@@ -313,6 +329,7 @@ export function VedicKeyboard() {
             सामवेद
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab('specials')}
             className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all min-h-[36px] ${
               activeTab === 'specials'
@@ -323,6 +340,7 @@ export function VedicKeyboard() {
             विशेष चिह्न
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab('numbers')}
             className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all min-h-[36px] ${
               activeTab === 'numbers'
@@ -335,6 +353,7 @@ export function VedicKeyboard() {
 
           {activeTab === 'vowels' && (
             <button
+              type="button"
               onClick={() => setMatraMode(!matraMode)}
               className={`ml-auto px-3 py-1 rounded-full text-xs font-medium border transition-colors min-h-[34px] ${
                 matraMode
@@ -353,16 +372,21 @@ export function VedicKeyboard() {
             <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-1.5 sm:gap-2">
               {VOWELS.map((v, i) => {
                 const charToInsert = matraMode && v.matra !== null ? v.matra : v.dev;
+                const isNoOpMatra = matraMode && charToInsert === '';
                 return (
                   <button
                     key={i}
-                    onClick={() => insertChar(charToInsert)}
-                    className="h-12 sm:h-14 rounded-2xl border border-border-subtle bg-subtle/50 hover:bg-accent-soft hover:border-accent active:scale-95 flex flex-col items-center justify-center transition-all group min-h-[44px]"
+                    type="button"
+                    disabled={isNoOpMatra}
+                    onClick={() => {
+                      if (charToInsert) insertChar(charToInsert);
+                    }}
+                    className="h-12 sm:h-14 rounded-2xl border border-border-subtle bg-subtle/50 hover:bg-accent-soft hover:border-accent disabled:opacity-40 disabled:pointer-events-none active:scale-95 flex flex-col items-center justify-center transition-all group min-h-[44px]"
                   >
                     <span className="font-vedic text-lg sm:text-xl font-bold text-textPrimary group-hover:text-accent">
                       {charToInsert || '—'}
                     </span>
-                    <span className="text-[9px] text-textMuted">{v.roman}</span>
+                    <span className="text-xs text-textMuted">{v.roman}</span>
                   </button>
                 );
               })}
@@ -374,13 +398,14 @@ export function VedicKeyboard() {
               {CONSONANTS.map((c, i) => (
                 <button
                   key={i}
+                  type="button"
                   onClick={() => insertChar(c.dev)}
                   className="h-12 sm:h-14 rounded-2xl border border-border-subtle bg-subtle/50 hover:bg-accent-soft hover:border-accent active:scale-95 flex flex-col items-center justify-center transition-all group min-h-[44px]"
                 >
                   <span className="font-vedic text-lg sm:text-xl font-bold text-textPrimary group-hover:text-accent">
                     {c.dev}
                   </span>
-                  <span className="text-[9px] text-textMuted">{c.roman}</span>
+                  <span className="text-xs text-textMuted">{c.roman}</span>
                 </button>
               ))}
             </div>
@@ -391,13 +416,14 @@ export function VedicKeyboard() {
               {VEDIC_MARKS.map((m, i) => (
                 <button
                   key={i}
+                  type="button"
                   onClick={() => insertChar(m.char)}
                   className="h-12 sm:h-14 rounded-2xl border border-border-subtle bg-subtle/50 hover:bg-accent-soft hover:border-accent active:scale-95 flex flex-col items-center justify-center transition-all group min-h-[44px]"
                 >
                   <span className="font-vedic text-xl sm:text-2xl font-bold text-accent">
                     {`◌${m.char}`}
                   </span>
-                  <span className="text-[9px] text-textMuted truncate max-w-[55px]">
+                  <span className="text-xs text-textMuted truncate max-w-[60px]">
                     {m.roman}
                   </span>
                 </button>
@@ -410,13 +436,14 @@ export function VedicKeyboard() {
               {SAMA_SVARA.map((s, i) => (
                 <button
                   key={i}
+                  type="button"
                   onClick={() => insertChar(s.char)}
                   className="h-12 sm:h-14 rounded-2xl border border-border-subtle bg-subtle/50 hover:bg-accent-soft hover:border-accent active:scale-95 flex flex-col items-center justify-center transition-all group min-h-[44px]"
                 >
                   <span className="font-vedic text-xl sm:text-2xl font-bold text-accent">
                     {`◌${s.char}`}
                   </span>
-                  <span className="text-[9px] text-textMuted truncate max-w-[55px]">
+                  <span className="text-xs text-textMuted truncate max-w-[60px]">
                     {s.roman}
                   </span>
                 </button>
@@ -429,13 +456,14 @@ export function VedicKeyboard() {
               {SPECIALS.map((s, i) => (
                 <button
                   key={i}
+                  type="button"
                   onClick={() => insertChar(s.char)}
                   className="h-12 sm:h-14 rounded-2xl border border-border-subtle bg-subtle/50 hover:bg-accent-soft hover:border-accent active:scale-95 flex flex-col items-center justify-center transition-all group min-h-[44px]"
                 >
                   <span className="font-vedic text-xl sm:text-2xl font-bold text-textPrimary group-hover:text-accent">
                     {s.char}
                   </span>
-                  <span className="text-[9px] text-textMuted">{s.roman}</span>
+                  <span className="text-xs text-textMuted">{s.roman}</span>
                 </button>
               ))}
             </div>
@@ -446,13 +474,14 @@ export function VedicKeyboard() {
               {NUMBERS.map((n, i) => (
                 <button
                   key={i}
+                  type="button"
                   onClick={() => insertChar(n.dev)}
                   className="h-12 sm:h-14 rounded-2xl border border-border-subtle bg-subtle/50 hover:bg-accent-soft hover:border-accent active:scale-95 flex flex-col items-center justify-center transition-all group min-h-[44px]"
                 >
                   <span className="font-vedic text-xl sm:text-2xl font-bold text-textPrimary group-hover:text-accent">
                     {n.dev}
                   </span>
-                  <span className="text-[9px] text-textMuted">{n.roman}</span>
+                  <span className="text-xs text-textMuted">{n.roman}</span>
                 </button>
               ))}
             </div>
@@ -462,6 +491,7 @@ export function VedicKeyboard() {
         {/* Action Controls: Space, Backspace, Enter */}
         <div className="pt-3 border-t border-border-subtle grid grid-cols-3 gap-2">
           <button
+            type="button"
             onClick={() => insertChar(' ')}
             className="h-12 rounded-2xl border border-border-subtle bg-subtle hover:bg-surface text-textSecondary hover:text-textPrimary text-xs font-semibold flex items-center justify-center space-x-1 transition-colors min-h-[44px] active:scale-95"
             aria-label="Insert Space"
@@ -470,6 +500,7 @@ export function VedicKeyboard() {
             <span>Space</span>
           </button>
           <button
+            type="button"
             onClick={handleBackspace}
             className="h-12 rounded-2xl border border-border-subtle bg-subtle hover:bg-surface text-textSecondary hover:text-textPrimary text-xs font-semibold flex items-center justify-center space-x-1 transition-colors min-h-[44px] active:scale-95"
             aria-label="Backspace"
@@ -478,6 +509,7 @@ export function VedicKeyboard() {
             <span>Backspace</span>
           </button>
           <button
+            type="button"
             onClick={() => insertChar('\n')}
             className="h-12 rounded-2xl border border-border-subtle bg-subtle hover:bg-surface text-textSecondary hover:text-textPrimary text-xs font-semibold flex items-center justify-center space-x-1 transition-colors min-h-[44px] active:scale-95"
             aria-label="New Line"

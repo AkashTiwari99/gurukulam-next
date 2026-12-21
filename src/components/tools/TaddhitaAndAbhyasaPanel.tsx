@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Award, CheckCircle2, RefreshCw, XCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Award, CheckCircle2, List, RefreshCw, XCircle } from 'lucide-react';
 import {
   generateAbhyasaDeck,
   type AbhyasaQuestion,
@@ -284,42 +284,167 @@ export function AbhyasaDrillsView({
   const [topic, setTopic] = React.useState<AbhyasaTopic>('all');
   const [roundSeed, setRoundSeed] = React.useState<number>(1);
   const [answers, setAnswers] = React.useState<Readonly<Record<string, string>>>({});
+  const [currentIndex, setCurrentIndex] = React.useState<number>(0);
+  const [reviewAllOpen, setReviewAllOpen] = React.useState<boolean>(false);
 
   const deck = React.useMemo<ReadonlyArray<AbhyasaQuestion>>(
     () => generateAbhyasaDeck(topic, roundSeed),
     [topic, roundSeed],
   );
 
+  const safeIndex = Math.min(currentIndex, Math.max(0, deck.length - 1));
+  const activeQuestion = deck[safeIndex] ?? null;
   const answeredCount = deck.filter((q) => answers[q.id] !== undefined).length;
   const correctCount = deck.filter((q) => answers[q.id] === q.correctAnswer).length;
+  const progressPercent = deck.length > 0 ? Math.round((answeredCount / deck.length) * 100) : 0;
+
+  React.useEffect(() => {
+    if (reviewAllOpen || !activeQuestion) return;
+    const handleKey = (e: KeyboardEvent): void => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
+        return;
+      }
+      if (e.key >= '1' && e.key <= '4') {
+        const option = activeQuestion.options[Number(e.key) - 1];
+        if (option !== undefined) {
+          setAnswers((prev) => ({ ...prev, [activeQuestion.id]: option }));
+        }
+      } else if (e.key === 'ArrowRight' || (e.key === 'Enter' && answers[activeQuestion.id] !== undefined)) {
+        setCurrentIndex((i) => Math.min(deck.length - 1, i + 1));
+      } else if (e.key === 'ArrowLeft') {
+        setCurrentIndex((i) => Math.max(0, i - 1));
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [reviewAllOpen, activeQuestion, answers, deck.length]);
+
+  const renderQuestionCard = (q: AbhyasaQuestion, idx: number, focused: boolean): React.ReactElement => {
+    const chosen = answers[q.id];
+    const isCorrect = chosen === q.correctAnswer;
+    return (
+      <div key={q.id} className="rounded-lg border border-border-subtle bg-canvas p-5 space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-baseline gap-2">
+              <span className="font-mono text-xs text-textMuted tabular-nums">
+                Question {idx + 1} of {deck.length}
+              </span>
+              <span className="rounded border border-border-subtle bg-surface px-2 py-0.5 font-mono text-xs text-textMuted">
+                {q.topic}
+              </span>
+            </div>
+            <div className="pt-1">
+              <span className="font-devanagari text-lg font-medium text-textPrimary">
+                {formatOut(q.prompt)}
+              </span>
+              <span className="text-xs text-textSecondary ml-2">— {q.subPrompt}</span>
+            </div>
+          </div>
+          {focused && (
+            <span className="hidden sm:inline-block text-xs text-textMuted">
+              Press <kbd className="rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono">1</kbd>–
+              <kbd className="rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono">4</kbd> or arrows
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {q.options.map((opt, optIdx) => {
+            const picked = chosen === opt;
+            const optCorrect = chosen !== undefined && opt === q.correctAnswer;
+            const optWrong = picked && !isCorrect;
+            return (
+              <button
+                key={opt}
+                type="button"
+                onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: opt }))}
+                className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left font-devanagari text-sm transition-colors ${
+                  optCorrect
+                    ? 'border-status-success bg-status-success/10 text-status-success font-medium'
+                    : optWrong
+                      ? 'border-border-strong bg-surface text-textSecondary line-through'
+                      : picked
+                        ? 'border-accent bg-accent-soft text-accent'
+                        : 'border-border-subtle bg-surface text-textPrimary hover:border-border-strong'
+                }`}
+              >
+                <span>{formatOut(opt)}</span>
+                {focused && (
+                  <kbd className="rounded border border-border-subtle bg-canvas px-1.5 py-0.5 font-mono text-xs text-textMuted">
+                    {optIdx + 1}
+                  </kbd>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {chosen !== undefined && (
+          <div className="rounded-lg border border-border-subtle bg-surface p-3.5 text-xs space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className={`inline-flex items-center gap-1.5 font-medium ${isCorrect ? 'text-status-success' : 'text-accent'}`}>
+                {isCorrect ? <CheckCircle2 className="w-4 h-4 stroke-[1.5]" /> : <XCircle className="w-4 h-4 stroke-[1.5]" />}
+                <span>{isCorrect ? 'साधु! (Correct)' : `समीचीनं रूपम्: ${formatOut(q.correctAnswer)}`}</span>
+              </span>
+              <div className="flex flex-wrap gap-1">
+                {q.sutraIds.map((sid) => (
+                  <button
+                    key={sid}
+                    type="button"
+                    onClick={() => onSelectSutra(sid)}
+                    className="rounded border border-border-subtle bg-canvas px-1.5 py-0.5 font-mono text-accent hover:border-accent tabular-nums"
+                  >
+                    {sid}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <p className="font-devanagari text-textSecondary leading-relaxed">{formatOut(q.ruleExplanation)}</p>
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div
       role="tabpanel"
       id="studio-panel-abhyasa"
       aria-labelledby="studio-tab-abhyasa"
-      className="space-y-6"
+      className="space-y-4"
     >
       <div className="rounded-xl border border-border-subtle bg-surface p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-1">
+          <div className="space-y-0.5">
             <h3 className="text-base font-medium text-textPrimary flex items-center gap-2">
               <Award className="w-4 h-4 stroke-[1.5] text-accent" aria-hidden="true" />
               <span>Vyākaraṇa Praśnottarī (व्याकरण-प्रश्नोत्तरी · Practice)</span>
             </h3>
             <p className="text-xs text-textSecondary">
-              Deterministic drills generated live from Pāṇinian synthesis rules—every answer reveals the exact Aṣṭādhyāyī sūtras &amp; Prakriyā.
+              Focus drill generated live from Pāṇinian synthesis rules; each answer opens exact Aṣṭādhyāyī sūtras.
             </p>
           </div>
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="rounded-md border border-border-subtle bg-canvas px-3 py-1.5 font-mono text-textPrimary tabular-nums">
-              Score: {correctCount} / {answeredCount} ({deck.length} total)
+              Score: {correctCount} / {answeredCount} ({deck.length})
             </span>
+            <button
+              type="button"
+              aria-pressed={reviewAllOpen}
+              onClick={() => setReviewAllOpen((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 font-medium text-textSecondary hover:text-textPrimary hover:border-border-strong transition-colors"
+            >
+              <List className="w-3.5 h-3.5 stroke-[1.5]" aria-hidden="true" />
+              <span>{reviewAllOpen ? 'Focus Drill' : `View All (${deck.length})`}</span>
+            </button>
             <button
               type="button"
               onClick={() => {
                 setRoundSeed((s) => s + 1);
                 setAnswers({});
+                setCurrentIndex(0);
               }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 font-medium text-accent hover:border-accent transition-colors"
             >
@@ -327,6 +452,14 @@ export function AbhyasaDrillsView({
               <span>New Round</span>
             </button>
           </div>
+        </div>
+
+        {/* Calm Progress Bar */}
+        <div className="w-full h-1.5 rounded-full bg-canvas overflow-hidden">
+          <div
+            className="h-full bg-accent transition-all duration-200"
+            style={{ width: `${progressPercent}%` }}
+          />
         </div>
 
         <div className="flex flex-wrap gap-1.5">
@@ -337,6 +470,7 @@ export function AbhyasaDrillsView({
               onClick={() => {
                 setTopic(t.id);
                 setAnswers({});
+                setCurrentIndex(0);
               }}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                 topic === t.id
@@ -349,78 +483,65 @@ export function AbhyasaDrillsView({
           ))}
         </div>
 
-        <ol className="space-y-4">
-          {deck.map((q, idx) => {
-            const chosen = answers[q.id];
-            const isCorrect = chosen === q.correctAnswer;
-            return (
-              <li key={q.id} className="rounded-lg border border-border-subtle bg-canvas p-4 space-y-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <div>
-                    <span className="font-mono text-xs text-textMuted mr-2 tabular-nums">Q{idx + 1}.</span>
-                    <span className="font-devanagari text-base font-medium text-textPrimary">
-                      {formatOut(q.prompt)}
-                    </span>
-                    <span className="text-xs text-textSecondary ml-2">— {q.subPrompt}</span>
-                  </div>
-                  <span className="rounded border border-border-subtle bg-surface px-2 py-0.5 font-mono text-xs text-textMuted">
-                    {q.topic}
-                  </span>
-                </div>
+        {!reviewAllOpen && activeQuestion ? (
+          <div className="space-y-4">
+            {renderQuestionCard(activeQuestion, safeIndex, true)}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                  {q.options.map((opt) => {
-                    const picked = chosen === opt;
-                    const optCorrect = chosen !== undefined && opt === q.correctAnswer;
-                    const optWrong = picked && !isCorrect;
-                    return (
-                      <button
-                        key={opt}
-                        type="button"
-                        onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: opt }))}
-                        className={`rounded-lg border px-3 py-2 text-left font-devanagari text-sm transition-colors ${
-                          optCorrect
-                            ? 'border-status-success bg-status-success/10 text-status-success font-medium'
-                            : optWrong
-                              ? 'border-status-danger bg-status-danger/10 text-status-danger'
-                              : picked
-                                ? 'border-accent bg-accent-soft text-accent'
-                                : 'border-border-subtle bg-surface text-textPrimary hover:border-border-strong'
-                        }`}
-                      >
-                        {formatOut(opt)}
-                      </button>
-                    );
-                  })}
-                </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <button
+                type="button"
+                disabled={safeIndex === 0}
+                onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-canvas px-3 py-2 text-xs font-medium text-textPrimary disabled:opacity-40 hover:border-border-strong transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5 stroke-[1.5]" aria-hidden="true" />
+                <span>Previous</span>
+              </button>
 
-                {chosen !== undefined && (
-                  <div className="rounded-md border border-border-subtle bg-surface p-3 text-xs space-y-1.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className={`inline-flex items-center gap-1.5 font-medium ${isCorrect ? 'text-status-success' : 'text-status-danger'}`}>
-                        {isCorrect ? <CheckCircle2 className="w-4 h-4 stroke-[1.5]" /> : <XCircle className="w-4 h-4 stroke-[1.5]" />}
-                        <span>{isCorrect ? 'साधु! (Correct)' : `समीचीनं रूपम्: ${formatOut(q.correctAnswer)}`}</span>
-                      </span>
-                      <div className="flex flex-wrap gap-1">
-                        {q.sutraIds.map((sid) => (
-                          <button
-                            key={sid}
-                            type="button"
-                            onClick={() => onSelectSutra(sid)}
-                            className="rounded border border-border-subtle bg-canvas px-1.5 py-0.5 font-mono text-accent hover:border-accent"
-                          >
-                            {sid}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <p className="font-devanagari text-textSecondary">{formatOut(q.ruleExplanation)}</p>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ol>
+              <div className="flex flex-wrap items-center justify-center gap-1">
+                {deck.slice(Math.max(0, safeIndex - 4), Math.min(deck.length, safeIndex + 5)).map((q, sliceIdx) => {
+                  const realIdx = Math.max(0, safeIndex - 4) + sliceIdx;
+                  const ans = answers[q.id];
+                  const active = realIdx === safeIndex;
+                  return (
+                    <button
+                      key={q.id}
+                      type="button"
+                      onClick={() => setCurrentIndex(realIdx)}
+                      className={`h-7 min-w-7 rounded-md px-2 font-mono text-xs tabular-nums transition-colors ${
+                        active
+                          ? 'bg-accent text-on-accent font-medium'
+                          : ans === q.correctAnswer
+                            ? 'border border-status-success text-status-success bg-canvas'
+                            : ans !== undefined
+                              ? 'border border-border-strong bg-canvas text-textMuted'
+                              : 'border border-border-subtle bg-canvas text-textSecondary hover:text-textPrimary'
+                      }`}
+                    >
+                      {realIdx + 1}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                disabled={safeIndex >= deck.length - 1}
+                onClick={() => setCurrentIndex((i) => Math.min(deck.length - 1, i + 1))}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-medium text-on-accent disabled:opacity-40 hover:bg-accent-hover transition-colors"
+              >
+                <span>Next Question</span>
+                <ArrowRight className="w-3.5 h-3.5 stroke-[1.5]" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <ol className="space-y-4">
+            {deck.map((q, idx) => (
+              <li key={q.id}>{renderQuestionCard(q, idx, false)}</li>
+            ))}
+          </ol>
+        )}
       </div>
     </div>
   );

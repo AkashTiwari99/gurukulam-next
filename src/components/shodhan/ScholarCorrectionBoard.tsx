@@ -423,6 +423,7 @@ export function ScholarCorrectionBoard() {
 
   const editorRef = React.useRef<HTMLDivElement>(null);
   const diagnosticRef = React.useRef<HTMLDivElement>(null);
+  const deepLinkPagedRef = React.useRef<string | null>(null);
 
   React.useEffect(() => {
     void loadExtendedPaniniKnowledge(undefined, { includePadanta: true });
@@ -495,11 +496,8 @@ export function ScholarCorrectionBoard() {
             setActiveVerseId(match.verseId);
             setDraftText(match.rawText);
             setReasonText('');
-            setCurrentPage(1);
+            deepLinkPagedRef.current = match.verseId;
             setMissingDeepLinkId(null);
-            window.requestAnimationFrame(() => {
-              editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            });
           } else {
             setMissingDeepLinkId(requestedId);
           }
@@ -794,6 +792,18 @@ export function ScholarCorrectionBoard() {
     );
   }, [filteredVerses, prosodyVerseIds, unifiedAuditsMap, pendingIssuesMap, locallySubmittedIds]);
 
+  React.useEffect(() => {
+    const targetId = deepLinkPagedRef.current;
+    if (!targetId) return;
+    const idx = prioritizedVerses.findIndex((entry) => entry.item.verseId === targetId);
+    if (idx < 0) return;
+    deepLinkPagedRef.current = null;
+    setCurrentPage(Math.floor(idx / ITEMS_PER_PAGE) + 1);
+    window.requestAnimationFrame(() => {
+      editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }, [prioritizedVerses]);
+
   const totalPages = Math.max(1, Math.ceil(prioritizedVerses.length / ITEMS_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
 
@@ -957,6 +967,7 @@ export function ScholarCorrectionBoard() {
 
           <textarea
             id={`editor-${item.verseId}`}
+            name={`editor-${item.verseId}`}
             value={draftText}
             onChange={(e) => setDraftText(e.target.value)}
             rows={4}
@@ -1079,6 +1090,7 @@ export function ScholarCorrectionBoard() {
           </label>
           <input
             id={`reason-${item.verseId}`}
+            name={`reason-${item.verseId}`}
             type="text"
             value={reasonText}
             onChange={(e) => setReasonText(e.target.value)}
@@ -1383,6 +1395,7 @@ export function ScholarCorrectionBoard() {
                 </label>
                 <input
                   id="bulk-batch-reason"
+                  name="bulk-batch-reason"
                   type="text"
                   value={batchReason}
                   onChange={(e) => {
@@ -1607,6 +1620,8 @@ export function ScholarCorrectionBoard() {
           {/* Dataset Select & Search Input */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
             <select
+              id="shodhan-dataset-filter"
+              name="shodhan-dataset-filter"
               value={datasetFilter}
               onChange={(e) => handleDatasetChange(e.target.value)}
               aria-label="ग्रन्थ अथवा काण्ड चुनें"
@@ -1623,6 +1638,8 @@ export function ScholarCorrectionBoard() {
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-textMuted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
+                id="shodhan-verse-search"
+                name="shodhan-verse-search"
                 type="search"
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
@@ -1648,6 +1665,8 @@ export function ScholarCorrectionBoard() {
 
             <label className="inline-flex items-center gap-2 text-xs text-textSecondary cursor-pointer select-none">
               <input
+                id="shodhan-hide-pending"
+                name="shodhan-hide-pending"
                 type="checkbox"
                 checked={hidePendingVerses}
                 onChange={(e) => {

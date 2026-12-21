@@ -504,6 +504,21 @@ function stripOneUpasargaCandidates(word: string): ReadonlyArray<string> {
       if (up === 'आ') {
         pushCandidate(candidates, `अ${rest}`);
       }
+      // Guna/Vrddhi coalescence from अ-ending upasarga + vowel-initial root (e.g., प्र + उक्त्वा = प्रोक्त्वा)
+      if (up === 'प्र' || up === 'परा' || up === 'अप' || up === 'अव' || up === 'उप') {
+        const altPrefix = up === 'परा' ? up.slice(0, -1) : up;
+        const firstMatra = rest[0] ?? '';
+        if (firstMatra === '\u094B') {
+          pushCandidate(candidates, `उ${rest.slice(1)}`);
+          pushCandidate(candidates, `ऊ${rest.slice(1)}`);
+        } else if (firstMatra === '\u0947') {
+          pushCandidate(candidates, `इ${rest.slice(1)}`);
+          pushCandidate(candidates, `ई${rest.slice(1)}`);
+        }
+        if (altPrefix !== up && word.startsWith(altPrefix) && word.length > altPrefix.length + 2) {
+          pushVowelMergedRest(candidates, word.slice(altPrefix.length));
+        }
+      }
     }
 
     // Consonant-final or yaṇ (इ->्य, उ->्व) upasarga fused with vowel-initial stem/upasarga
@@ -553,6 +568,17 @@ export function analyzeKtvaLyapCandidate(surface: string): KtvaLyapResult {
 
   if (s.startsWith('अन्') && s.length > 4 && KTVA_BASE_FORMS.has(s.slice(3))) {
     return 'VALID_NAN_KTVA';
+  }
+  // Handle अन्- + vowel-initial क्त्वा where न् merges with initial vowel matra (e.g. अनीक्षित्वा -> अन् + ईक्षित्वा, अनित्वा -> अन् + इत्वा)
+  if (s.startsWith('अन') && !s.startsWith('अन्') && s.length > 3) {
+    const afterNa = s.slice(2);
+    const vowelHead = afterNa[0] !== undefined ? UPASARGA_MATRA_TO_SVARA[afterNa[0]] : undefined;
+    if (vowelHead !== undefined && KTVA_BASE_FORMS.has(`${vowelHead}${afterNa.slice(1)}`)) {
+      return 'VALID_NAN_KTVA';
+    }
+    if (afterNa[0] !== '\u094D' && KTVA_BASE_FORMS.has(`अ${afterNa}`)) {
+      return 'VALID_NAN_KTVA';
+    }
   }
   if (s.startsWith('अ') && !s.startsWith('अन्') && s.length > 3 && KTVA_BASE_FORMS.has(s.slice(1))) {
     return 'VALID_NAN_KTVA';

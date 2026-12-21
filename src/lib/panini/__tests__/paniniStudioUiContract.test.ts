@@ -145,10 +145,34 @@ describe('Panini Studio GUI & SSR contracts', () => {
     expect(html).toContain('aria-labelledby="studio-tab-word"');
     expect(html).toContain('aria-label="Paradigm class template"');
     expect(html).toContain('बालक (रामवत्)');
-    expect(html).toContain('Aṣṭādhyāyī Sūtra Inspector');
-    expect(html).toContain('Hide Sūtra Dock');
+    expect(html).toContain('Sūtra Dock (6.1.77)');
+    expect(html).not.toContain('IAST (Roman) (IAST)');
     expect(html).not.toContain('text-[10px]');
     expect(html).not.toContain('text-[11px]');
+  });
+
+  it('renders AbhyasaDrillsView in Focus Drill mode with progress bar and review toggle', () => {
+    const loadModule = createTsxModuleLoader();
+    const { AbhyasaDrillsView } = loadModule(
+      path.resolve(process.cwd(), 'src/components/tools/TaddhitaAndAbhyasaPanel.tsx'),
+    ) as {
+      readonly AbhyasaDrillsView: React.ComponentType<{
+        readonly formatOut: (v: string) => string;
+        readonly onSelectSutra: (sutraId: string) => void;
+      }>;
+    };
+
+    const html = renderToStaticMarkup(
+      React.createElement(AbhyasaDrillsView, {
+        formatOut: (v: string) => v,
+        onSelectSutra: () => {},
+      }),
+    );
+
+    expect(html).toContain('Question 1 of');
+    expect(html).toContain('View All (');
+    expect(html).toContain('Next Question');
+    expect(html).not.toContain('text-[10px]');
   });
 
   it('renders AshtadhyayiTreeExplorer with dual Ashtadhyayi & Fundamentals trees and sutra-only reading toggle', () => {

@@ -129,7 +129,7 @@ export default function SargaPage({ params }: PageProps) {
         />
 
         {/* Bottom Sarga Jump Links */}
-        <div className="mt-16 pt-8 border-t border-border-subtle flex items-center justify-between gap-3">
+        <div className="mt-16 pt-8 border-t border-border-subtle flex flex-wrap items-center justify-between gap-3">
           {data.sarga > 1 ? (
             <Link
               href={`/books/ramayana/${params.kanda}/sarga-${data.sarga - 1}`}

@@ -154,8 +154,16 @@ export function ShlokMalaClient({ data, malaNum, proofreadMode: initialProofread
       audioRef.current?.pause();
       setIsPlaying(false);
     } else if (isSameShlok(activeShlok, shlok) && !isPlaying) {
-      audioRef.current?.play().catch((err) => console.error('Audio play error:', err));
-      setIsPlaying(true);
+      if (audioRef.current) {
+        audioRef.current.playbackRate = playbackRate;
+        audioRef.current
+          .play()
+          .then(() => setIsPlaying(true))
+          .catch((err) => {
+            setIsPlaying(false);
+            console.error('Audio play error:', err);
+          });
+      }
     } else {
       setActiveShlok(shlok);
       if (audioRef.current) {
@@ -164,7 +172,10 @@ export function ShlokMalaClient({ data, malaNum, proofreadMode: initialProofread
         audioRef.current
           .play()
           .then(() => setIsPlaying(true))
-          .catch((err) => console.error('Audio play error:', err));
+          .catch((err) => {
+            setIsPlaying(false);
+            console.error('Audio play error:', err);
+          });
       }
     }
   };
@@ -619,7 +630,12 @@ export function ShlokMalaClient({ data, malaNum, proofreadMode: initialProofread
         ref={audioRef}
         loop={isLooping}
         onTimeUpdate={handleTimeUpdate}
-        onLoadedMetadata={handleTimeUpdate}
+        onLoadedMetadata={() => {
+          if (audioRef.current) {
+            audioRef.current.playbackRate = playbackRate;
+          }
+          handleTimeUpdate();
+        }}
         onEnded={handleEnded}
       />
 
@@ -679,7 +695,7 @@ export function ShlokMalaClient({ data, malaNum, proofreadMode: initialProofread
         <div
           style={{ bottom: 'max(1rem, env(safe-area-inset-bottom, 0px))' }}
           className={`fixed left-4 right-4 max-w-2xl mx-auto ${
-            isFocusMode ? 'z-[60]' : 'z-40'
+            isFocusMode ? 'z-[60]' : 'z-30'
           } bg-surface/95 backdrop-blur-md border border-border-strong rounded-3xl p-3 sm:p-4 shadow-elevated animate-fadeIn`}
         >
           <div className="flex items-center justify-between gap-3 mb-2">
@@ -775,6 +791,9 @@ export function ShlokMalaClient({ data, malaNum, proofreadMode: initialProofread
           <div className="flex items-center space-x-3 text-[11px] text-textMuted font-mono tabular-nums">
             <span className="min-w-[2.5rem] text-right shrink-0 whitespace-nowrap">{formatTime(currentTime)}</span>
             <input
+              id="shlok-audio-seek"
+              name="shlok-audio-seek"
+              aria-label="Audio playback progress"
               type="range"
               min={0}
               max={duration || 100}

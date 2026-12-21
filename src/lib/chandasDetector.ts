@@ -707,7 +707,7 @@ function splitIntoPadas(
     const padas: SyllableSpan[][] = [];
     for (let i = 0; i < nonEmptyLines.length; i++) {
       if (i === maxIdx) {
-        const split = splitOddHemistichIntoTwo(lines, nonEmptyLines[i], Math.round(avgOther), false);
+        const split = splitOddHemistichIntoTwo(lines, nonEmptyLines[i], Math.round(avgOther), false, domain);
         padas.push(split[0], split[1]);
       } else {
         padas.push(nonEmptyLines[i]);
@@ -719,6 +719,17 @@ function splitIntoPadas(
   if (nonEmptyLines.length === 2) {
     const l1 = nonEmptyLines[0];
     const l2 = nonEmptyLines[1];
+    // Prevent Viyoginī (10+11 = 14+16 = 30 mātrās per half) from colliding with Gīti 12+18 mātrā split
+    const isViyoginiPair =
+      l1.length === 21 &&
+      l2.length === 21 &&
+      hasWordBoundaryBefore(lines, l1[10]) &&
+      hasWordBoundaryBefore(lines, l2[10]) &&
+      dpAlignmentDistance(patternOf(l1.slice(0, 10)), 'LLGLLGLGLG', false) <= 1;
+    if (isViyoginiPair) {
+      return [l1.slice(0, 10), l1.slice(10), l2.slice(0, 10), l2.slice(10)];
+    }
+
     // Check Arya / Giti first
     const arya = trySplitAryaOrGiti(l1, l2);
     if (arya) {
@@ -727,10 +738,21 @@ function splitIntoPadas(
     if (l1.length + l2.length === 16 && l1.length >= 7 && l2.length >= 7) {
       return [l1, l2];
     }
-    const targetHalf1 =
-      l2.length % 2 === 0 ? l2.length / 2 : Math.round(l1.length / 2);
-    const targetHalf2 =
-      l1.length % 2 === 0 ? l1.length / 2 : Math.round(l2.length / 2);
+    let targetHalf1: number;
+    let targetHalf2: number;
+    if (l1.length === 25 && l2.length === 25) {
+      targetHalf1 = 12;
+      targetHalf2 = 12;
+    } else if (l1.length === 23 && l2.length === 23) {
+      targetHalf1 = 11;
+      targetHalf2 = 11;
+    } else if (l1.length === 21 && l2.length === 21) {
+      targetHalf1 = 10;
+      targetHalf2 = 10;
+    } else {
+      targetHalf1 = l2.length % 2 === 0 ? l2.length / 2 : Math.round(l1.length / 2);
+      targetHalf2 = l1.length % 2 === 0 ? l1.length / 2 : Math.round(l2.length / 2);
+    }
     const s1 = splitOddHemistichIntoTwo(lines, l1, targetHalf1, false, domain);
     const s2 = splitOddHemistichIntoTwo(lines, l2, targetHalf2, true, domain);
     return [...s1, ...s2];
@@ -762,8 +784,8 @@ function splitIntoPadas(
         const target1 = h2.length % 2 === 0 ? h2.length / 2 : Math.round(h1.length / 2);
         const target2 = h1.length % 2 === 0 ? h1.length / 2 : Math.round(h2.length / 2);
         return [
-          ...splitOddHemistichIntoTwo(lines, h1, target1, false),
-          ...splitOddHemistichIntoTwo(lines, h2, target2, true),
+          ...splitOddHemistichIntoTwo(lines, h1, target1, false, domain),
+          ...splitOddHemistichIntoTwo(lines, h2, target2, true, domain),
         ];
       }
     } else if (internalDandas.length === 2) {
@@ -774,9 +796,9 @@ function splitIntoPadas(
       const c3 = ls.filter((sp) => sp.charStart > d2);
       if (c1.length > 0 && c2.length > 0 && c3.length > 0) {
         return [
-          ...splitOddHemistichIntoTwo(lines, c1, 8, false),
-          ...splitOddHemistichIntoTwo(lines, c2, 8, false),
-          ...splitOddHemistichIntoTwo(lines, c3, 8, false),
+          ...splitOddHemistichIntoTwo(lines, c1, 8, false, domain),
+          ...splitOddHemistichIntoTwo(lines, c2, 8, false, domain),
+          ...splitOddHemistichIntoTwo(lines, c3, 8, false, domain),
         ];
       }
     }
@@ -1151,8 +1173,11 @@ function tryDetectMissingTerminalMakara(
     const syl = syls[i];
     if (syl.text !== 'म' || !isWordFinalSyllable(lines, syl)) continue;
 
-    // Simulate replacing bare 'म' with 'म्' on its line and re-scanning that line segment
+    // Never turn a standalone monosyllabic word 'म' at the very start of a token/line into 'म्'
     const line = lines[syl.lineIndex];
+    if (syl.charStart === 0 || /\s|[।॥,;:"'()]/.test(line[syl.charStart - 1] ?? '')) continue;
+
+    // Simulate replacing bare 'म' with 'म्' on its line and re-scanning that line segment
     const mutatedLine = line.slice(0, syl.charStart) + 'म्' + line.slice(syl.charEnd);
     const firstOnLine = syls.find((s) => s.lineIndex === syl.lineIndex);
     const lastOnLine = [...syls].reverse().find((s) => s.lineIndex === syl.lineIndex);
@@ -1550,7 +1575,7 @@ export function detectChandas(
       ? 'CLASSICAL'
       : scan.hasVedicAccents ||
         scan.plutaCount > 0 ||
-        (nonEmptyLineCount === 3 && allSpans.length >= 21 && allSpans.length <= 26)
+        (nonEmptyLineCount === 3 && allSpans.length >= 21 && allSpans.length <= 29)
       ? 'VEDIC'
       : 'ARSHA');
 

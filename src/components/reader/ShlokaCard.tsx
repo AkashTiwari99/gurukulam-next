@@ -26,6 +26,7 @@ export interface Verse {
 interface ShlokaCardProps {
   verse: Verse;
   index: number;
+  idPrefix?: string;
   fontSizeClass?: string;
   forceExpandVyakhya?: boolean;
   isBookmarked?: boolean;
@@ -37,6 +38,7 @@ interface ShlokaCardProps {
 export function ShlokaCard({
   verse,
   index,
+  idPrefix = 'page',
   fontSizeClass = 'text-lg sm:text-xl md:text-2xl leading-loose',
   forceExpandVyakhya = false,
   isBookmarked = false,
@@ -126,14 +128,16 @@ export function ShlokaCard({
     : String(index + 1);
   const shlokaAnchorId = `shloka-${anchorNum}`;
 
+  const isPrimaryRender = idPrefix !== 'focus';
+
   return (
     <article
-      id={verse.id}
+      id={isPrimaryRender ? verse.id : undefined}
       className={`p-6 sm:p-8 rounded-3xl bg-surface border shadow-subtle transition-all duration-200 scroll-mt-24 ${
         isBookmarked ? 'border-accent bg-accent-soft/20' : 'border-border-subtle hover:border-border-strong'
       }`}
     >
-      {shlokaAnchorId !== verse.id && (
+      {isPrimaryRender && shlokaAnchorId !== verse.id && (
         <span
           id={shlokaAnchorId}
           className="block h-0 overflow-hidden scroll-mt-24"

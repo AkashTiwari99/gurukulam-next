@@ -40,11 +40,17 @@ export function ShabdabodhaAnalyzerPanel({
   const [sentenceInput, setSentenceInput] = React.useState<string>(SAMPLE_SENTENCES[0]!.text);
   const [subTab, setSubTab] = React.useState<AnalyzerSubTab>('shabdabodha');
   const [sankhyaInput, setSankhyaInput] = React.useState<string>('2026');
+  const [selectedRole, setSelectedRole] = React.useState<string | null>(null);
 
   const analysis = React.useMemo(
     () => analyzeSanskritSentence(sentenceInput),
     [sentenceInput],
   );
+  const selectedWordIndices = React.useMemo<ReadonlySet<number>>(() => {
+    if (!selectedRole) return new Set();
+    const grp = analysis.karakaGroups.find((g) => g.role === selectedRole);
+    return new Set(grp?.words.map((w) => w.index) ?? []);
+  }, [analysis.karakaGroups, selectedRole]);
   const sankhyaResult = React.useMemo(
     () => numberToSanskrit(sankhyaInput),
     [sankhyaInput],
@@ -98,7 +104,10 @@ export function ShabdabodhaAnalyzerPanel({
                 name="shabdabodha-sentence-input"
                 rows={3}
                 value={sentenceInput}
-                onChange={(e) => setSentenceInput(e.target.value)}
+                onChange={(e) => {
+                  setSentenceInput(e.target.value);
+                  setSelectedRole(null);
+                }}
                 placeholder="Type Sanskrit verse or sentence"
                 className="w-full rounded-lg border border-border-subtle bg-canvas px-3 py-2 font-devanagari text-sm text-textPrimary placeholder:text-textMuted focus:border-accent focus:outline-none"
               />
@@ -108,7 +117,10 @@ export function ShabdabodhaAnalyzerPanel({
                 <button
                   key={s.label}
                   type="button"
-                  onClick={() => setSentenceInput(s.text)}
+                  onClick={() => {
+                    setSentenceInput(s.text);
+                    setSelectedRole(null);
+                  }}
                   className="rounded-md border border-border-subtle bg-canvas px-2.5 py-1 text-xs font-devanagari text-textSecondary hover:border-border-strong hover:text-textPrimary transition-colors"
                 >
                   {formatOut(s.label)}
@@ -171,40 +183,78 @@ export function ShabdabodhaAnalyzerPanel({
 
           {/* Kāraka-Sambandha Tree */}
           <div className="rounded-xl border border-border-subtle bg-surface p-5 space-y-3">
-            <h4 className="text-sm font-medium text-textPrimary">
-              कारक-सम्बन्ध-वृक्षः (Kāraka Dependency Map)
-            </h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              {analysis.karakaGroups.map((grp) => (
-                <div
-                  key={grp.role}
-                  className="rounded-lg border border-border-subtle bg-canvas p-3.5 space-y-2"
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="space-y-0.5">
+                <h4 className="text-sm font-medium text-textPrimary">
+                  कारक-सम्बन्ध-वृक्षः (Kāraka Dependency Map)
+                </h4>
+                <p className="text-xs text-textMuted">
+                  Click a Kāraka role card to highlight its constituent padas below.
+                </p>
+              </div>
+              {selectedRole && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedRole(null)}
+                  className="rounded-md border border-border-subtle bg-canvas px-2.5 py-1 text-xs font-medium text-accent hover:border-accent transition-colors"
                 >
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-devanagari font-medium text-textPrimary">
-                      {formatOut(grp.sanskritLabel)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onSelectSutra(grp.sutraRef.split('/')[0]!.trim())}
-                      className="font-mono text-accent hover:underline tabular-nums"
-                    >
-                      {grp.sutraRef}
-                    </button>
-                  </div>
-                  <div className="text-xs text-textMuted">{grp.englishLabel}</div>
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {grp.words.map((w) => (
-                      <span
-                        key={`${grp.role}-${w.index}`}
-                        className="rounded-md border border-border-subtle bg-surface px-2 py-1 font-devanagari text-sm text-textPrimary"
+                  Clear focus
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {analysis.karakaGroups.map((grp) => {
+                const activeRole = selectedRole === grp.role;
+                const roleAccent =
+                  grp.role === 'KRIYA' || grp.role === 'KARTA'
+                    ? 'border-l-2 border-l-accent'
+                    : 'border-l-2 border-l-border-strong';
+                return (
+                  <div
+                    key={grp.role}
+                    className={`rounded-lg border p-3.5 space-y-2 transition-colors ${roleAccent} ${
+                      activeRole
+                        ? 'border-accent bg-accent-soft/40'
+                        : 'border-border-subtle bg-canvas hover:border-border-strong'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <button
+                        type="button"
+                        aria-pressed={activeRole}
+                        onClick={() => setSelectedRole((prev) => (prev === grp.role ? null : grp.role))}
+                        className="font-devanagari font-medium text-textPrimary text-left hover:text-accent transition-colors"
                       >
-                        {formatOut(w.surface)}
-                      </span>
-                    ))}
+                        {formatOut(grp.sanskritLabel)}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onSelectSutra(grp.sutraRef.split('/')[0]!.trim())}
+                        className="font-mono text-accent hover:underline tabular-nums flex-shrink-0"
+                      >
+                        {grp.sutraRef}
+                      </button>
+                    </div>
+                    <div className="text-xs text-textMuted">{grp.englishLabel}</div>
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {grp.words.map((w) => (
+                        <button
+                          key={`${grp.role}-${w.index}`}
+                          type="button"
+                          onClick={() => setSelectedRole((prev) => (prev === grp.role ? null : grp.role))}
+                          className={`rounded-md border px-2 py-1 font-devanagari text-sm transition-colors ${
+                            activeRole
+                              ? 'border-accent bg-surface text-accent font-medium'
+                              : 'border-border-subtle bg-surface text-textPrimary hover:border-border-strong'
+                          }`}
+                        >
+                          {formatOut(w.surface)}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -212,42 +262,52 @@ export function ShabdabodhaAnalyzerPanel({
           <div className="rounded-xl border border-border-subtle bg-surface p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h4 className="text-sm font-medium text-textPrimary">
-                पदच्छेदः &amp; Morphological Tagging
+                पदच्छेदः · Morphological Tagging
               </h4>
               <span className="text-xs text-textMuted tabular-nums">{analysis.words.length} padas</span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {analysis.words.map((w) => (
-                <div
-                  key={`${w.index}-${w.surface}`}
-                  className="rounded-lg border border-border-subtle bg-canvas p-3.5 space-y-1.5 text-xs"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-devanagari text-base font-medium text-textPrimary">
-                      {formatOut(w.surface)}
-                    </span>
-                    <span className="rounded border border-border-subtle bg-surface px-2 py-0.5 font-mono text-textSecondary">
-                      {w.pos}
-                    </span>
-                  </div>
-                  <div className="font-devanagari text-textSecondary">{formatOut(w.grammarTag)}</div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <span className="font-devanagari text-textMuted">{formatOut(w.karakaLabel)}</span>
-                    <div className="flex flex-wrap gap-1">
-                      {w.sutraRefs.map((sid) => (
-                        <button
-                          key={sid}
-                          type="button"
-                          onClick={() => onSelectSutra(sid)}
-                          className="rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-accent hover:border-accent tabular-nums"
-                        >
-                          {sid}
-                        </button>
-                      ))}
+              {analysis.words.map((w) => {
+                const isHighlighted = selectedWordIndices.has(w.index);
+                const isDimmed = selectedRole !== null && !isHighlighted;
+                return (
+                  <div
+                    key={`${w.index}-${w.surface}`}
+                    className={`rounded-lg border p-3.5 space-y-1.5 text-xs transition-all ${
+                      isHighlighted
+                        ? 'border-accent bg-surface ring-1 ring-accent/25'
+                        : isDimmed
+                          ? 'border-border-subtle bg-canvas opacity-60'
+                          : 'border-border-subtle bg-canvas'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-devanagari text-base font-medium text-textPrimary">
+                        {formatOut(w.surface)}
+                      </span>
+                      <span className="rounded border border-border-subtle bg-surface px-2 py-0.5 font-mono text-textSecondary">
+                        {w.pos}
+                      </span>
+                    </div>
+                    <div className="font-devanagari text-textSecondary">{formatOut(w.grammarTag)}</div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <span className="font-devanagari text-textMuted">{formatOut(w.karakaLabel)}</span>
+                      <div className="flex flex-wrap gap-1">
+                        {w.sutraRefs.map((sid) => (
+                          <button
+                            key={sid}
+                            type="button"
+                            onClick={() => onSelectSutra(sid)}
+                            className="rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-accent hover:border-accent tabular-nums"
+                          >
+                            {sid}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>

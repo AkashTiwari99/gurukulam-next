@@ -18,6 +18,7 @@ import {
   decomposeDevanagari,
 } from '@/lib/grammar/devanagariPhonology';
 import { createPaninianMorpheme, normalizePaninianScript, type PaninianMorpheme } from '@/lib/panini/paniniCategoryGuards';
+import { lookupPragrhyaStatus } from '@/lib/panini/paniniKnowledgeLink';
 import { approximateLatinToDevanagari } from '@/lib/search/sanskritQueryNormalizer';
 import { composeDevanagari, type PrakriyaDerivationStep } from '@/lib/panini/paniniSubantaEngine';
 
@@ -51,6 +52,8 @@ const UPASARGAS_A_END: ReadonlySet<string> = new Set(['प्र', 'परा', 
 const PRAGRHYA_DUALS: ReadonlySet<string> = new Set([
   'हरी', 'कवी', 'मुनी', 'विष्णू', 'गुरू', 'भानू', 'लते', 'रमे', 'फले', 'अमी', 'अमू', 'एते', 'इमे', 'उभे', 'अहो',
 ]);
+const REPHA_VISARGA_WORDS: ReadonlySet<string> = new Set(['पुनः', 'प्रातः', 'अन्तः', 'स्वः', 'अहः']);
+const BHO_VISARGA_WORDS: ReadonlySet<string> = new Set(['भोः', 'भगोः', 'अघोः']);
 
 const GUNA_RES: Readonly<Record<string, string>> = {
   इ: 'ए', ई: 'ए', उ: 'ओ', ऊ: 'ओ', ऋ: 'अर्', ॠ: 'अर्', ऌ: 'अल्',
@@ -104,6 +107,18 @@ const PURVASAVARNA_HA: Readonly<Record<string, string>> = {
 const NASAL_SET: ReadonlySet<string> = new Set(['ङ', 'ञ', 'ण', 'न', 'म']);
 const CHAVARGA_WITH_SHA: ReadonlySet<string> = new Set(['च', 'छ', 'ज', 'झ', 'ञ', 'श']);
 const TAVARGA_WITH_SHA: ReadonlySet<string> = new Set(['ट', 'ठ', 'ड', 'ढ', 'ण', 'ष']);
+const TAVARGA_RETRO_ONLY: ReadonlySet<string> = new Set(['ट', 'ठ', 'ड', 'ढ', 'ण']);
+const CHHATVA_JHAY: ReadonlySet<string> = new Set([
+  'क', 'ख', 'ग', 'घ',
+  'च', 'छ', 'ज', 'झ',
+  'ट', 'ठ', 'ड', 'ढ',
+  'त', 'थ', 'द', 'ध',
+  'प', 'फ', 'ब', 'भ',
+]);
+const AT_SECOND: ReadonlySet<string> = new Set([
+  ...Array.from(ACH_SVARA),
+  'ह', 'य', 'व', 'र',
+]);
 const KUPU_CONSONANTS: ReadonlySet<string> = new Set(['क', 'ख', 'प', 'फ']);
 const NGAM_SET: ReadonlySet<string> = new Set(['ङ', 'ण', 'न']);
 const VISARGA_IN_UPASARGAS: ReadonlySet<string> = new Set(['निः', 'दुः', 'आविः', 'बहिः', 'प्रादुः', 'चतुः', 'पुरः', 'नमः', 'तिरः']);
@@ -150,7 +165,7 @@ export function synthesizeSandhi(
   // 1. अच्-सन्धि (Vowel + Vowel)
   if (ACH_SVARA.has(last1) && ACH_SVARA.has(first2)) {
     // 1.0 प्रगृह्य (6.1.125 प्लुतप्रगृह्या अचि नित्यम्)
-    if (!options?.internalSamasa && PRAGRHYA_DUALS.has(word1)) {
+    if (!options?.internalSamasa && (PRAGRHYA_DUALS.has(word1) || lookupPragrhyaStatus(word1) === 'DUAL_PRAGRHYA')) {
       const joined = `${word1} ${word2}`;
       return {
         word1,
@@ -391,8 +406,30 @@ export function synthesizeSandhi(
       };
     }
 
-    // 2.4 अः + अ -> ओऽ (6.1.113) & अः + हश् -> ओ (6.1.114)
-    if (preV === 'अ' && (first2 === 'अ' || HASH.has(first2))) {
+    // 2.3.5 भोभगोअघोअपूर्वस्य योऽशि (8.3.17): भोः / भगोः / अघोः + अश् -> यकार लोप
+    if (BHO_VISARGA_WORDS.has(word1) && (ACH_SVARA.has(first2) || HASH.has(first2))) {
+      const stem = word1.slice(0, -1);
+      const joined = `${stem} ${word2}`;
+      const yVariant = `${stem}य् ${word2}`;
+      return {
+        word1,
+        word2,
+        joined,
+        variants: [yVariant],
+        category: 'VISARGA',
+        ruleId: 'VISARGA_LOPA',
+        sutraRef: '8.3.17',
+        sutraText: 'भोभगोअघोअपूर्वस्य योऽशि / लोपः शाकल्यस्य',
+        explanation: `'${word1}' के परे अश् ('${first2}') होने पर यकार-लोप होकर '${joined}' रूप सिद्ध होता है।`,
+        steps: [
+          { stage: `${stem}य् + ${word2}`, sutras: ['8.2.66', '8.3.17'] },
+          { stage: joined, sutras: ['8.3.19', '8.3.22'] },
+        ],
+      };
+    }
+
+    // 2.4 अः + अ -> ओऽ (6.1.113) & अः + हश् -> ओ (6.1.114) — पुनः/प्रातः आदि रु-अव्ययों को छोड़कर
+    if (preV === 'अ' && !REPHA_VISARGA_WORDS.has(word1) && (first2 === 'अ' || HASH.has(first2))) {
       const isA = first2 === 'अ';
       const joined = isA
         ? composeDevanagari([...beforePre, 'ओ', AVAGRAHA, ...ph2.slice(1)])
@@ -418,8 +455,8 @@ export function synthesizeSandhi(
       };
     }
 
-    // 2.5 अन्य स्वर + ः + अश् -> रेफ (8.2.66 ससजुषो रुः)
-    if (preV !== 'अ' && preV !== 'आ' && (ACH_SVARA.has(first2) || HASH.has(first2))) {
+    // 2.5 अन्य स्वर (अथवा पुनः/प्रातः आदि रु-अव्यय) + ः + अश् -> रेफ (8.2.66 ससजुषो रुः)
+    if ((REPHA_VISARGA_WORDS.has(word1) || (preV !== 'अ' && preV !== 'आ')) && (ACH_SVARA.has(first2) || HASH.has(first2))) {
       const joined = composeDevanagari([...ph1.slice(0, -1), 'र', ...ph2]);
       return {
         word1,
@@ -547,10 +584,11 @@ export function synthesizeSandhi(
       };
     }
 
-    // 3.3 शश्छोऽटि (8.4.63): पदान्त झय् (त/द आदि) + श + अट् -> च्छ
-    if (TAVARGA.has(last1) && last1 !== 'न' && first2 === 'श' && (ACH_SVARA.has(ph2[1] ?? '') || ph2[1] === 'र' || ph2[1] === 'व')) {
-      const chhaJoined = composeDevanagari([...ph1.slice(0, -1), 'च', 'छ', ...ph2.slice(1)]);
-      const shchuAlt = composeDevanagari([...ph1.slice(0, -1), 'च', ...ph2]);
+    // 3.3 शश्छोऽटि (8.4.63): पदान्त झय् + श + अट् -> छ् विकल्प
+    if (CHHATVA_JHAY.has(last1) && first2 === 'श' && AT_SECOND.has(ph2[1] ?? '')) {
+      const lead = TAVARGA.has(last1) ? 'च' : last1;
+      const chhaJoined = composeDevanagari([...ph1.slice(0, -1), lead, 'छ', ...ph2.slice(1)]);
+      const shchuAlt = composeDevanagari([...ph1.slice(0, -1), lead, ...ph2]);
       return {
         word1,
         word2,
@@ -560,9 +598,9 @@ export function synthesizeSandhi(
         ruleId: 'HAL_CHHATVA',
         sutraRef: '8.4.63',
         sutraText: 'शश्छोऽटि',
-        explanation: `श्चुत्व (8.4.40) के बाद अट्-परक शकार को विकल्प से छकार (8.4.63) होकर '${chhaJoined}' सिद्ध होता है।`,
+        explanation: `झय् ('${last1}्') के परे अट्-परक शकार को विकल्प से छकार (8.4.63) होकर '${chhaJoined}' सिद्ध होता है।`,
         steps: [
-          { stage: `${word1} + ${word2} → श्चुत्व`, sutras: ['8.4.40'] },
+          { stage: `${word1} + ${word2}${TAVARGA.has(last1) ? ' → श्चुत्व' : ''}`, sutras: TAVARGA.has(last1) ? ['8.4.40'] : ['8.2.39'] },
           { stage: chhaJoined, sutras: ['8.4.63'] },
         ],
       };
@@ -590,8 +628,12 @@ export function synthesizeSandhi(
       };
     }
 
-    // 3.5 ष्टुना ष्टुः (8.4.41)
-    if (SHTU_MAP[last1] !== undefined && TAVARGA_WITH_SHA.has(first2)) {
+    // 3.5 ष्टुना ष्टुः (8.4.41) — तोः षि (8.4.43) से तवर्ग + ष निषिद्ध
+    if (
+      SHTU_MAP[last1] !== undefined &&
+      ((last1 === 'स' && TAVARGA_WITH_SHA.has(first2)) ||
+        (TAVARGA.has(last1) && TAVARGA_RETRO_ONLY.has(first2)))
+    ) {
       const isVoiced = first2 === 'ड' || first2 === 'ढ' || first2 === 'ण';
       const sub = isVoiced && (last1 === 'त' || last1 === 'द') ? 'ड' : SHTU_MAP[last1]!;
       const joined = composeDevanagari([...ph1.slice(0, -1), sub, ...ph2]);
@@ -869,7 +911,7 @@ function extractPratipadika(raw: string, preserveVisarga = false): string {
 
   // Strip common Sup endings if user entered inflected form
   const stripped = clean
-    .replace(/(?:स्य|ायाः|आयाम्|ेभ्यः|ाभ्यः|आनाम्|एषु|आसु|ेसु)$/, '')
+    .replace(/(?:स्य|ायाः|ायाम्|ेभ्यः|ाभ्यः|ानाम्|ेषु|ासु|ेसु)$/, '')
     .replace(/(?:ात्|ाय|ेन|ेण)$/, '')
     .replace(/(?:ः|म्|ं)$/, '');
   if (stripped.length >= 2) return stripped;
@@ -897,18 +939,20 @@ function buildFinalPadanta(stem: string, samasaType: SamasaTypeId, subType: Sama
   }
 
   if (samasaType === 'dvandva') {
-    // 2.2.29 इतरेतर-द्वन्द्व: ऋ-कारान्त मातापितरौ or अ-कारान्त dual औ
+    // 2.2.29 इतरेतर-द्वन्द्व: ऋ-कारान्त मातापितरौ, आकारान्त -> ए (रमे), इ/उ -> दीर्घ, अकारान्त -> औ, अन् -> आनौ
     if (uttaraStem === 'पितृ' && purvaStem === 'मातृ') return `${stem.slice(0, -1)}रौ`;
+    if (stem.endsWith('न्') && ph.length >= 3 && ph[ph.length - 2] === 'अ') {
+      return `${composeDevanagari([...ph.slice(0, -2), 'आ', 'न', 'औ'])}`;
+    }
     if (last === 'अ') return `${composeDevanagari([...ph.slice(0, -1), 'औ'])}`;
-    if (last === 'इ' || last === 'उ') return composeDevanagari([...ph, 'औ']);
+    if (last === 'आ') return `${composeDevanagari([...ph.slice(0, -1), 'ए'])}`;
+    if (last === 'इ' || last === 'ई') return composeDevanagari([...ph.slice(0, -1), 'ई']);
+    if (last === 'उ' || last === 'ऊ') return composeDevanagari([...ph.slice(0, -1), 'ऊ']);
     return `${stem}ः`;
   }
 
   // Tatpuruṣa / Karmadhāraya / Bahuvrīhi
-  if (uttaraStem === 'अम्बर' || uttaraStem === 'उत्पल' || uttaraStem === 'जल' || uttaraStem === 'वन' || uttaraStem === 'आलय' ? false : false) {
-    return `${stem}ः`;
-  }
-  const neuterUttara = new Set(['उत्पल', 'फल', 'क्षेत्र', 'ज्ञान', 'बल', 'गृह', 'धन', 'वस्त्र', 'नगर', 'कमल', 'अन्न', 'रूप']);
+  const neuterUttara = new Set(['उत्पल', 'फल', 'क्षेत्र', 'ज्ञान', 'बल', 'गृह', 'धन', 'वस्त्र', 'नगर', 'कमल', 'अन्न', 'रूप', 'मुख']);
   if (samasaType !== 'bahuvrihi' && neuterUttara.has(uttaraStem)) {
     return last === 'अ' ? `${stem}म्` : stem;
   }
@@ -958,14 +1002,15 @@ export function synthesizeSamasa(input: SamasaSynthesisInput): SamasaSynthesisRe
       sutras: startsVowel ? ['2.2.6', '6.3.73', '6.3.74'] : ['2.2.6', '6.3.73'],
     });
   } else if (NA_LOPA_STEMS.has(purvaStem) || purvaStem.endsWith('न्')) {
-    if (purvaStem === 'राजन्' || purvaStem === 'आत्मन्' || purvaStem === 'कर्मन्' || purvaStem === 'नामन्' || purvaStem === 'ब्रह्मन्') {
-      purvaStem = purvaStem.slice(0, -2); // अन् -> अ
+    const pPh = decomposeDevanagari(purvaStem);
+    if (purvaStem.endsWith('न्') && pPh.length >= 3 && pPh[pPh.length - 2] === 'अ') {
+      purvaStem = composeDevanagari(pPh.slice(0, -1)); // राजन् -> राज / आत्मन् -> आत्म (अन् -> अ)
       steps.push({
         stage: `नलोपः प्रातिपदिकान्तस्य → ${purvaStem}`,
         sutras: ['8.2.7'],
       });
-    } else if (NA_LOPA_STEMS.has(purvaStem)) {
-      purvaStem = purvaStem.slice(0, -1); // हस्तिन् -> हस्ति
+    } else if (purvaStem.endsWith('न्')) {
+      purvaStem = composeDevanagari(pPh.slice(0, -1)); // हस्तिन्/शशिन् -> हस्ति/शशि
       steps.push({
         stage: `नलोपः प्रातिपदिकान्तस्य → ${purvaStem}`,
         sutras: ['8.2.7'],
@@ -1000,8 +1045,8 @@ export function synthesizeSamasa(input: SamasaSynthesisInput): SamasaSynthesisRe
     });
   }
 
-  // Step 4: समासान्त टच् (5.4.91: महा + राजन् -> महाराज)
-  if (SAMASANTA_TACH_ENDS.has(uttaraStem)) {
+  // Step 4: समासान्त टच् (5.4.91: तत्पुरुष/कर्मधारय में महा + राजन् -> महाराज; द्वन्द्व में अप्रवृत्त)
+  if (input.samasaType !== 'dvandva' && input.samasaType !== 'bahuvrihi' && SAMASANTA_TACH_ENDS.has(uttaraStem)) {
     const adjusted = uttaraStem === 'राजन्' ? 'राज' : uttaraStem === 'सखि' ? 'सख' : 'अह';
     steps.push({
       stage: `समासान्त टच् (5.4.91): ${uttaraStem} → ${adjusted}`,
