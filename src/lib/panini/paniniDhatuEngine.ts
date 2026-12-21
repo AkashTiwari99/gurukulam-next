@@ -29,7 +29,7 @@ import {
 
 export type DhatuGanaCode = '01' | '02' | '03' | '04' | '05' | '06' | '07' | '08' | '09' | '10';
 export type DhatuSynthPada = 'P' | 'A';
-export type DhatuSynthVoice = 'kartari' | 'karmani' | 'nich_kartari' | 'san_kartari' | 'yang_karmani';
+export type DhatuSynthVoice = 'kartari' | 'karmani' | 'nich_kartari' | 'san_kartari' | 'yang_karmani' | 'yangluk_kartari';
 export type DhatuSynthLakaraId = 'lat' | 'lot' | 'lang' | 'vidhiling' | 'lrut' | 'lut' | 'lrung' | 'ashirling';
 
 export interface DhatuGanaLesson {
@@ -1158,6 +1158,13 @@ export function synthesizeDhatuParadigm(
       ...conjugateThematic(root, rootPh.length, sanStemPh, pada, '3.1.7', 'सन् (इच्छायाम्)', ['6.1.9', '7.4.79']),
       buildLrutTable(root, rootPh, pada, 'kartari'),
     ];
+  } else if (voice === 'yangluk_kartari') {
+    const yangLukStemPh = buildYangLukStem(root, rootPh);
+    angaDisplay = composeDevanagari(yangLukStemPh);
+    lakaras = [
+      ...buildYangLukTableSet(root, yangLukStemPh),
+      buildLrutTable(root, rootPh, 'P', 'kartari'),
+    ];
   } else if (voice === 'yang_karmani') {
     const yangStemPh = buildYangIntensiveStem(root, rootPh);
     angaDisplay = composeDevanagari(yangStemPh);
@@ -1167,7 +1174,14 @@ export function synthesizeDhatuParadigm(
     ];
   }
 
-  const extendedLakaras = buildExtendedLakaras(root, rootPh, pada, voice === 'karmani' || voice === 'yang_karmani' ? 'A' : pada, lakaras[4]!);
+  const lrutForExt = lakaras.find((l) => l.id === 'lrut') ?? lakaras[lakaras.length - 1]!;
+  const extendedLakaras = buildExtendedLakaras(
+    root,
+    rootPh,
+    pada,
+    voice === 'karmani' || voice === 'yang_karmani' ? 'A' : pada,
+    lrutForExt,
+  );
 
   return {
     root,
@@ -1221,6 +1235,83 @@ function buildYangIntensiveStem(rootDisplay: string, rootPh: ReadonlyArray<strin
   const strengthened =
     lastAbh === 'अ' ? [...abh.slice(0, -1), 'आ'] : lastAbh === 'इ' ? [...abh.slice(0, -1), 'ए'] : [...abh.slice(0, -1), 'ओ'];
   return [...strengthened, ...rootPh, 'य', 'अ'];
+}
+
+function buildYangLukStem(rootDisplay: string, rootPh: ReadonlyArray<string>): ReadonlyArray<string> {
+  const IRREG_YANGLUK: Readonly<Record<string, string>> = {
+    भू: 'बोभू', कृ: 'चरीकृ', गम्: 'जङ्गम्', नी: 'नेनी', पा: 'पापा', दा: 'दादा',
+  };
+  if (IRREG_YANGLUK[rootDisplay]) return decomposeDevanagari(IRREG_YANGLUK[rootDisplay]!);
+  const abh = buildAbhyasaReduplication(rootPh);
+  const lastAbh = abh[abh.length - 1] ?? 'अ';
+  const strengthened =
+    lastAbh === 'अ' ? [...abh.slice(0, -1), 'आ'] : lastAbh === 'इ' ? [...abh.slice(0, -1), 'ए'] : [...abh.slice(0, -1), 'ओ'];
+  return [...strengthened, ...rootPh];
+}
+
+function buildYangLukTableSet(
+  rootDisplay: string,
+  stemPh: ReadonlyArray<string>,
+): ReadonlyArray<DhatuSynthLakaraTable> {
+  const last = stemPh[stemPh.length - 1] ?? '';
+  const strongPh =
+    last === 'ऊ' || last === 'उ'
+      ? [...stemPh.slice(0, -1), 'अ', 'व', 'ई']
+      : last === 'ऋ'
+        ? [...stemPh.slice(0, -1), 'अ', 'र', 'ई']
+        : CONSONANTS.has(last)
+          ? [...stemPh, 'ई']
+          : stemPh;
+  const beforeVowelPh =
+    last === 'ऊ' || last === 'उ'
+      ? [...stemPh.slice(0, -1), 'उ', 'व']
+      : last === 'ई' || last === 'इ'
+        ? [...stemPh.slice(0, -1), 'इ', 'य']
+        : last === 'ऋ'
+          ? [...stemPh.slice(0, -1), 'र']
+          : stemPh;
+
+  const strongForms: ReadonlyArray<string> = [
+    `${composeDevanagari(strongPh)}ति`,
+    `${composeDevanagari(stemPh)}तः`,
+    composeDevanagari([...beforeVowelPh, 'अ', 'त', 'इ']),
+    `${composeDevanagari(strongPh)}षि`,
+    `${composeDevanagari(stemPh)}थः`,
+    `${composeDevanagari(stemPh)}थ`,
+    `${composeDevanagari(strongPh)}मि`,
+    `${composeDevanagari(stemPh)}वः`,
+    `${composeDevanagari(stemPh)}मः`,
+  ];
+
+  const latRows: DhatuSynthCell[] = strongForms.map((cleanSurf, idx) => {
+    const pIdx = Math.floor(idx / 3);
+    const vIdx = idx % 3;
+    const nat = applyRootNatva(applySuffixShatva(cleanSurf), stemPh.length);
+    return {
+      purushaIndex: pIdx,
+      vachanaIndex: vIdx,
+      surface: nat.text,
+      steps: [
+        { stage: `${rootDisplay} + यङ्लुक् (अदादि · लुक्)`, sutras: ['3.1.22', '2.4.74'] },
+        { stage: `${composeDevanagari(stemPh)} + ${vIdx === 0 && pIdx === 0 ? 'ईट् (7.3.94)' : 'सार्वधातुक'}`, sutras: ['7.4.82', '7.3.94'] },
+        { stage: nat.text, sutras: ['3.4.78'] },
+      ],
+    };
+  });
+
+  const latTable: DhatuSynthLakaraTable = {
+    id: 'lat',
+    label: 'लट्',
+    english: 'Present (यङ्लुक्)',
+    sutraRef: '2.4.74',
+    rows: [
+      [latRows[0]!, latRows[1]!, latRows[2]!],
+      [latRows[3]!, latRows[4]!, latRows[5]!],
+      [latRows[6]!, latRows[7]!, latRows[8]!],
+    ],
+  };
+
+  return [latTable];
 }
 
 function buildExtendedLakaras(

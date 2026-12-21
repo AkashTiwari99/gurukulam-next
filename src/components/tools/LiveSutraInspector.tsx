@@ -281,7 +281,7 @@ export function LiveSutraInspector({
                   <div className="font-devanagari font-medium text-textPrimary">
                     {formatOut(ex.word)} —{' '}
                     <span className="font-normal text-textSecondary">
-                      {formatOut(ex.text)} ({ex.loc})
+                      {formatOut(ex.text)}
                     </span>
                   </div>
                   {ex.ref && (
@@ -295,8 +295,8 @@ export function LiveSutraInspector({
             <ul className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-canvas">
               {corpusExamples.map((ex, i) => (
                 <li key={`${ex.verseId}-${i}`} className="p-2.5 space-y-0.5">
-                  <div className="font-mono text-textMuted">
-                    Rāmāyaṇa {ex.verseId} ·{' '}
+                  <div className="text-textMuted">
+                    Vālmīki Rāmāyaṇa ·{' '}
                     <span className="text-textPrimary font-devanagari">{formatOut(ex.matchedText)}</span>
                   </div>
                   <div className="text-textSecondary">{ex.explanation}</div>

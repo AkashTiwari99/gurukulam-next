@@ -185,9 +185,9 @@ export function CandrikaReferenceView({
                               key={code}
                               type="button"
                               onClick={() => onSelectDhatuCode(code)}
-                              className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-surface px-2 py-0.5 font-mono text-xs text-accent tabular-nums hover:border-accent transition-colors"
+                              className="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-surface px-2 py-0.5 text-xs text-accent hover:border-accent transition-colors"
                             >
-                              <span>{code}</span>
+                              <span>Open Dhātu</span>
                               <ArrowRight className="w-3.5 h-3.5 stroke-[1.5]" />
                             </button>
                           ))}
@@ -263,8 +263,7 @@ export function CandrikaReferenceView({
                                     onClick={() => onSelectDhatuCode(code)}
                                     className="rounded-md border border-border-subtle bg-surface px-2 py-0.5 font-devanagari text-xs text-textPrimary hover:border-accent transition-colors"
                                   >
-                                    {formatOut(entry.form)}{' '}
-                                    <span className="font-mono text-xs text-accent tabular-nums">({code})</span>
+                                    {formatOut(entry.form)}
                                   </button>
                                 ));
                               }

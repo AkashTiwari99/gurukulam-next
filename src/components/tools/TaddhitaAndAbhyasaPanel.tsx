@@ -305,7 +305,7 @@ export function AbhyasaDrillsView({
           <div className="space-y-1">
             <h3 className="text-base font-medium text-textPrimary flex items-center gap-2">
               <Award className="w-4 h-4 stroke-[1.5] text-accent" aria-hidden="true" />
-              <span>Aṣṭādhyāyī Abhyāsa Arena (अभ्यास-केन्द्रम्)</span>
+              <span>Vyākaraṇa Praśnottarī (व्याकरण-प्रश्नोत्तरी · Practice)</span>
             </h3>
             <p className="text-xs text-textSecondary">
               Deterministic drills generated live from Pāṇinian synthesis rules—every answer reveals the exact Aṣṭādhyāyī sūtras &amp; Prakriyā.

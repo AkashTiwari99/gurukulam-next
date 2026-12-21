@@ -222,10 +222,10 @@ export function ShastraDarshanaTab({
               onChange={(e) => setAdhikaranaFilter(e.target.value)}
               className="w-full sm:w-auto max-w-md rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 text-xs text-textPrimary focus:border-accent focus:outline-none"
             >
-              <option value="ALL">All Adhikaraṇas ({mbChunks.length} sections)</option>
+              <option value="ALL">All Adhikaraṇas</option>
               {mbAdhikaranas.map(([idStr, name]) => (
                 <option key={idStr} value={idStr}>
-                  {formatOut(`अधिकरण ${idStr}: ${name}`)}
+                  {formatOut(name)}
                 </option>
               ))}
             </select>
@@ -269,10 +269,10 @@ export function ShastraDarshanaTab({
                 onChange={(e) => setSamuddeshaFilter(e.target.value)}
                 className="w-full sm:w-auto rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 text-xs text-textPrimary focus:border-accent focus:outline-none"
               >
-                <option value="ALL">All 14 Samuddeśas</option>
+                <option value="ALL">All Samuddeśas</option>
                 {Object.entries(KANDA3_SAMUDDESHA).map(([num, label]) => (
                   <option key={num} value={num}>
-                    {num}. {formatOut(label)}
+                    {formatOut(label)}
                   </option>
                 ))}
               </select>
@@ -303,8 +303,8 @@ export function ShastraDarshanaTab({
                   className="rounded-xl border border-border-subtle bg-surface p-5 space-y-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-textMuted font-devanagari tabular-nums">
-                      {formatOut('अधिकरण')} {m.adhikarana_id}: {formatOut(m.adhikarana_name)} (Section {m.chunk_id})
+                    <span className="text-xs font-medium text-textMuted font-devanagari">
+                      {formatOut('अधिकरणम्')} · {formatOut(m.adhikarana_name)}
                     </span>
                     {(m.pradeep || m.uddyot) && (
                       <button
@@ -379,17 +379,18 @@ export function ShastraDarshanaTab({
               const open = expandedCommentKey === `vp-${swKey}`;
               const samuddeshaTitle = it.samuddesh
                 ? KANDA3_SAMUDDESHA[it.samuddesh]
-                  ? `${formatOut(KANDA3_SAMUDDESHA[it.samuddesh]!)} (${it.samuddesh})`
+                  ? formatOut(KANDA3_SAMUDDESHA[it.samuddesh]!)
                   : formatOut(it.samuddesh)
                 : '';
+              const kandaLabel = it.kanda === '1' ? 'Brahmakāṇḍa' : it.kanda === '2' ? 'Vākyakāṇḍa' : 'Prakīrṇakāṇḍa';
               return (
                 <article
                   key={`${it.num}-${swKey}`}
                   className="rounded-xl border border-border-subtle bg-surface p-5 space-y-2.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-mono text-textMuted tabular-nums">
-                      {swKey} {samuddeshaTitle ? `· ${samuddeshaTitle}` : ''}
+                    <span className="text-textMuted">
+                      Vākyapadīyam · {kandaLabel}{samuddeshaTitle ? ` · ${samuddeshaTitle}` : ''}
                     </span>
                     {swText && (
                       <button
@@ -451,8 +452,8 @@ export function ShastraDarshanaTab({
                   className="rounded-xl border border-border-subtle bg-surface p-5 space-y-2.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-devanagari font-medium text-textMuted tabular-nums">
-                      {formatOut(b.section || (b.num === 0 ? 'मङ्गलाचरणम्' : `प्रकरण ${b.num}`))} {b.kaarika_id ? `(Kārikā ${b.kaarika_id})` : `(Section ${b.num})`}
+                    <span className="font-devanagari font-medium text-textMuted">
+                      {formatOut(b.section || (b.num === 0 ? 'मङ्गलाचरणम्' : 'वैय्याकरणभूषणसारः'))}
                     </span>
                     {b.vyakhyaa && (
                       <button
@@ -521,8 +522,8 @@ export function ShastraDarshanaTab({
                   className="p-3 space-y-1"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="font-mono text-xs text-textMuted tabular-nums">
-                      Sūtra {l.id} {l.adhikaar ? `· ${formatOut(l.adhikaar)}` : ''}
+                    <div className="text-xs font-devanagari text-textMuted">
+                      {l.adhikaar ? formatOut(l.adhikaar) : formatOut('लिङ्गानुशासनम्')}
                     </div>
                   </div>
                   <div className="font-devanagari text-sm text-textPrimary leading-relaxed">

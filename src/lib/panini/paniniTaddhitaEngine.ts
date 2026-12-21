@@ -27,7 +27,18 @@ export type TaddhitaPratyayaId =
   | 'tasil'
   | 'tral'
   | 'da'
-  | 'thal';
+  | 'thal'
+  | 'tarap'
+  | 'tamap'
+  | 'iyasun'
+  | 'ishthan'
+  | 'vati'
+  | 'itach'
+  | 'kan'
+  | 'yat'
+  | 'nyat'
+  | 'chvi'
+  | 'sati';
 
 export interface TaddhitaMeta {
   readonly id: TaddhitaPratyayaId;
@@ -51,6 +62,17 @@ export const TADDHITA_CATALOG: ReadonlyArray<TaddhitaMeta> = [
   { id: 'tral', name: 'त्रल् (त्र)', sutraId: '5.3.10', sutraText: 'सप्तम्यास्त्रल्', semanticMeaning: 'स्थान-सप्तमी अव्यय (सर्व → सर्वत्र)', sampleStems: ['सर्व', 'अन्य', 'एक', 'यद्'] },
   { id: 'da', name: 'दा', sutraId: '5.3.15', sutraText: 'सर्वैकान्यकिंयत्तदः काले दा', semanticMeaning: 'कालवाचक अव्यय (सर्व → सर्वदा)', sampleStems: ['सर्व', 'एक', 'तद्', 'यद्'] },
   { id: 'thal', name: 'थाल् (था)', sutraId: '5.3.23', sutraText: 'प्रकारवचने थाल्', semanticMeaning: 'प्रकारवाचक अव्यय (सर्व → सर्वथा)', sampleStems: ['सर्व', 'अन्य', 'तद्', 'यद्'] },
+  { id: 'tarap', name: 'तरप् (तर)', sutraId: '5.3.57', sutraText: 'द्विवचनविभज्योपपदे तरबीयसुनौ', semanticMeaning: 'तुलना / द्वयोर्मध्ये अतिशयः (लघु → लघुतरः)', sampleStems: ['लघु', 'गुरु', 'प्रिय', 'उच्च'] },
+  { id: 'tamap', name: 'तमप् (तम)', sutraId: '5.3.55', sutraText: 'अतिशायने तमबिष्ठनौ', semanticMeaning: 'सर्वोत्कृष्ट-अतिशयः (लघु → लघुतमः)', sampleStems: ['लघु', 'गुरु', 'प्रिय', 'श्रेष्ठ'] },
+  { id: 'iyasun', name: 'ईयसुन् (ईयान्)', sutraId: '5.3.57', sutraText: 'द्विवचनविभज्योपपदे तरबीयसुनौ (टेः लोपः)', semanticMeaning: 'तुलना-ईयसुन् (लघु → लघीयान्, गुरु → गरीयान्)', sampleStems: ['लघु', 'गुरु', 'प्रिय', 'पटु'] },
+  { id: 'ishthan', name: 'इष्ठन् (इष्ठ)', sutraId: '5.3.55', sutraText: 'अतिशायने तमबिष्ठनौ (टेः लोपः)', semanticMeaning: 'सर्वोच्च-इष्ठन् (लघु → लघिष्ठः, गुरु → गरिष्ठः)', sampleStems: ['लघु', 'गुरु', 'प्रिय', 'पटु'] },
+  { id: 'vati', name: 'वति (वत्)', sutraId: '5.1.115', sutraText: 'तेन तुल्यं क्रिया चेद्वतिः', semanticMeaning: 'समानार्थ-अव्यय (राम → रामवत्, सूर्य → सूर्यवत्)', sampleStems: ['राम', 'सूर्य', 'गुरु', 'सिंह'] },
+  { id: 'itach', name: 'इतच् (इत)', sutraId: '5.2.36', sutraText: 'तदस्य सञ्जातं तारकादिभ्य इतच्', semanticMeaning: 'जातार्थ-विशेषणम् (तारका → तारकितः, पल्लव → पल्लवितः)', sampleStems: ['तारका', 'पल्लव', 'पुष्प', 'कण्टक'] },
+  { id: 'kan', name: 'कन् (क)', sutraId: '5.3.70', sutraText: 'प्रागिवात्कः (अल्पार्थे / स्वार्थे)', semanticMeaning: 'अल्पार्थक / स्वार्थिक (बाल → बालकः, अश्व → अश्वकः)', sampleStems: ['बाल', 'अश्व', 'पुत्र', 'वृक्ष'] },
+  { id: 'yat', name: 'यत् (य)', sutraId: '5.1.6', sutraText: 'शरीरावयवाद्यत् (तत्र भवम्)', semanticMeaning: 'तत्र भवम् / योग्यम् (दन्त → दन्त्यः, कण्ठ → कण्ठ्यः)', sampleStems: ['दन्त', 'कण्ठ', 'तालु', 'ओष्ठ'] },
+  { id: 'nyat', name: 'ण्यत् (य + आदिवृद्धिः)', sutraId: '5.1.26', sutraText: 'शताच्च ठन्यतावशते', semanticMeaning: 'भव/योग्य + आदिवृद्धिः (न्याय → न्याय्यः, सेना → सैन्यः)', sampleStems: ['न्याय', 'सेना', 'चातुर्मास', 'लोक'] },
+  { id: 'chvi', name: 'च्वि (ई-भावः)', sutraId: '5.4.50', sutraText: 'अभूततद्भावे कृभ्वस्तियोगे संपद्यकर्तरि च्विः', semanticMeaning: 'अभूततद्भाव-प्रयोगः (शुक्ल → शुक्ली + कृ/भू/अस्)', sampleStems: ['शुक्ल', 'कृष्ण', 'नव', 'एक'] },
+  { id: 'sati', name: 'साति (सात्)', sutraId: '5.4.52', sutraText: 'विभाषा साति कार्त्स्न्ये', semanticMeaning: 'सम्पूर्णतया परिणमनम् (अग्नि → अग्निसात्, भस्म → भस्मसात्)', sampleStems: ['अग्नि', 'भस्म', 'राजा', 'आत्मन्'] },
 ];
 
 const ADIVRDDHI_MAP: Readonly<Record<string, ReadonlyArray<string>>> = {
@@ -207,6 +229,80 @@ export function synthesizeTaddhitaForm(
     const derived = composeDevanagari([...adjPh, 'म', 'य', 'अ']);
     steps.push({ stage: `${stem} + मयट् → ${derived}म्`, sutras: ['4.3.143'] });
     return { stem, pratyaya: meta, derivedStem: derived, masculine: `${derived}ः`, feminine: `${derived}ी`, neuter: `${derived}म्`, isAvyaya: false, steps };
+  }
+
+  if (pratyayaId === 'tarap' || pratyayaId === 'tamap') {
+    const suf = pratyayaId === 'tarap' ? 'तर' : 'तम';
+    const derived = `${stem}${suf}`;
+    steps.push({ stage: `${stem} + ${suf} → ${derived}ः`, sutras: [meta.sutraId] });
+    return { stem, pratyaya: meta, derivedStem: derived, masculine: `${derived}ः`, feminine: `${derived}ा`, neuter: `${derived}म्`, isAvyaya: false, steps };
+  }
+
+  if (pratyayaId === 'iyasun' || pratyayaId === 'ishthan') {
+    const IRREG_COMP: Readonly<Record<string, readonly [string, string]>> = {
+      गुरु: ['गरीयस्', 'गरिष्ठ'],
+      प्रिय: ['प्रेयस्', 'प्रेष्ठ'],
+      बहु: ['भूयस्', 'भूयिष्ठ'],
+      प्रशस्य: ['श्रेयस्', 'श्रेष्ठ'],
+    };
+    const preset = IRREG_COMP[stem];
+    const baseRoot = preset
+      ? (pratyayaId === 'iyasun' ? preset[0] : preset[1])
+      : composeDevanagari([
+          ...ph.slice(0, -1),
+          ...(pratyayaId === 'iyasun' ? ['ई', 'य', 'स'] : ['इ', 'ष', 'ठ', 'अ']),
+        ]);
+    if (pratyayaId === 'iyasun') {
+      const mascNom = baseRoot.replace(/यस्$/, 'यान्');
+      const femNom = baseRoot.replace(/यस्$/, 'यसी');
+      const neutNom = baseRoot.replace(/यस्$/, 'यः');
+      steps.push({ stage: `टेः लोपः (6.4.155) + ईयसुन् → ${mascNom}`, sutras: ['5.3.57', '6.4.155'] });
+      return { stem, pratyaya: meta, derivedStem: baseRoot, masculine: mascNom, feminine: femNom, neuter: neutNom, isAvyaya: false, steps };
+    }
+    steps.push({ stage: `टेः लोपः (6.4.155) + इष्ठन् → ${baseRoot}ः`, sutras: ['5.3.55', '6.4.155'] });
+    return { stem, pratyaya: meta, derivedStem: baseRoot, masculine: `${baseRoot}ः`, feminine: `${baseRoot}ा`, neuter: `${baseRoot}म्`, isAvyaya: false, steps };
+  }
+
+  if (pratyayaId === 'itach') {
+    const bha = dropBhaFinalVowel(ph);
+    const derived = composeDevanagari([...bha, 'इ', 'त', 'अ']);
+    steps.push({ stage: `यस्येति च (6.4.148) + इतच् → ${derived}ः`, sutras: ['5.2.36', '6.4.148'] });
+    return { stem, pratyaya: meta, derivedStem: derived, masculine: `${derived}ः`, feminine: `${derived}ा`, neuter: `${derived}म्`, isAvyaya: false, steps };
+  }
+
+  if (pratyayaId === 'kan') {
+    const derived = `${stem}क`;
+    steps.push({ stage: `${stem} + कन् → ${derived}ः`, sutras: ['5.3.70'] });
+    return { stem, pratyaya: meta, derivedStem: derived, masculine: `${derived}ः`, feminine: `${stem}का`, neuter: `${derived}म्`, isAvyaya: false, steps };
+  }
+
+  if (pratyayaId === 'yat') {
+    const bha = last === 'उ' ? [...ph.slice(0, -1), 'अ', 'व'] : dropBhaFinalVowel(ph);
+    const derived = composeDevanagari([...bha, 'य', 'अ']);
+    steps.push({ stage: `यस्येति च / ओर्गुणः → ${derived}ः`, sutras: ['5.1.6', '6.4.148'] });
+    return { stem, pratyaya: meta, derivedStem: derived, masculine: `${derived}ः`, feminine: `${derived}ा`, neuter: `${derived}म्`, isAvyaya: false, steps };
+  }
+
+  if (pratyayaId === 'nyat') {
+    const vrd = applyAdiVriddhi(ph);
+    const bha = dropBhaFinalVowel(vrd.ph);
+    const derived = composeDevanagari([...bha, 'य', 'अ']);
+    steps.push({ stage: `आदिवृद्धिः (7.2.117) + ण्यत् → ${derived}ः`, sutras: ['5.1.26', '7.2.117', '6.4.148'] });
+    return { stem, pratyaya: meta, derivedStem: derived, masculine: `${derived}ः`, feminine: `${derived}ा`, neuter: `${derived}म्`, isAvyaya: false, steps };
+  }
+
+  if (pratyayaId === 'chvi') {
+    const baseClean = last === 'न' ? ph.slice(0, -1) : dropBhaFinalVowel(ph);
+    const derived = composeDevanagari([...baseClean, 'ई']);
+    steps.push({ stage: `अस्य च्वौ (7.4.32 अ→ई) → ${derived} (कृ/भू/अस् योगे)`, sutras: ['5.4.50', '7.4.32'] });
+    return { stem, pratyaya: meta, derivedStem: derived, masculine: `${derived}भवति`, feminine: `${derived}करोति`, neuter: `${derived}स्यात्`, isAvyaya: true, steps };
+  }
+
+  if (pratyayaId === 'sati' || pratyayaId === 'vati') {
+    const suf = pratyayaId === 'sati' ? 'सात्' : 'वत्';
+    const avyaya = `${stem.replace(/न्$/, '').replace(/ा$/, 'अ')}${suf}`;
+    steps.push({ stage: `${avyaya} (अव्ययसंज्ञा · 1.1.38)`, sutras: [meta.sutraId, '1.1.38'] });
+    return { stem, pratyaya: meta, derivedStem: avyaya, masculine: avyaya, feminine: avyaya, neuter: avyaya, isAvyaya: true, steps };
   }
 
   // Avyaya Taddhitas (1.1.38 तद्धितश्चासर्वविभक्तिः): तसिल्, त्रल्, दा, थाल्

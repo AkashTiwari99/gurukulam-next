@@ -79,28 +79,26 @@ export function SanskritRichText({
 
         if (seg.kind === 'link') {
           return (
-            <a
-              key={idx}
-              href={seg.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-accent underline underline-offset-2 hover:text-accent-hover transition-colors"
-            >
+            <span key={idx} className="font-medium text-textPrimary">
               {formatOut(seg.label)}
-            </a>
+            </span>
           );
         }
 
         if (seg.kind === 'citation') {
-          const expandedCitation = seg.text
-            .replace(/^SK\s+/, 'Siddhānta Kaumudī ')
-            .replace(/^LSK\s+/, 'Laghu Siddhānta Kaumudī ');
+          const bookName = seg.text.startsWith('LSK')
+            ? 'Laghu Siddhānta Kaumudī'
+            : seg.text.startsWith('SK')
+              ? 'Siddhānta Kaumudī'
+              : seg.text.startsWith('PB')
+                ? 'Paribhāṣenduśekhara'
+                : seg.text.replace(/[\d०-९\s]+$/g, '').trim() || 'Śāstra Reference';
           return (
             <span
               key={idx}
-              className="mx-1 inline-flex items-center rounded bg-subtle px-1.5 py-0.5 font-mono text-xs text-textMuted tabular-nums"
+              className="mx-1 inline-flex items-center rounded bg-subtle px-1.5 py-0.5 text-xs text-textMuted"
             >
-              {expandedCitation}
+              {bookName}
             </span>
           );
         }

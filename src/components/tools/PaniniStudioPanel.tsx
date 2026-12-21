@@ -23,6 +23,7 @@ import { AshtadhyayiTreeExplorer } from '@/components/tools/AshtadhyayiTreeExplo
 import { CandrikaReferenceView } from '@/components/tools/CandrikaReferenceView';
 import { LiveSutraInspector } from '@/components/tools/LiveSutraInspector';
 import { SanskritRichText } from '@/components/tools/SanskritRichText';
+import { ShabdabodhaAnalyzerPanel } from '@/components/tools/ShabdabodhaAnalyzerPanel';
 import { AbhyasaDrillsView, TaddhitaAndNamadhatuView } from '@/components/tools/TaddhitaAndAbhyasaPanel';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import {
@@ -101,6 +102,7 @@ export type StudioMode =
   | 'dhatu'
   | 'sandhi'
   | 'taddhita'
+  | 'shabdabodha'
   | 'sutra'
   | 'pratyahara'
   | 'abhyasa'
@@ -118,9 +120,10 @@ const STUDIO_MODES: ReadonlyArray<ModeTabConfig> = [
   { id: 'dhatu', label: 'Dhātu & Sanādi', icon: Layers },
   { id: 'sandhi', label: 'Sandhi & Samāsa', icon: Split },
   { id: 'taddhita', label: 'Taddhita & Nāmadhātu', icon: Tag },
+  { id: 'shabdabodha', label: 'Vākyānvaya & Kāraka', icon: GitBranch },
   { id: 'sutra', label: 'Aṣṭādhyāyī', icon: BookOpen },
   { id: 'pratyahara', label: 'Pratyāhāra & Śikṣā', icon: HelpCircle },
-  { id: 'abhyasa', label: 'Abhyāsa Drills', icon: Award },
+  { id: 'abhyasa', label: 'Praśnottarī (Practice)', icon: Award },
 ];
 
 const DHATU_VOICE_OPTIONS: ReadonlyArray<{ readonly key: DhatuVoiceKey; readonly label: string }> = [
@@ -341,6 +344,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
     dhatu: null,
     sandhi: null,
     taddhita: null,
+    shabdabodha: null,
     sutra: null,
     pratyahara: null,
     abhyasa: null,
@@ -1229,9 +1233,9 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                       </p>
                     )}
                     {useLexiconRows && (selectedStem.sk || selectedStem.lsk) && (
-                      <div className="flex flex-wrap gap-1.5 pt-1 text-xs font-mono text-textMuted tabular-nums">
-                        {selectedStem.sk && <span className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5">Siddhānta Kaumudī {selectedStem.sk}</span>}
-                        {selectedStem.lsk && <span className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5">Laghu Siddhānta Kaumudī {selectedStem.lsk}</span>}
+                      <div className="flex flex-wrap gap-1.5 pt-1 text-xs text-textMuted">
+                        {selectedStem.sk && <span className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5">Siddhānta Kaumudī</span>}
+                        {selectedStem.lsk && <span className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5">Laghu Siddhānta Kaumudī</span>}
                       </div>
                     )}
                   </div>
@@ -1664,7 +1668,9 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                             <span className="font-devanagari text-sm font-medium text-textPrimary">
                               {formatOut(d.dn)}
                             </span>
-                            <span className="font-mono text-xs text-textMuted tabular-nums">{d.c}</span>
+                            <span className="text-xs text-textMuted">
+                              {(GANA_NAMES.find((g) => g.code === d.g)?.name ?? d.g).replace(/^\d+\s+/, '')}
+                            </span>
                           </div>
                           <div className="text-xs text-textSecondary truncate">{formatOut(d.an)}</div>
                         </button>
@@ -1684,7 +1690,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                             {formatOut(synthParadigm.root)}
                           </h4>
                           <span className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5 text-xs font-medium text-accent">
-                            {synthParadigm.gana.code} {formatOut(synthParadigm.gana.sanskritName)}
+                            {formatOut(synthParadigm.gana.sanskritName)} ({synthParadigm.gana.translitName})
                           </span>
                           <span className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5 text-xs font-devanagari text-textSecondary">
                             अङ्ग: {formatOut(synthParadigm.angaDisplay)}
@@ -1752,6 +1758,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                           <option value="nich_kartari">णिच् (Causative · 3.1.26)</option>
                           <option value="san_kartari">सन् (Desiderative · 3.1.7)</option>
                           <option value="yang_karmani">यङ् (Intensive · 3.1.22)</option>
+                          <option value="yangluk_kartari">यङ्लुक् (Intensive Luk · 2.4.74)</option>
                         </select>
                       </label>
 
@@ -1975,8 +1982,8 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                       <h4 className="font-devanagari text-2xl font-semibold text-textPrimary">
                         {formatOut(selectedDhatu.dn)}
                       </h4>
-                      <span className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5 font-mono text-xs text-accent tabular-nums">
-                        {selectedDhatu.c}
+                      <span className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5 text-xs text-accent">
+                        {(GANA_NAMES.find((g) => g.code === selectedDhatu.g)?.name ?? selectedDhatu.g).replace(/^\d+\s+/, '')}
                       </span>
                       {selectedDhatu.pada && (
                         <span className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5 text-xs font-devanagari text-textSecondary">
@@ -2119,7 +2126,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                   if (!lakaraStr) {
                     return (
                       <p className="text-xs text-textMuted">
-                        No {selectedVoice.replace(/_/g, ' ')} paradigm recorded in Vidyut dataset for this Lakara.
+                        No {selectedVoice.replace(/_/g, ' ')} paradigm recorded in Tiṅanta reference for this Lakāra.
                       </p>
                     );
                   }
@@ -2184,8 +2191,11 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                       <ul className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-canvas max-h-60 overflow-y-auto text-xs">
                         {dhatuPrayogas.slice(0, 24).map((p, idx) => (
                           <li key={`${p.formKey}-${idx}`} className="p-3 space-y-0.5">
-                            <div className="font-mono text-xs text-textMuted">
-                              {p.formKey} · {p.book} {p.num}
+                            <div className="text-xs font-medium text-textMuted">
+                              <span className="font-devanagari text-textSecondary">
+                                {formatOut(p.formKey.split('_').pop() || '')}
+                              </span>{' '}
+                              · {formatOut(p.book)}
                             </div>
                             <div className="font-devanagari text-textPrimary">{formatOut(p.text)}</div>
                           </li>
@@ -3027,8 +3037,8 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                 <ul className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-canvas max-h-96 overflow-y-auto text-xs">
                   {extData.vriddha_patha.slice(0, 40).map((vr) => (
                     <li key={`${vr.a}-${vr.n}`} className="p-3 space-y-1">
-                      <div className="font-mono text-xs text-textMuted tabular-nums">
-                        Vṛddha-pāṭha {vr.a}.{vr.n}
+                      <div className="text-xs text-textMuted">
+                        Vṛddha-pāṭha
                       </div>
                       <div className="font-devanagari text-sm text-textPrimary">{formatOut(vr.text)}</div>
                     </li>
@@ -3040,7 +3050,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                 <ul className="divide-y divide-border-subtle rounded-lg border border-border-subtle bg-canvas max-h-96 overflow-y-auto text-xs">
                   {filteredShiksha.map((r) => (
                     <li key={r.id} className="p-3 space-y-1.5">
-                      <div className="font-mono text-xs text-textMuted tabular-nums">Śikṣā {r.id}</div>
+                      <div className="text-xs text-textMuted">Pāṇinīya Śikṣā</div>
                       <div className="font-devanagari text-sm text-textPrimary">{formatOut(r.text)}</div>
                       {r.pc && (
                         <div className="font-devanagari text-xs text-textMuted">
@@ -3084,7 +3094,21 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
         />
       )}
 
-      {/* MODE: Rule-Backed Abhyasa Drills */}
+      {/* MODE: Vākyānvaya, Kāraka-Ākāṅkṣā, Varṇa-Alaṅkāra & Saṅkhyā */}
+      {mode === 'shabdabodha' && (
+        <div
+          role="tabpanel"
+          id="studio-panel-shabdabodha"
+          aria-labelledby="studio-tab-shabdabodha"
+        >
+          <ShabdabodhaAnalyzerPanel
+            formatOut={formatOut}
+            onSelectSutra={openSutraById}
+          />
+        </div>
+      )}
+
+      {/* MODE: Rule-Backed Vyākaraṇa Praśnottarī Practice */}
       {mode === 'abhyasa' && (
         <AbhyasaDrillsView
           formatOut={formatOut}
@@ -3124,7 +3148,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
 
         {/* Always-available Live Aṣṭādhyāyī Sūtra Inspector Dock alongside active tool */}
         {mode !== 'sutra' && sutraInspectorOpen && (
-          <div className="xl:sticky xl:top-20 min-w-0">
+          <div className="xl:sticky xl:top-24 min-w-0">
             <LiveSutraInspector
               sutraId={selectedSutraId}
               formatOut={formatOut}

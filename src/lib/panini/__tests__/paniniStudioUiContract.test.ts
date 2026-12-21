@@ -134,7 +134,11 @@ describe('Panini Studio GUI & SSR contracts', () => {
     expect(html).toContain('Dhātu &amp; Sanādi');
     expect(html).toContain('Sandhi &amp; Samāsa');
     expect(html).toContain('Taddhita &amp; Nāmadhātu');
-    expect(html).toContain('Abhyāsa Drills');
+    expect(html).toContain('Vākyānvaya &amp; Kāraka');
+    expect(html).toContain('Praśnottarī (Practice)');
+    expect(html).not.toContain('Vidyut');
+    expect(html).not.toContain('Śābdabodha');
+    expect(html).not.toContain('SanskritAbhyas');
     expect(html).toContain('Śāstra &amp; Kaumudī Library');
     expect(html).toContain('role="tab"');
     expect(html).toContain('role="tabpanel"');
@@ -228,11 +232,15 @@ describe('Panini Studio GUI & SSR contracts', () => {
     };
     const citHtml = renderToStaticMarkup(
       React.createElement(SanskritRichText, {
-        text: 'सहेः साडः सः <{SK335}> तथा <{LSK12}>',
+        text: 'सहेः साडः सः <{SK335}> तथा <{LSK12}> <a href="https://example.org/test">फिट्-सूत्रम्</a>',
         formatOut: (v: string) => v,
       }),
     );
-    expect(citHtml).toContain('Siddhānta Kaumudī 335');
-    expect(citHtml).toContain('Laghu Siddhānta Kaumudī 12');
+    expect(citHtml).toContain('Siddhānta Kaumudī');
+    expect(citHtml).toContain('Laghu Siddhānta Kaumudī');
+    expect(citHtml).not.toContain('335');
+    expect(citHtml).not.toContain('12');
+    expect(citHtml).not.toContain('<a ');
+    expect(citHtml).toContain('फिट्-सूत्रम्');
   });
 });

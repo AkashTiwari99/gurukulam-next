@@ -142,14 +142,8 @@ export function SkCourseTab({ formatOut, onOpenSutra }: SkCourseTabProps) {
                           : 'text-textPrimary hover:bg-surface/60'
                       }`}
                     >
-                      <span className="truncate">
-                        <span className="font-mono text-xs text-textMuted mr-2 tabular-nums">
-                          {p.id}.
-                        </span>
-                        <span className="font-devanagari">{formatOut(p.name)}</span>
-                      </span>
-                      <span className="text-xs text-textMuted tabular-nums flex-shrink-0">
-                        {p.lessons.length}
+                      <span className="truncate font-devanagari">
+                        {formatOut(p.name)}
                       </span>
                     </button>
                   </li>
@@ -163,8 +157,8 @@ export function SkCourseTab({ formatOut, onOpenSutra }: SkCourseTabProps) {
           {activePrakarana && (
             <div className="rounded-xl border border-border-subtle bg-surface p-5 space-y-4">
               <div className="border-b border-border-subtle pb-3">
-                <div className="text-xs font-mono text-textMuted tabular-nums">
-                  Prakaraṇa {activePrakarana.id} · {activePrakarana.lessons.length} lessons
+                <div className="text-xs text-textMuted">
+                  Siddhānta Kaumudī
                 </div>
                 <h4 className="font-devanagari text-xl font-semibold text-textPrimary mt-1">
                   {formatOut(activePrakarana.name)}
@@ -175,11 +169,8 @@ export function SkCourseTab({ formatOut, onOpenSutra }: SkCourseTabProps) {
                 {activePrakarana.lessons.map((lesson) => (
                   <li
                     key={lesson.lessonid}
-                    className="p-3 flex items-start gap-3"
+                    className="p-3"
                   >
-                    <span className="font-mono text-xs text-textMuted tabular-nums flex-shrink-0">
-                      Lesson {lesson.lessonid}
-                    </span>
                     <span className="font-devanagari text-sm text-textPrimary leading-relaxed">
                       <SanskritRichText
                         text={fixKnownSkLessonRefs(lesson.contents)}
@@ -213,7 +204,7 @@ export function SkCourseTab({ formatOut, onOpenSutra }: SkCourseTabProps) {
                 type="text"
                 value={skaQuery}
                 onChange={(e) => setSkaQuery(e.target.value)}
-                placeholder="Śākaṭāyana 261, chapter.pada.sutra, or text"
+                placeholder="Filter Śākaṭāyana or Aṣṭādhyāyī sūtra text"
                 aria-label="Filter Sakatayana concordance"
                 className="w-full sm:w-56 rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 text-xs text-textPrimary placeholder:text-textMuted focus:border-accent focus:outline-none"
               />
@@ -236,9 +227,9 @@ export function SkCourseTab({ formatOut, onOpenSutra }: SkCourseTabProps) {
                             className="w-full p-3 flex items-center justify-between gap-2 text-left hover:bg-surface/60 transition-colors"
                           >
                             <div className="space-y-0.5">
-                              <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
-                                <span className="text-textMuted">Śākaṭāyana {entry.ind} ({seqId})</span>
-                                <span className="rounded bg-accent-soft px-1.5 py-0.5 text-accent font-medium">
+                              <div className="flex flex-wrap items-center gap-2 text-xs">
+                                <span className="text-textMuted">Śākaṭāyana Śabdānuśāsanam</span>
+                                <span className="rounded bg-accent-soft px-1.5 py-0.5 font-mono text-accent font-medium tabular-nums">
                                   Aṣṭādhyāyī {resolvedAshtadhyayiId}
                                 </span>
                               </div>
@@ -257,10 +248,10 @@ export function SkCourseTab({ formatOut, onOpenSutra }: SkCourseTabProps) {
                         className="p-3 flex items-center justify-between gap-2 text-left"
                       >
                         <div className="space-y-0.5">
-                          <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
-                            <span className="text-textPrimary">Śākaṭāyana {entry.ind} ({seqId})</span>
+                          <div className="flex flex-wrap items-center gap-2 text-xs">
+                            <span className="text-textPrimary">Śākaṭāyana Śabdānuśāsanam</span>
                             <span className="rounded border border-border-subtle bg-surface px-1.5 py-0.5 text-textMuted">
-                              Śākaṭāyana-only rule
+                              Comparative Grammar Rule
                             </span>
                           </div>
                           <div className="font-devanagari text-sm text-textPrimary">
