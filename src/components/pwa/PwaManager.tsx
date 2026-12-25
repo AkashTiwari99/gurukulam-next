@@ -88,9 +88,6 @@ export function PwaRegister() {
       const swUrl = `${basePath}/sw.js`;
       navigator.serviceWorker
         .register(swUrl)
-        .then((reg) => {
-          console.log('PWA Service Worker registered:', reg.scope);
-        })
         .catch((err) => {
           console.warn('PWA Service Worker registration notice:', err);
         });

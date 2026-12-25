@@ -23,6 +23,7 @@ export function AbhyasaClient() {
   const [cardIdx, setCardIdx] = React.useState(0);
   const [flipped, setFlipped] = React.useState(false);
   const [pratQuery, setPratQuery] = React.useState('अच्');
+  const [importError, setImportError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     void loadWorkspace().then(setWorkspace);
@@ -44,11 +45,20 @@ export function AbhyasaClient() {
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    void file.text().then(async (raw) => {
-      const snap = await importWorkspaceJson(raw);
-      setWorkspace(snap);
-    });
+    setImportError(null);
+    void file
+      .text()
+      .then((raw) => importWorkspaceJson(raw))
+      .then((snap) => {
+        setWorkspace(snap);
+        setCardIdx(0);
+        setFlipped(false);
+      })
+      .catch((err: unknown) => {
+        setImportError(err instanceof Error ? err.message : 'Invalid workspace JSON file.');
+      });
   };
 
   const activeLetters = new Set<string>(
@@ -104,6 +114,12 @@ export function AbhyasaClient() {
           </div>
         )}
       </header>
+
+      {importError && (
+        <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-400">
+          Import failed: {importError}
+        </p>
+      )}
 
       <section className="rounded-2xl border border-border-subtle bg-surface p-6 space-y-4">
         <div className="flex items-center justify-between text-xs text-textMuted tabular-nums">

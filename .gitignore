@@ -28,9 +28,16 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# local editor / agent / python caches
+# local editor / agent / python / test caches
 .vscode/
 .pytest_cache/
+.playwright-mcp/
+playwright-report/
+test-results/
+*.log
+.env
+.env.local
+.env.*.local
 AGENTS.md
 
 # 651 MB raw Ashtadhyayi data - never stage to git
@@ -41,3 +48,6 @@ backend/data/
 backend/.venv/
 mcp/node_modules/
 .colab_cache/
+
+# Redundant 3.9 MB uncompressed JSONL (keep .jsonl.gz 226 KB; regenerate via npm run panini:pipeline)
+artifacts/panini-audit/synthetic_panini_traces.jsonl

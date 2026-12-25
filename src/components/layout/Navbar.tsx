@@ -6,7 +6,8 @@ import { usePathname } from 'next/navigation';
 import { ThemeToggle, SegmentedThemeToggle } from '../theme/ThemeToggle';
 import { FontSizeControl, InlineFontSizeControl } from '../theme/FontSizeControl';
 import { ScriptSwitcher } from '../theme/ScriptSwitcher';
-import { Menu, X, ChevronDown } from 'lucide-react';
+import { Menu, X, ChevronDown, Search } from 'lucide-react';
+import { FastSearchModal } from '../search/FastSearchModal';
 import { useTranslation } from '@/context/ScriptContext';
 import { useWorkbench } from '@/context/WorkbenchContext';
 import { getScriptFontClass, transliterate } from '@/lib/transliterate';
@@ -21,6 +22,7 @@ export function Navbar() {
   const [mobileAboutOpen, setMobileAboutOpen] = React.useState(false);
   const [aboutDropdownOpen, setAboutDropdownOpen] = React.useState(false);
   const [workbenchOpen, setWorkbenchOpen] = React.useState(false);
+  const [searchOpen, setSearchOpen] = React.useState(false);
 
   const aboutRef = React.useRef<HTMLDivElement>(null);
   const workbenchRef = React.useRef<HTMLDivElement>(null);
@@ -62,6 +64,7 @@ export function Navbar() {
   React.useEffect(() => {
     setMobileMenuOpen(false);
     setAboutDropdownOpen(false);
+    setWorkbenchOpen(false);
   }, [pathname]);
 
   // Lock body scroll when mobile menu is open
@@ -81,6 +84,24 @@ export function Navbar() {
       if (e.key === 'Escape') {
         setMobileMenuOpen(false);
         setAboutDropdownOpen(false);
+        setWorkbenchOpen(false);
+        setSearchOpen(false);
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((open) => !open);
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const inEditable =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.tagName === 'SELECT' ||
+        target?.isContentEditable;
+      if (e.key === '/' && !inEditable && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        setSearchOpen(true);
       }
     };
     const handleClickOutside = (e: MouseEvent) => {
@@ -274,8 +295,17 @@ export function Navbar() {
             </div>
           </nav>
 
-          {/* Right actions: Mode, Font Size (sm+), Script/Lang Switcher, Theme Toggle, Mobile Menu */}
+          {/* Right actions: Search, Mode, Font Size (sm+), Script/Lang Switcher, Theme Toggle, Mobile Menu */}
           <div className="flex items-center space-x-1 sm:space-x-1.5 flex-shrink-0">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search shlokas (Ctrl+K)"
+              title="Search shlokas (Ctrl+K or /)"
+              className="p-1.5 rounded-xl text-textSecondary hover:text-textPrimary hover:bg-subtle transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center"
+            >
+              <Search className="w-4 h-4" />
+            </button>
             <button
               type="button"
               onClick={toggleMode}
@@ -486,6 +516,7 @@ export function Navbar() {
           </div>
         </div>
       )}
+      <FastSearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
     </>
   );
 }

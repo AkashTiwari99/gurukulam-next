@@ -65,6 +65,21 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/pad" className="text-textSecondary hover:text-accent transition-colors">
+                  Reading pad &amp; rule teacher
+                </Link>
+              </li>
+              <li>
+                <Link href="/abhyasa" className="text-textSecondary hover:text-accent transition-colors">
+                  Abhyasa SRS &amp; pratyaharas
+                </Link>
+              </li>
+              <li>
+                <Link href="/shodhan/" className="text-textSecondary hover:text-accent transition-colors">
+                  {t('nav.shodhan')}
+                </Link>
+              </li>
+              <li>
                 <Link href="/keyboard" className="text-textSecondary hover:text-accent transition-colors">
                   {t('footer.virtualKeyboard')}
                 </Link>

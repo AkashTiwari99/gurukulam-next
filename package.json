@@ -18,13 +18,11 @@
     "panini:pipeline": "bash scripts/run_panini_pipeline.sh"
   },
   "dependencies": {
-    "clsx": "^2.1.1",
     "lucide-react": "^0.460.0",
     "next": "^14.2.20",
     "next-themes": "^0.3.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "tailwind-merge": "^2.5.4"
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@types/node": "^22.9.0",
