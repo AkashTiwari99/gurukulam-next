@@ -123,6 +123,9 @@ describe('Engine Precision, Boundary & Overlap Fixes', () => {
 
     const aap5 = synthesizeDhatuParadigm('आप्', '05', 'P');
     expect(aap5.krdantas.find((k) => k.pratyaya.includes('ल्यप्'))!.form).toBe('प्राप्य');
+    expect(synthesizeDhatuParadigm('कृ', '08', 'P').krdantas.find((k) => k.pratyaya.includes('ल्यप्'))!.form).toBe('प्रकृत्य');
+    expect(synthesizeDhatuParadigm('स्था', '01', 'P').krdantas.find((k) => k.pratyaya.includes('ल्यप्'))!.form).toBe('प्रस्थाय');
+    expect(synthesizeDhatuParadigm('दा', '03', 'P').krdantas.find((k) => k.pratyaya.includes('ल्यप्'))!.form).toBe('प्रदाय');
 
     const krKarmani = synthesizeDhatuParadigm('कृ', '08', 'P', 'karmani');
     expect(krKarmani.lakaras.find((l) => l.id === 'lat')!.rows[0]![0].surface).toBe('क्रियते');

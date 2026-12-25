@@ -40,7 +40,8 @@ npx vitest run \
   src/lib/panini/__tests__/paniniDhatuEngine.test.ts \
   src/lib/panini/__tests__/paniniSubantaEngine.test.ts \
   src/lib/panini/__tests__/paniniSandhiSamasaEngine.test.ts \
-  src/lib/panini/__tests__/paniniRuleCore.test.ts
+  src/lib/panini/__tests__/paniniRuleCore.test.ts \
+  src/lib/panini/__tests__/enginePrecisionFixes.test.ts
 
 echo "=== [5/5] Pure Rule MCP v2.0.0 Smoke Check ==="
 printf '%s\n%s\n' \
