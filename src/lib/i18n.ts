@@ -138,7 +138,7 @@ export type TranslationKey =
   | 'reader.clearBookmarks'
   | 'reader.suggestCorrection';
 
-const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
+const TRANSLATIONS: Partial<Record<Script, Record<TranslationKey, string>>> = {
   devanagari: {
     'common.close': 'बंद करें',
     'common.explore': 'विस्तार देखें',
@@ -1254,8 +1254,8 @@ const TRANSLATIONS: Record<Script, Record<TranslationKey, string>> = {
 };
 
 export function getTranslation(script: Script, key: TranslationKey): string {
-  const table = TRANSLATIONS[script] || TRANSLATIONS.devanagari;
-  return table[key] || TRANSLATIONS.devanagari[key] || key;
+  const table = TRANSLATIONS[script] ?? TRANSLATIONS.iast ?? TRANSLATIONS.devanagari;
+  return table?.[key] ?? TRANSLATIONS.devanagari?.[key] ?? key;
 }
 
 export function getHtmlLang(script: Script): string {

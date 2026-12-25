@@ -35,3 +35,9 @@ AGENTS.md
 
 # 651 MB raw Ashtadhyayi data - never stage to git
 src/ashtadhyayi_data/
+
+# Derived local SQLite FTS5 DB, decoded audio media, backend venv & caches
+backend/data/
+backend/.venv/
+mcp/node_modules/
+.colab_cache/

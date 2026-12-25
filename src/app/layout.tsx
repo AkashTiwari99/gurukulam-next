@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import { ScriptProvider } from '@/context/ScriptContext';
+import { WorkbenchProvider } from '@/context/WorkbenchContext';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { PwaRegister } from '@/components/pwa/PwaManager';
@@ -52,6 +53,7 @@ export default function RootLayout({
     <html lang="sa" suppressHydrationWarning>
       <head>
         <meta name="referrer" content="strict-origin-when-cross-origin" />
+        <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="Gurukulam" />
@@ -105,12 +107,14 @@ export default function RootLayout({
       <body className="bg-canvas text-textPrimary min-h-screen flex flex-col selection:bg-accent-soft selection:text-accent">
         <ThemeProvider attribute="data-theme" defaultTheme="system" themes={['light', 'dark', 'bhojpatra', 'system']} enableSystem>
           <ScriptProvider>
-            <PwaRegister />
-            <Navbar />
-            <main id="main-content" className="flex-1 w-full">
-              {children}
-            </main>
-            <Footer />
+            <WorkbenchProvider>
+              <PwaRegister />
+              <Navbar />
+              <main id="main-content" className="flex-1 w-full">
+                {children}
+              </main>
+              <Footer />
+            </WorkbenchProvider>
           </ScriptProvider>
         </ThemeProvider>
       </body>

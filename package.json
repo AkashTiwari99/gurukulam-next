@@ -14,7 +14,8 @@
     "audit:all": "npm run audit:prosody && npm run audit:grammar",
     "build:search-index": "tsx scripts/buildSearchIndex.ts",
     "build:panini-link": "tsx scripts/buildPaniniKnowledgeLink.ts",
-    "build:dhatu-manifest": "tsx scripts/buildDhatuManifest.ts"
+    "build:dhatu-manifest": "tsx scripts/buildDhatuManifest.ts",
+    "panini:pipeline": "bash scripts/run_panini_pipeline.sh"
   },
   "dependencies": {
     "clsx": "^2.1.1",

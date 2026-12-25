@@ -33,3 +33,13 @@ jobs:
         env:
           NEXT_PUBLIC_BASE_PATH: /gurukulam-next
         run: npm run build
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run Python Test Suites
+        run: |
+          python -m pip install --upgrade pip pytest
+          python -m pytest tests/test_transliteration.py tests/test_pada_pratyaya_guard.py tests/test_next_migration.py

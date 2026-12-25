@@ -1,0 +1,472 @@
+{
+  "generatedAt": "2026-12-25T15:12:39.758Z",
+  "methodology": "Pure deterministic TS rule-engine differential evaluation against read-only oracle benchmarks (ZERO runtime table fallback)",
+  "summary": {
+    "dhatuLatExactPct": 90.58,
+    "subanta1_1ExactPct": 87.45,
+    "sandhiGoldPct": 100,
+    "litVerbTaggerPass": "5/5"
+  },
+  "dhatu": {
+    "testedRoots": 2229,
+    "latPrathamaEkaExact": 2019,
+    "latAccuracyPct": 90.58,
+    "byGana": {
+      "10": {
+        "tested": 492,
+        "pass": 433,
+        "pct": 88.01
+      },
+      "01": {
+        "tested": 1156,
+        "pass": 1072,
+        "pct": 92.73
+      },
+      "02": {
+        "tested": 76,
+        "pass": 65,
+        "pct": 85.53
+      },
+      "03": {
+        "tested": 26,
+        "pass": 25,
+        "pct": 96.15
+      },
+      "04": {
+        "tested": 161,
+        "pass": 151,
+        "pct": 93.79
+      },
+      "05": {
+        "tested": 38,
+        "pass": 33,
+        "pct": 86.84
+      },
+      "06": {
+        "tested": 174,
+        "pass": 153,
+        "pct": 87.93
+      },
+      "07": {
+        "tested": 25,
+        "pass": 22,
+        "pct": 88
+      },
+      "08": {
+        "tested": 10,
+        "pass": 9,
+        "pct": 90
+      },
+      "09": {
+        "tested": 71,
+        "pass": 56,
+        "pct": 78.87
+      }
+    },
+    "topFailures": [
+      {
+        "id": "01.0105",
+        "label": "ष्वष्क (gana 01, A)",
+        "expected": "ष्वष्कते",
+        "predicted": "स्वष्कते",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0129",
+        "label": "ओखृ (gana 01, P)",
+        "expected": "ओखति",
+        "predicted": "खरति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0229",
+        "label": "षस्ज (gana 01, P)",
+        "expected": "सज्जति",
+        "predicted": "सस्जति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0268",
+        "label": "टुओस्फूर्जा (gana 01, P)",
+        "expected": "स्फूर्जति",
+        "predicted": "ओस्फूर्जति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0434",
+        "label": "त्रपूष् (gana 01, A)",
+        "expected": "त्रपते",
+        "predicted": "त्रपूषते",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0453",
+        "label": "जभी (gana 01, A)",
+        "expected": "जम्भते",
+        "predicted": "जभते",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0461",
+        "label": "गुपू (gana 01, P)",
+        "expected": "गोपायति",
+        "predicted": "गोपति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0462",
+        "label": "धूप (gana 01, P)",
+        "expected": "धूपायति",
+        "predicted": "धूपति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0507",
+        "label": "पण (gana 01, P)",
+        "expected": "पणायति",
+        "predicted": "पणति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0508",
+        "label": "पन (gana 01, P)",
+        "expected": "पनायति",
+        "predicted": "पनति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0510",
+        "label": "क्षमूष् (gana 01, A)",
+        "expected": "क्षमते",
+        "predicted": "क्षमूषते",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0511",
+        "label": "कमु (gana 01, A)",
+        "expected": "कामयते",
+        "predicted": "कमते",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0523",
+        "label": "ओणृ (gana 01, P)",
+        "expected": "ओणति",
+        "predicted": "नरति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0535",
+        "label": "षण (gana 01, P)",
+        "expected": "सनति",
+        "predicted": "सणति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0545",
+        "label": "क्रमु (gana 01, P)",
+        "expected": "क्रामति / क्राम्यति",
+        "predicted": "क्रमति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0641",
+        "label": "ष्ठिवु (gana 01, P)",
+        "expected": "ष्ठीवति",
+        "predicted": "स्थेवति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0677",
+        "label": "धिवि (gana 01, P)",
+        "expected": "धिनोति",
+        "predicted": "धिन्वति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0679",
+        "label": "रिवि (gana 01, P)",
+        "expected": "रिण्वति",
+        "predicted": "रिन्वति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0680",
+        "label": "रवि (gana 01, P)",
+        "expected": "रण्वति",
+        "predicted": "रन्वति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0682",
+        "label": "कृवि (gana 01, P)",
+        "expected": "कृणोति",
+        "predicted": "कृन्वति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0866",
+        "label": "कृपू (gana 01, A)",
+        "expected": "कल्पते",
+        "predicted": "कर्पते",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0875",
+        "label": "कृप (gana 01, A)",
+        "expected": "कल्पते",
+        "predicted": "कर्पते",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0922",
+        "label": "श्रा (gana 01, P)",
+        "expected": "श्राति",
+        "predicted": "श्रति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0923",
+        "label": "ज्ञा (gana 01, P)",
+        "expected": "ज्ञाति",
+        "predicted": "ज्ञति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0925",
+        "label": "छदिः (gana 01, P)",
+        "expected": "छदति",
+        "predicted": "छदिःअति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0990",
+        "label": "षदॢ (gana 01, P)",
+        "expected": "सीदति",
+        "predicted": "सदति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.0991",
+        "label": "शदॢ (gana 01, A)",
+        "expected": "शीयते",
+        "predicted": "शदते",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.1017",
+        "label": "उबुन्दिर् (gana 01, P)",
+        "expected": "बुन्दति",
+        "predicted": "उबुन्दति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.1031",
+        "label": "यम (gana 01, P)",
+        "expected": "यच्छति",
+        "predicted": "यमति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.1043",
+        "label": "गुहू (gana 01, P)",
+        "expected": "गूहति",
+        "predicted": "गोहति",
+        "category": "DHATU_LAT_G01"
+      }
+    ]
+  },
+  "subanta": {
+    "testedStems": 239,
+    "prathamaEkaExact": 209,
+    "accuracyPct": 87.45,
+    "topFailures": [
+      {
+        "id": "अक्षदेविन्",
+        "label": "अक्षदेविन्",
+        "expected": "अक्षदेवी",
+        "predicted": "अक्षदेविनः",
+        "category": "SUBANTA_1_1"
+      },
+      {
+        "id": "अग्निध्मा",
+        "label": "अग्निध्मा",
+        "expected": "अग्निध्माः",
+        "predicted": "अग्निध्मा",
+        "category": "SUBANTA_1_1"
+      },
+      {
+        "id": "अग्निमथ्",
+        "label": "अग्निमथ्",
+        "expected": "अग्निमद्-अग्निमत्",
+        "predicted": "अग्निमथः",
+        "category": "SUBANTA_1_1"
+      },
+      {
+        "id": "अग्रणी",
+        "label": "अग्रणी",
+        "expected": "अग्रणीः",
+        "predicted": "अग्रणी",
+        "category": "SUBANTA_1_1"
+      },
+      {
+        "id": "अङ्गिरस्",
+        "label": "अङ्गिरस्",
+        "expected": "अङ्गिराः",
+        "predicted": "अङ्गिरः",
+        "category": "SUBANTA_1_1"
+      },
+      {
+        "id": "अज्ञानिन्",
+        "label": "अज्ञानिन्",
+        "expected": "अज्ञानी",
+        "predicted": "अज्ञानिनः",
+        "category": "SUBANTA_1_1"
+      },
+      {
+        "id": "अणीयस्",
+        "label": "अणीयस्",
+        "expected": "अणीयान्",
+        "predicted": "अणीयः",
+        "category": "SUBANTA_1_1"
+      },
+      {
+        "id": "अतिनिर्हारिन्",
+        "label": "अतिनिर्हारिन्",
+        "expected": "अतिनिर्हारी",
+        "predicted": "अतिनिर्हारिनः",
+        "category": "SUBANTA_1_1"
+      },
+      {
+        "id": "अतिपथिन्",
+        "label": "अतिपथिन्",
+        "expected": "अतिपन्थाः",
+        "predicted": "अतिपथिनः",
+        "category": "SUBANTA_1_1"
+      },
+      {
+        "id": "अतियुष्मद्",
+        "label": "अतियुष्मद्",
+        "expected": "अतित्वम्",
+        "predicted": "अतियुष्मान्",
+        "category": "SUBANTA_1_1"
+      },
+      {
+        "id": "अतियुष्मद्",
+        "label": "अतियुष्मद्",
+        "expected": "अतित्वम्",
+        "predicted": "अतियुष्मान्",
+        "category": "SUBANTA_1_1"
+      },
+      {
+        "id": "अतियुष्मद्",
+        "label": "अतियुष्मद्",
+        "expected": "अतित्वम्",
+        "predicted": "अतियुष्मान्",
+        "category": "SUBANTA_1_1"
+      },
+      {
+        "id": "अतिलक्ष्मी",
+        "label": "अतिलक्ष्मी",
+        "expected": "अतिलक्ष्मीः",
+        "predicted": "अतिलक्ष्मी",
+        "category": "SUBANTA_1_1"
+      },
+      {
+        "id": "अतिशक्तिभाज्",
+        "label": "अतिशक्तिभाज्",
+        "expected": "अतिशक्तिभाग्-अतिशक्तिभाक्",
+        "predicted": "अतिशक्तिभाजः",
+        "category": "SUBANTA_1_1"
+      },
+      {
+        "id": "अतिशायिन्",
+        "label": "अतिशायिन्",
+        "expected": "अतिशायी",
+        "predicted": "अतिशायिनः",
+        "category": "SUBANTA_1_1"
+      },
+      {
+        "id": "अतिसखि",
+        "label": "अतिसखि",
+        "expected": "अतिसखा",
+        "predicted": "अतिसखिः",
+        "category": "SUBANTA_1_1"
+      },
+      {
+        "id": "अतिसारकिन्",
+        "label": "अतिसारकिन्",
+        "expected": "अतिसारकी",
+        "predicted": "अतिसारकिनः",
+        "category": "SUBANTA_1_1"
+      },
+      {
+        "id": "अत्यस्मद्",
+        "label": "अत्यस्मद्",
+        "expected": "अत्यहम्",
+        "predicted": "अत्यस्मान्",
+        "category": "SUBANTA_1_1"
+      },
+      {
+        "id": "अत्यस्मद्",
+        "label": "अत्यस्मद्",
+        "expected": "अत्यहम्",
+        "predicted": "अत्यस्मान्",
+        "category": "SUBANTA_1_1"
+      },
+      {
+        "id": "अत्यस्मद्",
+        "label": "अत्यस्मद्",
+        "expected": "अत्यहम्",
+        "predicted": "अत्यस्मान्",
+        "category": "SUBANTA_1_1"
+      },
+      {
+        "id": "अदद्र्यच्",
+        "label": "अदद्र्यच्",
+        "expected": "अमुमुयङ्-अदमुयङ्-अदद्र्यङ्",
+        "predicted": "अदद्र्यचः",
+        "category": "SUBANTA_1_1"
+      },
+      {
+        "id": "अदस्",
+        "label": "अदस्",
+        "expected": "असौ",
+        "predicted": "अदः",
+        "category": "SUBANTA_1_1"
+      },
+      {
+        "id": "अदस्",
+        "label": "अदस्",
+        "expected": "असौ",
+        "predicted": "अदः",
+        "category": "SUBANTA_1_1"
+      },
+      {
+        "id": "अदृश्",
+        "label": "अदृश्",
+        "expected": "अदृग्-अदृख्-अदृक्",
+        "predicted": "अदृशः",
+        "category": "SUBANTA_1_1"
+      },
+      {
+        "id": "अद्वयवादिन्",
+        "label": "अद्वयवादिन्",
+        "expected": "अद्वयवादी",
+        "predicted": "अद्वयवादिनः",
+        "category": "SUBANTA_1_1"
+      }
+    ]
+  },
+  "sandhi": {
+    "tested": 14,
+    "passed": 14,
+    "accuracyPct": 100,
+    "failures": []
+  },
+  "verbProbes": {
+    "tested": 5,
+    "passed": 5,
+    "failures": []
+  }
+}

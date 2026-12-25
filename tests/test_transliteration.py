@@ -47,7 +47,7 @@ class TestMultiScriptTransliteration(unittest.TestCase):
 
     def test_supported_scripts_count(self):
         output = self.run_node_eval("console.log(SUPPORTED_SCRIPTS.length);")
-        self.assertEqual(output, "8")
+        self.assertEqual(output, "13")
 
     def test_font_classes(self):
         code = """
