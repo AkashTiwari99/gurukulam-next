@@ -48,7 +48,7 @@
 ### 1. Pure Rule Engines (`scripts/auditPaniniEngines.ts`, zero root lookup tables)
 | Benchmark | Score | Exact Scope / Denominator |
 | --- | ---: | --- |
-| **Dhātu `laṭ` (`प्रथमपुरुष एकवचन`)** | **`2,019 / 2,229` (`90.58%`)** | *laṭ* 3rd-person-singular target form (`rows[0][0]`, e.g., `भवति`) across all `2,229` Dhātupāṭha roots (`G01`–`G10`; script logs label it `1st sg`) |
+| **Dhātu `laṭ` (`प्रथमपुरुष एकवचन`)** | **`2,019 / 2,229` (`90.58%`)** | *laṭ* 3rd-person-singular target form (`rows[0][0]`, e.g., `भवति`) across all `2,229` Dhātupāṭha roots (`G01`–`G10`) |
 | **Subanta `1.1` (gender-aware)** | **`209 / 239` (`87.45%`)** | Nominative singular across tested nominal stems |
 | **Sandhi gold competition set** | **`14 / 14` (`100%`)** | Padānta vs. intra-pada `ac`/`hal`/`visarga` competition cases |
 | **Liṭ perfect verb probes** | **`5 / 5` (`100%`)** | `परिपप्रच्छ`, `जगाम`, `उवाच`, `बभूव`, `ददर्श` tagged `TIN / KRIYA` |

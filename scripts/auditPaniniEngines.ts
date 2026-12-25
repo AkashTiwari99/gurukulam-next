@@ -296,7 +296,7 @@ function main(): void {
   fs.writeFileSync(REPORT_OUT, JSON.stringify(report, null, 2), 'utf-8');
 
   console.log('[auditPaniniEngines] REPORT WRITTEN ->', path.relative(ROOT, REPORT_OUT));
-  console.log('  Dhatu lat (1st sg):', `${dhatu.latPrathamaEkaExact}/${dhatu.testedRoots} (${dhatu.latAccuracyPct}%)`);
+  console.log('  Dhatu lat (3rd sg):', `${dhatu.latPrathamaEkaExact}/${dhatu.testedRoots} (${dhatu.latAccuracyPct}%)`);
   console.log('  Subanta 1.1:       ', `${subanta.prathamaEkaExact}/${subanta.testedStems} (${subanta.accuracyPct}%)`);
   console.log('  Sandhi gold set:   ', `${sandhi.passed}/${sandhi.tested} (${sandhi.accuracyPct}%)`);
   console.log('  Lit verb probes:   ', `${verbProbes.passed}/${verbProbes.tested}`);

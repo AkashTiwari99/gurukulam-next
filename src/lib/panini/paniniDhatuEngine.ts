@@ -358,19 +358,15 @@ export function normalizeDhatuRoot(raw: string): string {
   }
   // 1.3.3 हलन्त्यम्: strip trailing consonant it-markers (ङ्, ञ्, ण्, क्, प्) on aupadeśika forms.
   // Radical root consonants on short stems (e.g. आप्, शक्, वप्, तप्, जप्, भण्) MUST be preserved;
-  // only strip क्/प् when a full vowel-bearing stem precedes (e.g. दाप् → दा, ओहाक् → हा), and ण् on
-  // multi-char aupadeśika stems or इण् specifically.
+  // strip इक्/इण् specifically (02.0042 / 02.0040, vowel-only root इ), and strip क्/प्/ण् when a
+  // multi-char vowel-bearing stem precedes (e.g. दाप् → दा, ओहाक् → हा).
   if (clean.length >= 3) {
-    if (clean.endsWith('ञ्') || clean.endsWith('ङ्')) {
+    if (clean.endsWith('ञ्') || clean.endsWith('ङ्') || clean === 'इक्' || clean === 'इण्') {
       clean = clean.slice(0, -2);
-    } else if ((clean.endsWith('क्') || clean.endsWith('प्')) && clean.length >= 4) {
-      const stemCandidate = clean.slice(0, -2);
-      const stemPh = decomposeDevanagari(stemCandidate);
-      const hasEndingVowel = ACH_SVARA.has(stemPh[stemPh.length - 1] ?? '');
-      if (hasEndingVowel) {
-        clean = stemCandidate;
-      }
-    } else if (clean === 'इण्' || (clean.endsWith('ण्') && clean.length >= 4)) {
+    } else if (
+      (clean.endsWith('क्') || clean.endsWith('प्') || clean.endsWith('ण्')) &&
+      clean.length >= 4
+    ) {
       const stemCandidate = clean.slice(0, -2);
       const stemPh = decomposeDevanagari(stemCandidate);
       if (ACH_SVARA.has(stemPh[stemPh.length - 1] ?? '')) {
