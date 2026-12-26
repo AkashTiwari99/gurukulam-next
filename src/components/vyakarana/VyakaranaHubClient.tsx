@@ -28,6 +28,17 @@ import { useTranslation } from '@/context/ScriptContext';
 import { useWorkbench } from '@/context/WorkbenchContext';
 import { detectChandas } from '@/lib/chandasDetector';
 import {
+  getJatiLabel,
+  identifyPatternName,
+  normalizeChandasInput,
+  pingalaMeruRow,
+  pingalaNashta,
+  pingalaPrastara,
+  pingalaSankhya,
+  pingalaUddishta,
+  type ChandasInputScheme,
+} from '@/lib/prosody/chandasTools';
+import {
   loadExtendedChandasCatalog,
   type ExtendedChandasCatalog,
 } from '@/lib/prosody/extendedChandasCatalog';
@@ -154,6 +165,12 @@ export function VyakaranaHubClient(): React.ReactElement {
 
   // Separate Verse-only (पद्यमात्रम्) Chandas & Prastāra state
   const [chandasText, setChandasText] = React.useState<string>(CHANDAS_VERSE_SAMPLES[0]!.text);
+  const [chandasInputScheme, setChandasInputScheme] =
+    React.useState<ChandasInputScheme>('auto');
+  const [pingalaLabOpen, setPingalaLabOpen] = React.useState(false);
+  const [pingalaN, setPingalaN] = React.useState(4);
+  const [pingalaNashtaIdx, setPingalaNashtaIdx] = React.useState(5);
+  const [pingalaUddishtaPat, setPingalaUddishtaPat] = React.useState('GLLG');
   const [extendedChandasCatalog, setExtendedChandasCatalog] =
     React.useState<ExtendedChandasCatalog | null>(null);
 
@@ -274,24 +291,30 @@ export function VyakaranaHubClient(): React.ReactElement {
     [activeTab, auditText],
   );
 
+  const normalizedChandas = React.useMemo(
+    () => normalizeChandasInput(chandasText, chandasInputScheme),
+    [chandasText, chandasInputScheme],
+  );
+
   const handleApplyChandasFix = (fix: {
     lineIndex: number;
     charStart: number;
     charEnd: number;
     replacement: string;
   }): void => {
-    const lines = formatShlokaLines(chandasText);
+    const lines = formatShlokaLines(normalizedChandas.devanagari);
     const targetLine = lines[fix.lineIndex];
     if (targetLine === undefined) return;
     lines[fix.lineIndex] =
       targetLine.slice(0, fix.charStart) + fix.replacement + targetLine.slice(fix.charEnd);
     setChandasText(lines.join('\n'));
+    setChandasInputScheme('devanagari');
   };
 
   // Chandas applies strictly to verse (पद्य / श्लोक), never to prose (गद्य).
   const chandasEvaluation = React.useMemo(() => {
     if (activeTab !== 'chandas') return null;
-    const trimmed = chandasText.trim();
+    const trimmed = normalizedChandas.devanagari.trim();
     if (!trimmed) return { kind: 'empty' as const };
     const lines = formatShlokaLines(trimmed);
     const detected = detectChandas(lines.join('\n'));
@@ -305,7 +328,7 @@ export function VyakaranaHubClient(): React.ReactElement {
     return looksLikeProse
       ? { kind: 'prose' as const }
       : { kind: 'verse' as const };
-  }, [activeTab, chandasText]);
+  }, [activeTab, normalizedChandas.devanagari]);
 
   const handleApplyGrammarSuggestion = (defect: VyakaranaDefectItem): void => {
     if (defect.suggestedText === undefined) return;
@@ -736,29 +759,56 @@ export function VyakaranaHubClient(): React.ReactElement {
                   </p>
                 )}
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {CHANDAS_VERSE_SAMPLES.map((sample) => (
                   <button
                     key={sample.label}
                     type="button"
-                    onClick={() => setChandasText(sample.text)}
+                    onClick={() => {
+                      setChandasText(sample.text);
+                      setChandasInputScheme('devanagari');
+                    }}
                     className="rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 text-xs sm:text-sm font-semibold text-textSecondary hover:text-textPrimary hover:border-border-strong transition-colors"
                   >
                     {sample.label}
                   </button>
                 ))}
+                <label className="inline-flex items-center gap-1.5 text-xs text-textSecondary">
+                  <span>लिपि:</span>
+                  <select
+                    aria-label="Chandas input script"
+                    value={chandasInputScheme}
+                    onChange={(e) => setChandasInputScheme(e.target.value as ChandasInputScheme)}
+                    className="rounded-lg border border-border-subtle bg-canvas px-2 py-1.5 text-xs font-medium text-textPrimary focus:border-accent focus:outline-none"
+                  >
+                    <option value="auto">Auto</option>
+                    <option value="devanagari">देवनागरी</option>
+                    <option value="iast">IAST</option>
+                    <option value="hk">HK</option>
+                    <option value="slp1">SLP1</option>
+                    <option value="itrans">ITRANS</option>
+                  </select>
+                </label>
               </div>
             </div>
 
             <textarea
               id="vyakarana-chandas-input"
-              rows={3}
+              rows={4}
               aria-label="Sanskrit verse (shloka) input for Chandas scan"
               value={chandasText}
               onChange={(e) => setChandasText(e.target.value)}
-              placeholder="देवनागरी श्लोकः (पद्यमात्रम्)"
+              placeholder="देवनागरी / IAST / HK / SLP1 / ITRANS श्लोकः (पद्यमात्रम्)"
               className="w-full rounded-xl border border-border-subtle bg-canvas p-4 font-adishila text-xl leading-relaxed text-textPrimary focus:border-accent focus:outline-none"
             />
+            {normalizedChandas.wasConverted && (
+              <p className="text-xs text-textSecondary">
+                रूपांतरित देवनागरी ({normalizedChandas.detectedScheme.toUpperCase()}):{' '}
+                <span className="font-adishila text-sm text-textPrimary">
+                  {normalizedChandas.devanagari.replace(/\n/g, ' / ')}
+                </span>
+              </p>
+            )}
           </div>
 
           <div className="rounded-2xl border border-border-subtle bg-surface p-5 space-y-3">
@@ -785,12 +835,184 @@ export function VyakaranaHubClient(): React.ReactElement {
               </p>
             ) : (
               <ShlokaDiagnosticCard
-                text={chandasText}
+                text={normalizedChandas.devanagari}
                 proofreadMode
                 extendedCatalog={extendedChandasCatalog}
                 onApplyFix={handleApplyChandasFix}
               />
             )}
+          </div>
+
+          {/* Collapsible Pingala Combinatorics Lab (प्रस्तार / नष्ट / उद्दिष्ट / मेरु) */}
+          <div className="rounded-2xl border border-border-subtle bg-surface p-5 space-y-4">
+            <button
+              type="button"
+              aria-expanded={pingalaLabOpen}
+              onClick={() => setPingalaLabOpen((prev) => !prev)}
+              className="flex w-full items-center justify-between text-left"
+            >
+              <div>
+                <h3 className="text-base font-semibold text-textPrimary">
+                  पिङ्गल प्रस्तार • नष्ट • उद्दिष्ट • मेरुप्रस्तार
+                </h3>
+                <p className="text-xs text-textMuted">
+                  Chandaḥsūtra Ch. 8 binary combinatorics: Saṅkhyā (2ⁿ), Naṣṭa, Uddiṣṭa, and Meru row.
+                </p>
+              </div>
+              <span className="text-sm font-medium text-textSecondary" aria-hidden="true">
+                {pingalaLabOpen ? '−' : '+'}
+              </span>
+            </button>
+
+            {pingalaLabOpen && (() => {
+              const safeN = Math.max(1, Math.min(12, pingalaN));
+              const total = pingalaSankhya(safeN);
+              const safeIdx = Math.max(1, Math.min(total, pingalaNashtaIdx));
+              const nashtaPattern = pingalaNashta(safeN, safeIdx);
+              const cleanPat = pingalaUddishtaPat.toUpperCase().replace(/[^LG]/g, '');
+              const uddishtaIdx =
+                cleanPat.length >= 1 && cleanPat.length <= 26 ? pingalaUddishta(cleanPat) : null;
+              const meru = pingalaMeruRow(safeN);
+              const prastaraRows = safeN <= 6 ? pingalaPrastara(safeN) : [];
+              const nashtaIdentity = identifyPatternName(nashtaPattern, extendedChandasCatalog);
+              const nashtaJati = getJatiLabel(safeN, extendedChandasCatalog);
+              const uddishtaIdentity =
+                cleanPat.length >= 1 && cleanPat.length <= 26
+                  ? identifyPatternName(cleanPat, extendedChandasCatalog)
+                  : null;
+              const uddishtaJati =
+                cleanPat.length >= 1 && cleanPat.length <= 26
+                  ? getJatiLabel(cleanPat.length, extendedChandasCatalog)
+                  : null;
+
+              return (
+                <div className="space-y-4 border-t border-border-subtle pt-4 text-sm">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <label className="space-y-1">
+                      <span className="block text-xs text-textSecondary">
+                        अक्षर संख्या (n = 1..12)
+                      </span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={12}
+                        value={safeN}
+                        onChange={(e) => {
+                          const next = Math.max(1, Math.min(12, Number(e.target.value) || 1));
+                          setPingalaN(next);
+                          setPingalaNashtaIdx((idx) => Math.max(1, Math.min(pingalaSankhya(next), idx)));
+                        }}
+                        className="w-full rounded-lg border border-border-subtle bg-canvas px-3 py-2 text-sm tabular-nums text-textPrimary"
+                      />
+                      <span className="block text-xs text-textMuted tabular-nums">
+                        सङ्ख्या (कुल भेद): {total}
+                      </span>
+                    </label>
+
+                    <label className="space-y-1">
+                      <span className="block text-xs text-textSecondary">
+                        नष्ट (सूचकाङ्क 1..{total})
+                      </span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={total}
+                        value={safeIdx}
+                        onChange={(e) =>
+                          setPingalaNashtaIdx(
+                            Math.max(1, Math.min(total, Number(e.target.value) || 1))
+                          )
+                        }
+                        className="w-full rounded-lg border border-border-subtle bg-canvas px-3 py-2 text-sm tabular-nums text-textPrimary"
+                      />
+                      <span className="block text-xs font-medium text-textPrimary tracking-wider">
+                        पैटर्न: {nashtaPattern}
+                      </span>
+                      <span className="block text-xs text-textSecondary">
+                        {nashtaIdentity
+                          ? `छन्दः: ${nashtaIdentity.sanskrit} (${nashtaIdentity.primaryName})`
+                          : nashtaJati
+                            ? `जातिः: ${nashtaJati}`
+                            : ''}
+                      </span>
+                    </label>
+
+                    <label className="space-y-1">
+                      <span className="block text-xs text-textSecondary">
+                        उद्दिष्ट (L / G पैटर्न)
+                      </span>
+                      <input
+                        type="text"
+                        value={pingalaUddishtaPat}
+                        onChange={(e) => setPingalaUddishtaPat(e.target.value.toUpperCase())}
+                        placeholder="GLLG"
+                        className="w-full rounded-lg border border-border-subtle bg-canvas px-3 py-2 text-sm tracking-wider text-textPrimary"
+                      />
+                      <span className="block text-xs text-textMuted tabular-nums">
+                        {uddishtaIdx ? `सूचकाङ्क: ${uddishtaIdx}` : 'केवल L और G लिखें'}
+                      </span>
+                      {uddishtaIdx !== null && (
+                        <span className="block text-xs text-textSecondary">
+                          {uddishtaIdentity
+                            ? `छन्दः: ${uddishtaIdentity.sanskrit} (${uddishtaIdentity.primaryName})`
+                            : uddishtaJati
+                              ? `जातिः: ${uddishtaJati}`
+                              : ''}
+                        </span>
+                      )}
+                    </label>
+                  </div>
+
+                  <div className="space-y-1">
+                    <p className="text-xs text-textSecondary">
+                      मेरुप्रस्तार / लगक्रिया पंक्ति (k लघु भेद, k = 0..{safeN}):
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {meru.map((count, k) => (
+                        <span
+                          key={`meru-${k}`}
+                          className="rounded border border-border-subtle bg-canvas px-2 py-1 text-xs tabular-nums text-textPrimary"
+                        >
+                          {k}ल: {count}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {prastaraRows.length > 0 && (
+                    <div className="max-h-56 overflow-y-auto rounded-lg border border-border-subtle bg-canvas p-3">
+                      <div className="grid grid-cols-2 gap-1.5 text-xs tabular-nums sm:grid-cols-4">
+                        {prastaraRows.map((row) => {
+                          const rowIdentity = identifyPatternName(
+                            row.pattern,
+                            extendedChandasCatalog,
+                          );
+                          return (
+                            <div
+                              key={row.index}
+                              className={`rounded border px-2 py-1 ${
+                                row.index === safeIdx
+                                  ? 'border-accent text-accent font-medium'
+                                  : 'border-border-subtle text-textSecondary'
+                              }`}
+                            >
+                              <span>
+                                {row.index}. {row.pattern}
+                              </span>
+                              {rowIdentity && (
+                                <span className="block font-adishila text-[11px] font-normal text-textMuted">
+                                  {rowIdentity.sanskrit}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         </section>
 

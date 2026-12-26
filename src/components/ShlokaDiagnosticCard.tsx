@@ -16,6 +16,7 @@ import React from 'react';
 import { useScript } from '@/context/ScriptContext';
 import { detectChandas, type ShlokaDiagnostic } from '@/lib/chandasDetector';
 import { formatShlokaLines, getShlokaMeterClass } from '@/lib/formatShloka';
+import { computePatternEditDiff } from '@/lib/prosody/chandasTools';
 import {
   buildGanaSpans,
   classifyVedicSyllableTotal,
@@ -440,6 +441,18 @@ export function ShlokaDiagnosticCard({
                       )}
                     </span>
                   </div>
+
+                  {!extendedMatch &&
+                    pada.expectedPattern &&
+                    pada.pattern !== pada.expectedPattern &&
+                    (() => {
+                      const diff = computePatternEditDiff(pada.pattern, pada.expectedPattern);
+                      return (
+                        <p className="mt-1 text-xs text-textSecondary tabular-nums">
+                          सुधार-सङ्केतः ({Math.round(diff.similarity * 100)}% समान): {diff.summary}
+                        </p>
+                      );
+                    })()}
 
                   <div className="prastara-syllables">
                     {pada.syllables.map((syl, sIdx) => (
