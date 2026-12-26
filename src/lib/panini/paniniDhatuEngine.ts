@@ -31,7 +31,7 @@ import {
 export type DhatuGanaCode = '01' | '02' | '03' | '04' | '05' | '06' | '07' | '08' | '09' | '10';
 export type DhatuSynthPada = 'P' | 'A';
 export type DhatuSynthVoice = 'kartari' | 'karmani' | 'nich_kartari' | 'san_kartari' | 'yang_karmani' | 'yangluk_kartari';
-export type DhatuSynthLakaraId = 'lat' | 'lot' | 'lang' | 'vidhiling' | 'lrut' | 'lut' | 'lrung' | 'ashirling';
+export type DhatuSynthLakaraId = 'lat' | 'lot' | 'lang' | 'vidhiling' | 'lrut' | 'lut' | 'lrung' | 'ashirling' | 'lit';
 
 export interface DhatuGanaLesson {
   readonly code: DhatuGanaCode;
@@ -297,14 +297,19 @@ const SLP1_SIMPLE_MAP: Readonly<Record<string, string>> = {
   y: 'य', r: 'र', l: 'ल', v: 'व', S: 'श', z: 'ष', s: 'स', h: 'ह',
 };
 
+function slp1ToDevanagari(slp1: string): string {
+  const ph: string[] = [];
+  for (const ch of slp1) {
+    const mapped = SLP1_SIMPLE_MAP[ch];
+    if (mapped) ph.push(mapped);
+  }
+  return ph.length > 0 ? composeDevanagari(ph) : slp1;
+}
+
 function asciiOrIastToDevanagari(raw: string): string {
   // SLP1 triggers when uppercase SLP1 consonants/vowels appear (e.g. BU, paW, gam)
   if (/[A-Z]/.test(raw) && !/[āīūṛṭḍṇśṣñṅ]/.test(raw)) {
-    const ph: string[] = [];
-    for (const ch of raw) {
-      if (SLP1_SIMPLE_MAP[ch]) ph.push(SLP1_SIMPLE_MAP[ch]!);
-    }
-    if (ph.length > 0) return composeDevanagari(ph);
+    return slp1ToDevanagari(raw);
   }
   const lower = raw.toLowerCase();
   let out = '';
@@ -334,6 +339,267 @@ function asciiOrIastToDevanagari(raw: string): string {
   return out || raw;
 }
 
+export interface ParsedDhatuAupadeshika {
+  readonly normalizedRoot: string;
+  readonly rawAupadeshika: string;
+  readonly anubandhaFlags: ReadonlyArray<string>;
+  readonly deletedIts: ReadonlyArray<string>;
+}
+
+const CURADI_MIT_ROOTS: ReadonlySet<string> = new Set([
+  'कथ', 'कथ्', 'वर', 'वर्', 'गण', 'गण्', 'शठ', 'शठ्', 'श्वठ', 'श्वठ्',
+  'पठ', 'पठ्', 'वठ', 'वठ्', 'रह', 'रह्', 'रङ्ग', 'रङ्ग्', 'स्तन', 'स्तन्',
+  'गद', 'गद्', 'पत', 'पत्', 'पष', 'पष्', 'स्वर', 'स्वर्', 'कल', 'कल्',
+  'चह', 'चह्', 'कृप', 'कृप्', 'श्रथ', 'श्रथ्', 'स्पृह', 'स्पृह्',
+  'रच', 'रच्', 'मह', 'मह्',
+]);
+
+const GUPADI_AYA_ROOTS: ReadonlySet<string> = new Set([
+  'गुप्', 'धूप्', 'विछ्', 'विच्छ्', 'पण्', 'पन्',
+]);
+
+const MUCADI_NUM_ROOTS: ReadonlySet<string> = new Set([
+  'मुच्', 'लुप्', 'विद्', 'लिप्', 'सिच्', 'कृत्', 'खिद्', 'पिश्',
+]);
+
+const G06_SAMPRASARANA_STEMS: Readonly<Record<string, ReadonlyArray<string>>> = {
+  प्रछ्: ['प', 'ऋ', 'च', 'छ'],
+  प्रच्छ्: ['प', 'ऋ', 'च', 'छ'],
+  व्रस्च्: ['व', 'ऋ', 'श', 'च'],
+  व्रश्च्: ['व', 'ऋ', 'श', 'च'],
+  भ्रस्ज्: ['भ', 'ऋ', 'ज', 'ज'],
+  भ्रज्ज्: ['भ', 'ऋ', 'ज', 'ज'],
+  व्यच्: ['व', 'इ', 'च'],
+};
+
+const ODIT_NISHTHA_DIRECT: ReadonlySet<string> = new Set([
+  'लग्', 'लज्', 'विज्', 'ह', 'हा', 'प्याय्', 'वै',
+]);
+
+const ANIT_D_NISHTHA_DIRECT: ReadonlySet<string> = new Set([
+  'भिद्', 'छिद्', 'खिद्', 'विद्', 'पद्', 'सद्', 'तुद्', 'नुद्', 'हद्', 'स्कन्द्',
+]);
+
+function insertNumBeforeFinalCons(ph: ReadonlyArray<string>): ReadonlyArray<string> {
+  let lastVowelIdx = -1;
+  for (let i = ph.length - 1; i >= 0; i -= 1) {
+    if (ACH_SVARA.has(ph[i] ?? '')) {
+      lastVowelIdx = i;
+      break;
+    }
+  }
+  if (lastVowelIdx < 0) return ph;
+  const nextC = ph[lastVowelIdx + 1] ?? '';
+  let nasal = 'न';
+  if (/[कखगघङ]/.test(nextC)) nasal = 'ङ';
+  else if (/[चछजझञ]/.test(nextC)) nasal = 'ञ';
+  else if (/[टठडढण]/.test(nextC)) nasal = 'ण';
+  else if (/[पफबभम]/.test(nextC)) nasal = 'म';
+  else if (/[सशषह]/.test(nextC)) nasal = 'ं';
+  return [...ph.slice(0, lastVowelIdx + 1), nasal, ...ph.slice(lastVowelIdx + 1)];
+}
+
+/**
+ * Losslessly extracts Pāṇinian it-anubandha markers (1.3.2–1.3.9 + 1.1.62) from
+ * Vidyut SLP1 aupadeśika strings (e.g. `skudi~\`, `o~lajI~\`, `mu\cx~^`, `10.0392 SaWa`)
+ * OR Devanagari Dhātupāṭha strings BEFORE `normalizeDhatuRoot()` strips them.
+ */
+export function parseDhatuAupadeshika(
+  rawAupadeshika: string,
+  options?: { readonly code?: string; readonly ganaCode?: DhatuGanaCode },
+): ParsedDhatuAupadeshika {
+  const raw = rawAupadeshika.trim();
+  const flags = new Set<string>();
+  const deletedIts: string[] = [];
+  const isLatinSlp1 = raw.length > 0 && !/[\u0900-\u097F]/.test(raw) && /[A-Za-z~\\^]/.test(raw);
+
+  if (isLatinSlp1) {
+    // Leading aupadeśika tags (1.3.5 + ओदित् 8.2.45)
+    let core = raw;
+    if (core.startsWith('o~')) {
+      flags.add('odit');
+      deletedIts.push('ओ~');
+      core = core.slice(2);
+    } else if (core.startsWith('qu')) {
+      flags.add('qvit');
+      deletedIts.push('डु');
+      core = core.slice(2);
+    } else if (core.startsWith('wu')) {
+      flags.add('wvit');
+      deletedIts.push('टु');
+      core = core.slice(2);
+    } else if (core.startsWith('Yi')) {
+      flags.add('Yit');
+      deletedIts.push('ञि');
+      core = core.slice(2);
+    }
+    // Check anudātta `\` on root vowel (7.2.10 एकाच उपदेशेऽनुदात्तात् -> अनिट्)
+    if (/[aAiIuUfFxXeEoO]\\/.test(core)) {
+      flags.add('anit');
+    }
+    // Svara markers at end
+    if (core.endsWith('\\')) {
+      flags.add('anudattet');
+      core = core.slice(0, -1);
+    } else if (core.endsWith('^')) {
+      flags.add('svaritet');
+      core = core.slice(0, -1);
+    }
+    // Trailing इर् it (vārtika on 1.3.2): NOT idit! (च्युतिर् → च्युत्, भिदिर् → भिद्)
+    let hasIrIt = false;
+    if (core.endsWith('r') && core.length >= 3 && (core.endsWith('i~r') || core.endsWith('ir'))) {
+      hasIrIt = true;
+      deletedIts.push('इर्');
+      core = core.slice(0, core.endsWith('i~r') ? -3 : -2);
+    }
+    // Trailing halantyam it-consonants (1.3.3)
+    const lastCh = core[core.length - 1] ?? '';
+    if (lastCh === 'N') {
+      flags.add('nit');
+      deletedIts.push('ङ्');
+      core = core.slice(0, -1);
+    } else if (lastCh === 'Y') {
+      flags.add('Yit');
+      deletedIts.push('ञ्');
+      core = core.slice(0, -1);
+    } else if (lastCh === 'k' && core.length >= 2) {
+      flags.add('kit');
+      deletedIts.push('क्');
+      core = core.slice(0, -1);
+    } else if (lastCh === 'p' && core.length >= 2) {
+      flags.add('pit');
+      deletedIts.push('प्');
+      core = core.slice(0, -1);
+    } else if (lastCh === 'n' && core.length >= 3) {
+      flags.add('nit');
+      deletedIts.push('न्');
+      core = core.slice(0, -1);
+    } else if (lastCh === 'z' && core.length >= 3) {
+      flags.add('zit');
+      deletedIts.push('ष्');
+      core = core.slice(0, -1);
+    }
+    // Trailing nasalized vowel it (1.3.2 उपदेशेऽजनुनासिक इत्)
+    if (!hasIrIt && core.endsWith('i~')) {
+      flags.add('idit');
+      deletedIts.push('इ~');
+      core = core.slice(0, -2);
+    } else if (core.endsWith('u~')) {
+      flags.add('udit');
+      deletedIts.push('उ~');
+      core = core.slice(0, -2);
+    } else if (core.endsWith('f~') || core.endsWith('F~')) {
+      flags.add('fdit');
+      deletedIts.push('ऋ~');
+      core = core.slice(0, -2);
+    } else if (core.endsWith('x~')) {
+      flags.add('xdit');
+      deletedIts.push('ऌ~');
+      core = core.slice(0, -2);
+    } else if (core.endsWith('I~')) {
+      flags.add('Idit');
+      deletedIts.push('ई~');
+      core = core.slice(0, -2);
+    } else if (core.endsWith('U~')) {
+      flags.add('Udit');
+      deletedIts.push('ऊ~');
+      core = core.slice(0, -2);
+    } else if (core.endsWith('a~')) {
+      deletedIts.push('अ~');
+      core = core.slice(0, -2);
+    }
+    // G10 mit (आकुस्मीय 10.0389–10.0410) vs non-mit homonyms (10.0041 SaWa~ -> शाठयति)
+    if (options?.ganaCode === '10') {
+      if (options.code && options.code >= '10.0389' && options.code <= '10.0410') {
+        flags.add('mit');
+      } else if (raw.includes('~')) {
+        flags.add('non_mit');
+      }
+    }
+    // Strip remaining internal `\`/`^`/`~` svara markers and convert pure SLP1 to Devanagari
+    const cleanSlp = core.replace(/[\\^~]/g, '');
+    const normalizedRoot = normalizeDhatuRootWithFlags(slp1ToDevanagari(cleanSlp), flags, true);
+    return {
+      normalizedRoot,
+      rawAupadeshika: raw,
+      anubandhaFlags: [...flags],
+      deletedIts,
+    };
+  }
+
+  // Devanagari path (direct callers without SLP1 raw form)
+  const cleanDev = normalizePaninianScript(raw).text;
+  const ph = decomposeDevanagari(cleanDev);
+  const vowelCount = ph.filter((x) => ACH_SVARA.has(x)).length;
+  if (
+    vowelCount >= 2 &&
+    ph.length >= 3 &&
+    ph[ph.length - 1] === 'इ' &&
+    CONSONANTS.has(ph[ph.length - 2] ?? '')
+  ) {
+    flags.add('idit');
+    deletedIts.push('इ');
+  } else if (
+    vowelCount >= 2 &&
+    ph.length >= 3 &&
+    ph[ph.length - 1] === 'उ' &&
+    CONSONANTS.has(ph[ph.length - 2] ?? '')
+  ) {
+    flags.add('udit');
+    deletedIts.push('उ');
+  } else if (
+    vowelCount >= 2 &&
+    ph.length >= 3 &&
+    ph[ph.length - 1] === 'ऋ' &&
+    CONSONANTS.has(ph[ph.length - 2] ?? '')
+  ) {
+    flags.add('fdit');
+    deletedIts.push('ऋ');
+  } else if (cleanDev.startsWith('ओ') && cleanDev.length >= 4 && !cleanDev.startsWith('ओख') && !cleanDev.startsWith('ओण')) {
+    flags.add('odit');
+    deletedIts.push('ओ');
+  }
+  const normalizedRoot = normalizeDhatuRootWithFlags(cleanDev, flags);
+  if (options?.ganaCode === '10') {
+    if (options.code && options.code >= '10.0389' && options.code <= '10.0410') {
+      flags.add('mit');
+    } else if (CURADI_MIT_ROOTS.has(normalizedRoot)) {
+      flags.add('mit');
+    }
+  }
+  return {
+    normalizedRoot,
+    rawAupadeshika: raw,
+    anubandhaFlags: [...flags],
+    deletedIts,
+  };
+}
+
+function normalizeDhatuRootWithFlags(
+  raw: string,
+  flags: ReadonlySet<string>,
+  fromStrippedSlp1 = false,
+): string {
+  // For idit roots whose final `i~` was stripped in SLP1, insert नुम् BEFORE 6.1.73 छे च (लाछ् → लाञ्छ्, not लाञ्च्छ्!)
+  let pre = raw;
+  if (fromStrippedSlp1 && flags.has('idit')) {
+    const ph = decomposeDevanagari(pre);
+    if (ph.length >= 2 && CONSONANTS.has(ph[ph.length - 1] ?? '')) {
+      pre = composeDevanagari(insertNumBeforeFinalCons(ph));
+    }
+  }
+  const base = normalizeDhatuRoot(pre);
+  // Preserve radical initial ओ on ओखृ / ओणृ when not marked odit (o~)
+  if (
+    !flags.has('odit') &&
+    (raw.startsWith('oK') || raw.startsWith('oR') || raw.startsWith('ओख') || raw.startsWith('ओण')) &&
+    !base.startsWith('ओ')
+  ) {
+    return `ओ${base}`;
+  }
+  return base;
+}
+
 /**
  * Normalizes a user-typed dhātu root (Devanagari, IAST, or SLP1) into clean
  * Devanagari with proper halanta for consonant-ending roots, AND applies
@@ -347,12 +613,17 @@ export function normalizeDhatuRoot(raw: string): string {
   if (!/[\u0900-\u097F]/.test(clean) && /[A-Za-z]/.test(clean)) {
     clean = asciiOrIastToDevanagari(clean);
   }
-  // 1.3.5 आदिर्ञिटुडवः + ओदित् (strip leading aupadeśika tags on multi-syllable Dhātupāṭha forms)
+  // 1.3.5 आदिर्ञिटुडवः + ओदित् (strip leading aupadeśika tags on multi-syllable Dhātupāṭha forms; preserve radical ओ on ओखृ/ओणृ)
   if (clean.length >= 3) {
     if (clean.startsWith('डु') || clean.startsWith('टु') || clean.startsWith('ञि')) {
       const rest = clean.slice(2);
       if (rest.length >= 1) clean = rest;
-    } else if (clean.startsWith('ओ') && clean.length >= 3) {
+    } else if (
+      clean.startsWith('ओ') &&
+      clean.length >= 3 &&
+      !clean.startsWith('ओख') &&
+      !clean.startsWith('ओण')
+    ) {
       clean = clean.slice(1);
     }
   }
@@ -363,13 +634,20 @@ export function normalizeDhatuRoot(raw: string): string {
   if (clean.length >= 3) {
     if (clean.endsWith('ञ्') || clean.endsWith('ङ्') || clean === 'इक्' || clean === 'इण्') {
       clean = clean.slice(0, -2);
-    } else if (
-      (clean.endsWith('क्') || clean.endsWith('प्') || clean.endsWith('ण्') || clean.endsWith('ष्')) &&
-      clean.length >= 4
-    ) {
+    } else if (clean.endsWith('क्') || clean.endsWith('प्') || clean.endsWith('ण्') || clean.endsWith('ष्')) {
       const stemCandidate = clean.slice(0, -2);
       const stemPh = decomposeDevanagari(stemCandidate);
-      if (ACH_SVARA.has(stemPh[stemPh.length - 1] ?? '')) {
+      const stemLast = stemPh[stemPh.length - 1] ?? '';
+      const stemVowels = stemPh.filter((x) => ACH_SVARA.has(x)).length;
+      const isAupadeshikaStopIt =
+        clean.endsWith('प्')
+          ? stemLast === 'आ' || stemLast === 'ऐ'
+          : clean.endsWith('ण्')
+            ? stemLast === 'आ'
+            : clean.endsWith('क्')
+              ? stemLast === 'आ'
+              : stemVowels >= 2 || stemLast === 'ई' || stemLast === 'ॠ';
+      if (isAupadeshikaStopIt && clean.length >= 4 && ACH_SVARA.has(stemLast)) {
         clean = stemCandidate;
       }
     }
@@ -583,19 +861,24 @@ function applyGunaToEndOrLaghu(
   return { ph: phonemes, applied: false };
 }
 
-function applyVriddhiOrGunaForNich(phonemes: ReadonlyArray<string>): ReadonlyArray<string> {
+function applyVriddhiOrGunaForNich(
+  phonemes: ReadonlyArray<string>,
+  anubandhaFlags: ReadonlyArray<string> = [],
+): ReadonlyArray<string> {
   const last = phonemes[phonemes.length - 1] ?? '';
   // Final vowel -> Vrddhi (7.2.115 अचो ञ्णिति) -> Ayadi
   if (last === 'इ' || last === 'ई') return [...phonemes.slice(0, -1), 'आ', 'य'];
   if (last === 'उ' || last === 'ऊ') return [...phonemes.slice(0, -1), 'आ', 'व'];
   if (last === 'ऋ' || last === 'ॠ') return [...phonemes.slice(0, -1), 'आ', 'र'];
 
-  // Penultimate अ before single consonant -> आ (7.2.116 अत उपधायाः), e.g. पठ् -> पाठ् (except हल्/कथ्-mit)
+  // Penultimate अ before single consonant -> आ (7.2.116 अत उपधायाः), EXCEPT mit / आकुस्मीय roots (6.4.92 मितां ह्रस्वः: कथयति, गणयति, रचयति)
+  const isMit = anubandhaFlags.includes('mit');
   if (phonemes.length >= 3 && CONSONANTS.has(last)) {
     const penult = phonemes[phonemes.length - 2] ?? '';
     const before = phonemes[phonemes.length - 3] ?? '';
     if (CONSONANTS.has(before)) {
       if (penult === 'अ') {
+        if (isMit) return phonemes;
         return [...phonemes.slice(0, -2), 'आ', last];
       }
       if (penult === 'इ' || penult === 'उ' || penult === 'ऋ') {
@@ -1259,21 +1542,88 @@ function buildAthematicTableSet(
   ];
 }
 
+function buildNishthaStem(
+  rootDisplay: string,
+  rootPh: ReadonlyArray<string>,
+  isSetRoot: boolean,
+  ganaCode: DhatuGanaCode,
+  anubandhaFlags: ReadonlyArray<string>,
+): string {
+  const irreg = IRREG_KRDANTA_OVERRIDES[rootDisplay];
+  if (irreg?.kta) return irreg.kta.replace(/ः$/, '');
+
+  // G10 curādi (णिच्): 7.3.86 guṇa/vṛddhi (respecting mit) + इटागम before णिच् deletion (चुर → चोरित, कथ → कथित)
+  if (ganaCode === '10') {
+    const nichRoot = applyVriddhiOrGunaForNich(rootPh, anubandhaFlags);
+    return composeDevanagari([...nichRoot, 'इ', 'त', 'अ']);
+  }
+
+  let stemPh = [...rootPh];
+  const last = stemPh[stemPh.length - 1] ?? '';
+  const isCons = CONSONANTS.has(last);
+  const isIdit = anubandhaFlags.includes('idit');
+  const isOdit = anubandhaFlags.includes('odit') || ODIT_NISHTHA_DIRECT.has(rootDisplay);
+  const isAnitD =
+    last === 'द' && (anubandhaFlags.includes('anit') || ANIT_D_NISHTHA_DIRECT.has(rootDisplay));
+
+  // 6.4.24 अनिदितां हल उपधायाः क्ङिति: drop penultimate nasal STRICTLY when !idit (मन्थ → मथित, स्कुदि → स्कुन्दित)
+  if (!isIdit && isCons && stemPh.length >= 3) {
+    const pen = stemPh[stemPh.length - 2] ?? '';
+    if (pen === 'न' || pen === 'म' || pen === 'ञ' || pen === 'ण' || pen === 'ङ' || pen === 'ं') {
+      stemPh = [...stemPh.slice(0, -2), last];
+    }
+  }
+
+  // 8.2.45 ओदितश्च (त -> न on odit roots: लग् → लग्न, विज् → विग्न, हा → हान/हीन)
+  if (isOdit) {
+    if (last === 'आ') {
+      return composeDevanagari([...stemPh, 'न', 'अ']);
+    }
+    if (last === 'ज') {
+      return composeDevanagari([...stemPh.slice(0, -1), 'ग', 'न', 'अ']);
+    }
+    if (last === 'ग') {
+      return composeDevanagari([...stemPh, 'न', 'अ']);
+    }
+    if (last === 'च') {
+      return composeDevanagari([...stemPh.slice(0, -1), 'क', 'ण', 'अ']);
+    }
+  }
+
+  // 8.2.42 रदाभ्यां निष्ठातो नः पूर्वस्य च दः (anit द-ending roots: भिद् → भिन्न, छिद् → छिन्न, तुद् → तुन्न)
+  if (isAnitD) {
+    return composeDevanagari([...stemPh.slice(0, -1), 'न', 'न', 'अ']);
+  }
+
+  return composeDevanagari(isSetRoot && isCons ? [...stemPh, 'इ', 'त', 'अ'] : [...stemPh, 'त', 'अ']);
+}
+
 function buildKrdantas(
   rootDisplay: string,
   rootPh: ReadonlyArray<string>,
   voice: DhatuSynthVoice,
   ganaCode: DhatuGanaCode,
+  anubandhaFlags: ReadonlyArray<string> = [],
 ): ReadonlyArray<DhatuKrdantaItem> {
   if (voice === 'nich_kartari') {
-    const nichRoot = applyVriddhiOrGunaForNich(rootPh);
+    const nichRoot = applyVriddhiOrGunaForNich(rootPh, anubandhaFlags);
     const tumunNat = applyRootNatva(composeDevanagari([...nichRoot, 'अ', 'य', 'इ', 'त', 'उ', 'म']), rootPh.length);
     const ktva = composeDevanagari([...nichRoot, 'अ', 'य', 'इ', 'त', 'व', 'आ']);
     const tavya = composeDevanagari([...nichRoot, 'अ', 'य', 'इ', 'त', 'अ', 'व', 'य', 'अ', 'ः']);
     const tavyaF = composeDevanagari([...nichRoot, 'अ', 'य', 'इ', 'त', 'अ', 'व', 'य', 'आ']);
-    // 6.4.51 णेरनिटि: G10 curādi drops णिच् before य in ल्यप् (प्रतंस्य, प्रचोर्य)
+    // 6.4.51 णेरनिटि vs 6.4.56 ल्यपि लघुपूर्वात्: G10 mit roots with laghu penult retain अय् before य (प्रकथय्य, प्रश्रथय्य)
+    const isLaghuMitLyap =
+      ganaCode === '10' &&
+      anubandhaFlags.includes('mit') &&
+      nichRoot.length >= 3 &&
+      CONSONANTS.has(nichRoot[nichRoot.length - 1] ?? '') &&
+      (nichRoot[nichRoot.length - 2] === 'अ' ||
+        nichRoot[nichRoot.length - 2] === 'इ' ||
+        nichRoot[nichRoot.length - 2] === 'उ' ||
+        nichRoot[nichRoot.length - 2] === 'ऋ') &&
+      CONSONANTS.has(nichRoot[nichRoot.length - 3] ?? '');
     const lyap =
-      ganaCode === '10'
+      ganaCode === '10' && !isLaghuMitLyap
         ? composeDevanagari(['प', 'र', 'अ', ...nichRoot, 'य', 'अ'])
         : composeDevanagari(['प', 'र', 'अ', ...nichRoot, 'अ', 'य', 'य', 'अ']);
     // 6.4.51 णेरनिटि: G10 curādi drops णिच् before य in ल्यप् (प्रतंस्य, प्रचोर्य) and before अनीयर् (चोरणीयः)
@@ -1332,12 +1682,23 @@ function buildKrdantas(
     irreg?.ktva ??
     composeDevanagari(isSetRoot && isCons ? [...rootPh, 'इ', 'त', 'व', 'आ'] : [...rootPh, 'त', 'व', 'आ']);
 
-  // 6.1.71 ह्रस्वस्य पिति कृति तुक्; 6.4.51 णेरनिटि on G10 drops णिच् before य (प्रतंस्य, प्रचोर्य)
+  // 6.1.71 ह्रस्वस्य पिति कृति तुक्; 6.4.51 णेरनिटि vs 6.4.56 ल्यपि लघुपूर्वात् on G10
   const firstRootPh = rootPh[0] ?? '';
   let lyapRaw: string;
   if (ganaCode === '10') {
-    const base10 = applyVriddhiOrGunaForNich(rootPh);
-    lyapRaw = composeDevanagari(['प', 'र', 'अ', ...base10, 'य', 'अ']);
+    const base10 = applyVriddhiOrGunaForNich(rootPh, anubandhaFlags);
+    const isLaghuMit =
+      anubandhaFlags.includes('mit') &&
+      base10.length >= 3 &&
+      CONSONANTS.has(base10[base10.length - 1] ?? '') &&
+      (base10[base10.length - 2] === 'अ' ||
+        base10[base10.length - 2] === 'इ' ||
+        base10[base10.length - 2] === 'उ' ||
+        base10[base10.length - 2] === 'ऋ') &&
+      CONSONANTS.has(base10[base10.length - 3] ?? '');
+    lyapRaw = isLaghuMit
+      ? composeDevanagari(['प', 'र', 'अ', ...base10, 'अ', 'य', 'य', 'अ'])
+      : composeDevanagari(['प', 'र', 'अ', ...base10, 'य', 'अ']);
   } else if (firstRootPh === 'अ' || firstRootPh === 'आ') {
     const rest = rootPh.slice(1);
     lyapRaw = composeDevanagari(['प', 'र', 'आ', ...rest, ...(isShortVowel && !isCons ? ['त'] : []), 'य', 'अ']);
@@ -1365,9 +1726,7 @@ function buildKrdantas(
       ? [...rootPh, 'न', 'ई', 'य', 'आ']
       : [...gunVocalic.ph, 'अ', 'न', 'ई', 'य', 'आ'];
 
-  const ktaForm =
-    irreg?.kta ??
-    composeDevanagari(isSetRoot && isCons ? [...rootPh, 'इ', 'त', 'अ', 'ः'] : [...rootPh, 'त', 'अ', 'ः']);
+  const ktaForm = `${buildNishthaStem(rootDisplay, rootPh, isSetRoot, ganaCode, anubandhaFlags)}ः`;
 
   let shatrStem: ReadonlyArray<string>;
   if (BHVADI_SHAP_STEM_SUBSTITUTION[rootDisplay]) {
@@ -1423,6 +1782,8 @@ export interface DhatuGuardOptions {
   readonly pratyayaKind?: PratyayaKind;
   readonly pratyayaName?: string;
   readonly manifestDhatuRoots?: ReadonlySet<string>;
+  readonly rawAupadeshika?: string;
+  readonly dhatuCode?: string;
 }
 
 /**
@@ -1436,18 +1797,36 @@ export function synthesizeDhatuParadigm(
   voice: DhatuSynthVoice = 'kartari',
   guardOptions?: DhatuGuardOptions,
 ): GeneratedDhatuParadigm {
-  const root = normalizeDhatuRoot(rawRoot);
+  const parsed = parseDhatuAupadeshika(guardOptions?.rawAupadeshika ?? rawRoot, {
+    code: guardOptions?.dhatuCode,
+    ganaCode,
+  });
+  const root = guardOptions?.rawAupadeshika ? parsed.normalizedRoot : normalizeDhatuRoot(rawRoot);
   const effectiveBaseKind: BaseEntityKind =
     guardOptions?.baseKind ??
     guardOptions?.morpheme?.baseKind ??
     (ganaCode === '10' || voice === 'nich_kartari' ? 'SANADYANTA_DHATU' : 'DHATU');
+  const mergedFlags = Array.from(
+    new Set([...(guardOptions?.morpheme?.anubandhaFlags ?? []), ...parsed.anubandhaFlags]),
+  );
+  const mergedDeletedIts = Array.from(
+    new Set([...(guardOptions?.morpheme?.deletedIts ?? []), ...parsed.deletedIts]),
+  );
   const activeMorpheme: PaninianMorpheme =
-    guardOptions?.morpheme ??
-    createPaninianMorpheme({
-      surfaceNfc: root,
-      baseKind: effectiveBaseKind,
-      domain: 'PANINI_PRAKRIYA',
-    });
+    guardOptions?.morpheme
+      ? {
+          ...guardOptions.morpheme,
+          anubandhaFlags: mergedFlags,
+          deletedIts: mergedDeletedIts,
+        }
+      : createPaninianMorpheme({
+          surfaceNfc: root,
+          originalSlp1: guardOptions?.rawAupadeshika ?? '',
+          anubandhaFlags: mergedFlags,
+          deletedIts: mergedDeletedIts,
+          baseKind: effectiveBaseKind,
+          domain: 'PANINI_PRAKRIYA',
+        });
   const check = validateMorphologicalAttachment({
     baseSurface: root,
     baseKind: effectiveBaseKind,
@@ -1503,7 +1882,7 @@ export function synthesizeDhatuParadigm(
       buildLrutTable(root, rootPh, 'A', 'karmani'),
     ];
   } else if (voice === 'nich_kartari' || ganaCode === '10') {
-    const nichRoot = applyVriddhiOrGunaForNich(rootPh);
+    const nichRoot = applyVriddhiOrGunaForNich(rootPh, mergedFlags);
     const stemPh = [...nichRoot, 'अ', 'य', 'अ'];
     angaDisplay = composeDevanagari(stemPh);
     lakaras = [
@@ -1523,14 +1902,17 @@ export function synthesizeDhatuParadigm(
     const rLast01 = rootPh[rootPh.length - 1] ?? '';
     const gun = applyGunaToEndOrLaghu(rootPh, true, true);
     const trimmedGunPh = (gun.ph[gun.ph.length - 1] ?? '') === 'अ' ? gun.ph.slice(0, -1) : gun.ph;
+    // 3.1.28 गुपूधूपविच्छिपणिपनिभ्य आयः (गोपायति, धूपायति, पणायति, पनायति, विच्छायति)
+    const isGupadiAya = GUPADI_AYA_ROOTS.has(root);
     // 6.1.78 एचोऽयवायावः for ऐ-ending roots before शप् (ग्लै→ग्लायति, म्लै→म्लायति, द्यै→द्यायति, रै→रायति)
-    const stemPh =
-      substStem ??
-      (rLast01 === 'ऐ'
-        ? [...rootPh.slice(0, -1), 'आ', 'य', 'अ']
-        : rLast01 === 'आ'
-          ? [...rootPh.slice(0, -1), 'अ']
-          : [...trimmedGunPh, 'अ']);
+    const stemPh = isGupadiAya
+      ? [...trimmedGunPh, 'आ', 'य', 'अ']
+      : substStem ??
+        (rLast01 === 'ऐ'
+          ? [...rootPh.slice(0, -1), 'आ', 'य', 'अ']
+          : rLast01 === 'आ'
+            ? [...rootPh.slice(0, -1), 'अ']
+            : [...trimmedGunPh, 'अ']);
     angaDisplay = composeDevanagari(stemPh);
     lakaras = [
       ...conjugateThematic(
@@ -1538,9 +1920,9 @@ export function synthesizeDhatuParadigm(
         rootPh.length,
         stemPh,
         pada,
-        '3.1.68',
-        'शप्',
-        rLast01 === 'ऐ' ? ['6.1.78'] : gun.applied ? ['7.3.84'] : [],
+        isGupadiAya ? '3.1.28' : '3.1.68',
+        isGupadiAya ? 'आय + शप्' : 'शप्',
+        isGupadiAya ? ['3.1.28', '7.3.86'] : rLast01 === 'ऐ' ? ['6.1.78'] : gun.applied ? ['7.3.84'] : [],
       ),
       buildLrutTable(root, rootPh, pada, 'kartari'),
     ];
@@ -1575,24 +1957,36 @@ export function synthesizeDhatuParadigm(
     ];
   } else if (ganaCode === '06') {
     const trimmedRoot = (rootPh[rootPh.length - 1] ?? '') === 'अ' ? rootPh.slice(0, -1) : [...rootPh];
-    // 6.4.77 अचि श्नुधातुभ्रुवां य्वोरियङुवङौ (नु/धू/गु/ध्रु/कु → नुव/धुव/गुव/ध्रुव/कुव; पृ/मृ → प्रिय/म्रिय)
+    // 6.4.77 अचि श्नुधातुभ्रुवां य्वोरियङुवङौ · 6.1.16 संप्रसारणम् · 7.1.59 शे मुचादीनाम्
     const tLast = trimmedRoot[trimmedRoot.length - 1] ?? '';
+    const samp = G06_SAMPRASARANA_STEMS[root];
     let stemPh: string[];
-    if (tLast === 'उ' || tLast === 'ऊ') {
+    const extraG06: string[] = ['1.1.5'];
+    if (samp) {
+      stemPh = [...samp, 'अ'];
+      extraG06.push('6.1.16');
+    } else if (MUCADI_NUM_ROOTS.has(root)) {
+      stemPh = [...insertNumBeforeFinalCons(trimmedRoot), 'अ'];
+      extraG06.push('7.1.59', '8.4.58');
+    } else if (tLast === 'उ' || tLast === 'ऊ') {
       stemPh = [...trimmedRoot.slice(0, -1), 'उ', 'व', 'अ'];
+      extraG06.push('6.4.77');
     } else if (tLast === 'इ' || tLast === 'ई') {
       stemPh = [...trimmedRoot.slice(0, -1), 'इ', 'य', 'अ'];
+      extraG06.push('6.4.77');
     } else if (tLast === 'ऋ') {
       stemPh = [...trimmedRoot.slice(0, -1), 'र', 'इ', 'य', 'अ'];
+      extraG06.push('6.4.77');
     } else if (tLast === 'ॠ') {
       // 7.1.100 ॠत इद्धातोः (कॄ→किरति, गॄ→गिरति)
       stemPh = [...trimmedRoot.slice(0, -1), 'इ', 'र', 'अ'];
+      extraG06.push('7.1.100');
     } else {
       stemPh = [...trimmedRoot, 'अ'];
     }
     angaDisplay = composeDevanagari(stemPh);
     lakaras = [
-      ...conjugateThematic(root, rootPh.length, stemPh, pada, '3.1.77', 'श', ['1.1.5', '6.4.77']),
+      ...conjugateThematic(root, rootPh.length, stemPh, pada, '3.1.77', 'श', extraG06),
       buildLrutTable(root, rootPh, pada, 'kartari'),
     ];
   } else {
@@ -1617,10 +2011,13 @@ export function synthesizeDhatuParadigm(
     effectiveKrdantaRootPh,
     ganaCode === '10' ? 'nich_kartari' : voice,
     voice === 'san_kartari' ? '01' : ganaCode,
+    mergedFlags,
   );
   const fixKrdantaSurface = (item: DhatuKrdantaItem): DhatuKrdantaItem => {
     const itemMorpheme = createPaninianMorpheme({
       surfaceNfc: root,
+      anubandhaFlags: mergedFlags,
+      deletedIts: mergedDeletedIts,
       baseKind: effectiveBaseKind,
       domain: 'PANINI_PRAKRIYA',
     });
@@ -1635,16 +2032,20 @@ export function synthesizeDhatuParadigm(
     effectiveKrdantaRootPh,
     voice === 'san_kartari' ? '01' : ganaCode,
     effectiveBaseKind === 'SANADYANTA_DHATU' ? voice : 'kartari',
+    mergedFlags,
   ).map(fixKrdantaSurface);
 
   const lrutForExt = lakaras.find((l) => l.id === 'lrut') ?? lakaras[lakaras.length - 1]!;
-  const extendedLakaras = buildExtendedLakaras(
-    root,
-    rootPh,
-    pada,
-    voice === 'karmani' || voice === 'yang_karmani' ? 'A' : pada,
-    lrutForExt,
-  );
+  const extendedLakaras = [
+    ...buildExtendedLakaras(
+      root,
+      rootPh,
+      pada,
+      voice === 'karmani' || voice === 'yang_karmani' ? 'A' : pada,
+      lrutForExt,
+    ),
+    buildLitTable(root, rootPh, ganaCode, voice === 'karmani' || voice === 'yang_karmani' ? 'A' : pada, mergedFlags),
+  ];
 
   return {
     root,
@@ -1775,6 +2176,200 @@ function buildYangLukTableSet(
   };
 
   return [latTable];
+}
+
+function buildLitTable(
+  rootDisplay: string,
+  rootPh: ReadonlyArray<string>,
+  ganaCode: DhatuGanaCode,
+  pada: DhatuSynthPada,
+  anubandhaFlags: ReadonlyArray<string>,
+): DhatuSynthLakaraTable {
+  // 3.2.115 परोक्षे लिट् + 3.1.35/36 आम्-लिट् + 6.1.8 लिटि धातोः + 3.4.81/82 + 7.2.115/116 + 7.3.86
+  const last = rootPh[rootPh.length - 1] ?? '';
+  const first = rootPh[0] ?? '';
+  const isCons = CONSONANTS.has(last);
+  const isHeavyVowelStart =
+    ACH_SVARA.has(first) &&
+    first !== 'अ' &&
+    (rootPh.length >= 3 || first === 'आ' || first === 'ई' || first === 'ऊ' || first === 'ए' || first === 'ऐ' || first === 'ओ' || first === 'औ');
+  const isAmLit =
+    ganaCode === '10' ||
+    (isHeavyVowelStart && rootDisplay !== 'अर्ज्' && rootDisplay !== 'ईक्ष्' && !rootDisplay.startsWith('ऋ') && rootDisplay !== 'इष्' && rootDisplay !== 'उष्');
+
+  let p3Sg = '';
+  let a3Sg = '';
+  const litSutras: string[] = ['3.2.115'];
+
+  const LIT_SPECIAL_3SG: Readonly<Record<string, readonly [string, string]>> = {
+    भू: ['बभूव', 'बभूवे'],
+    कृ: ['चकार', 'चक्रे'],
+    हन्: ['जघान', 'जघ्ने'],
+    गम्: ['जगाम', 'जग्मे'],
+    वच्: ['उवाच', 'ऊचे'],
+    वद्: ['उवाद', 'ऊदे'],
+    वस्: ['उवास', 'ऊषे'],
+    यज्: ['इयाज', 'ईजे'],
+    विद्: ['विवेद', 'विविदे'],
+    दृश्: ['ददर्श', 'ददृशे'],
+    जि: ['जिगाय', 'जिग्ये'],
+    अस्: ['आस', 'आसे'],
+    अद्: ['आद', 'आदे'],
+    प्रछ्: ['पप्रच्छ', 'पप्रच्छे'],
+    प्रच्छ्: ['पप्रच्छ', 'पप्रच्छे'],
+    दा: ['ददौ', 'ददे'],
+    धा: ['दधौ', 'दधे'],
+    स्था: ['तस्थौ', 'तस्थे'],
+    पा: ['पपौ', 'पपे'],
+    ज्ञा: ['जज्ञौ', 'जज्ञे'],
+  };
+
+  if (isAmLit) {
+    // 3.1.35 कासप्रत्ययादाममन्त्रे लिटि / 3.1.36 इजादेश्च गुरुमतोऽनृच्छः
+    const amStemPh =
+      ganaCode === '10'
+        ? [...applyVriddhiOrGunaForNich(rootPh, anubandhaFlags), 'अ', 'य']
+        : rootPh[rootPh.length - 1] === 'अ'
+          ? rootPh.slice(0, -1)
+          : rootPh;
+    const amStem = composeDevanagari([...amStemPh, 'आ']);
+    p3Sg = `${amStem}ञ्चकार,${amStem}मास,${amStem}म्बभूव`;
+    a3Sg = `${amStem}ञ्चक्रे,${amStem}मास,${amStem}म्बभूवे`;
+    litSutras.push(ganaCode === '10' ? '3.1.35' : '3.1.36', '3.1.40');
+  } else if (LIT_SPECIAL_3SG[rootDisplay]) {
+    const [spP, spA] = LIT_SPECIAL_3SG[rootDisplay]!;
+    p3Sg = spP;
+    a3Sg = spA;
+    litSutras.push('6.1.8', '3.4.82');
+  } else {
+    // 7.4.60 हलादिः शेषः + 7.4.61 शर्पूर्वाः खयः (स्पर्ध् → प, स्था → त, स्फुण्ड् → पु)
+    let abhC = '';
+    let abhV = 'अ';
+    let firstVowelIdx = -1;
+    for (let i = 0; i < rootPh.length; i += 1) {
+      if (ACH_SVARA.has(rootPh[i]!)) {
+        abhV = rootPh[i]!;
+        firstVowelIdx = i;
+        break;
+      }
+    }
+    const initCons = firstVowelIdx > 0 ? rootPh.slice(0, firstVowelIdx) : [];
+    if (initCons.length >= 2 && (initCons[0] === 'स' || initCons[0] === 'श' || initCons[0] === 'ष') && KHAR.has(initCons[1] ?? '')) {
+      abhC = initCons[1]!;
+    } else if (initCons.length >= 1) {
+      abhC = initCons[0]!;
+    }
+    // 7.4.62 कुहोश्चुः FIRST, then 8.4.54 अभ्यासे चर् च (ख → च, घ → ज, क → च, ग → ज, ह → ज)
+    const cuPlain = RETRO_STOP_TO_PLAIN[abhC] ?? abhC;
+    const plainC = DEASPIRATE[cuPlain] ?? cuPlain;
+    // 7.4.66 उरत्: ऋ / ॠ in अभ्यास becomes अ (चकर्ष, ननर्त, जजार, जझार)
+    const shortV =
+      abhV === 'आ' || abhV === 'ऐ' || abhV === 'ऋ' || abhV === 'ॠ' ? 'अ'
+        : abhV === 'ई' || abhV === 'ए' ? 'इ'
+          : abhV === 'ऊ' || abhV === 'ओ' ? 'उ'
+            : abhV;
+    const abhyasa: ReadonlyArray<string> = abhC ? [plainC, shortV] : [];
+
+    // 7.4.62 कुहोश्चुः + 8.3.59 षत्वम् (इ/उ अभ्यास + स -> ष: सिषेव, सुषाव, तुष्टाव)
+    let rootForLit: ReadonlyArray<string> = rootPh;
+    if ((shortV === 'इ' || shortV === 'उ') && rootForLit[0] === 'स') {
+      const nextR = rootForLit[1] ?? '';
+      if (ACH_SVARA.has(nextR) || nextR === 'य' || nextR === 'व') {
+        rootForLit = ['ष', ...rootForLit.slice(1)];
+      } else if (nextR === 'त' || nextR === 'थ') {
+        rootForLit = ['ष', nextR === 'त' ? 'ट' : 'ठ', ...rootForLit.slice(2)];
+      }
+    }
+
+    if (last === 'आ' || last === 'ऐ' || last === 'ए' || last === 'ओ') {
+      // 7.1.34 आत औ णलः
+      p3Sg = composeDevanagari([...abhyasa, ...rootForLit.slice(0, -1), 'औ']);
+      a3Sg = composeDevanagari([...abhyasa, ...rootForLit.slice(0, -1), 'ए']);
+      litSutras.push('7.1.34');
+    } else if (!isCons) {
+      // 7.2.115 अचो ञ्णिति (इ/ई→आय्+अ, उ/ऊ→आव्+अ, ऋ/ॠ→आर्+अ)
+      const vrEnd =
+        last === 'इ' || last === 'ई'
+          ? ['आ', 'य', 'अ']
+          : last === 'उ' || last === 'ऊ'
+            ? ['आ', 'व', 'अ']
+            : last === 'ऋ' || last === 'ॠ'
+              ? ['आ', 'र', 'अ']
+              : [last];
+      const weakV = last === 'ई' ? 'इ' : last === 'ऊ' ? 'उ' : last === 'ॠ' ? 'ऋ' : last;
+      p3Sg = composeDevanagari([...abhyasa, ...rootForLit.slice(0, -1), ...vrEnd]);
+      a3Sg = composeDevanagari([...abhyasa, ...rootForLit.slice(0, -1), weakV, 'ए']);
+      litSutras.push('7.2.115');
+    } else if (first === 'अ' && rootForLit.length === 2) {
+      // 6.1.101 अकः सवर्णे दीर्घः (अद् -> आद, अत् -> आत)
+      p3Sg = composeDevanagari(['आ', last, 'अ']);
+      a3Sg = composeDevanagari(['आ', last, 'ए']);
+      litSutras.push('6.1.101');
+    } else if (first === 'इ' && rootForLit.length === 2) {
+      // इष् -> इयेष
+      p3Sg = composeDevanagari(['इ', 'य', 'ए', last, 'अ']);
+      a3Sg = composeDevanagari(['इ', 'य', last, 'ए']);
+    } else if (first === 'उ' && rootForLit.length === 2) {
+      // उष् -> उवोष
+      p3Sg = composeDevanagari(['उ', 'व', 'ओ', last, 'अ']);
+      a3Sg = composeDevanagari(['उ', 'व', last, 'ए']);
+    } else if ((first === 'अ' || first === 'ऋ') && rootForLit.length >= 3) {
+      // 7.4.70 अत आदेः / ऋश्च (अर्द् -> आनर्द, ऋष् -> आनर्ष)
+      p3Sg = composeDevanagari(['आ', 'न', ...(first === 'ऋ' ? ['अ', 'र'] : ['अ']), ...rootForLit.slice(1), 'अ']);
+      a3Sg = composeDevanagari(['आ', 'न', ...(first === 'ऋ' ? ['अ', 'र'] : ['अ']), ...rootForLit.slice(1), 'ए']);
+      litSutras.push('7.4.70');
+    } else if (rootForLit.length >= 3 && CONSONANTS.has(rootForLit[rootForLit.length - 3] ?? '')) {
+      const pen = rootForLit[rootForLit.length - 2] ?? '';
+      if (pen === 'अ') {
+        // 7.2.116 अत उपधायाः (पठ् -> पपाठ, तन् -> ततान)
+        p3Sg = composeDevanagari([...abhyasa, ...rootForLit.slice(0, -2), 'आ', last, 'अ']);
+        // 6.4.120 अत एकहल्मध्येऽनादेशादेर्लिटि (यत् -> येते, दध् -> देधे, पच् -> पेचे)
+        const isAnadeshaAdi =
+          rootForLit.length === 3 &&
+          plainC === rootForLit[0] &&
+          rootForLit[0] !== 'व' &&
+          rootForLit[0] !== 'श';
+        a3Sg = isAnadeshaAdi
+          ? composeDevanagari([rootForLit[0]!, 'ए', last, 'ए'])
+          : composeDevanagari([...abhyasa, ...rootForLit, 'ए']);
+        litSutras.push(isAnadeshaAdi ? '6.4.120' : '7.2.116');
+      } else if (pen === 'इ' || pen === 'उ' || pen === 'ऋ') {
+        // 7.3.86 पुगन्तलघूपधस्य च (रुध् -> रुरोध, तुद् -> तुतोद, भिद् -> बिभेद)
+        const gun = decomposeDevanagari(GUNA_MAP[pen]!);
+        p3Sg = composeDevanagari([...abhyasa, ...rootForLit.slice(0, -2), ...gun, last, 'अ']);
+        a3Sg = composeDevanagari([...abhyasa, ...rootForLit, 'ए']);
+        litSutras.push('7.3.86');
+      } else {
+        p3Sg = composeDevanagari([...abhyasa, ...rootForLit, 'अ']);
+        a3Sg = composeDevanagari([...abhyasa, ...rootForLit, 'ए']);
+      }
+    } else {
+      // Heavy penultimate syllable (चिन्त्, स्पर्ध्, रक्ष्, गाध्, बाध्)
+      p3Sg = composeDevanagari([...abhyasa, ...rootForLit, 'अ']);
+      a3Sg = composeDevanagari([...abhyasa, ...rootForLit, 'ए']);
+    }
+    litSutras.push('6.1.8', pada === 'P' ? '3.4.82' : '3.4.81');
+  }
+
+  const surf = pada === 'P' ? p3Sg : a3Sg;
+  const makeCell = (pIdx: number, vIdx: number, text: string): DhatuSynthCell => ({
+    purushaIndex: pIdx,
+    vachanaIndex: vIdx,
+    surface: text,
+    steps: [{ stage: `${rootDisplay} + लिट् → ${text}`, sutras: litSutras }],
+  });
+  const base3 = surf.split(',')[0] ?? surf;
+  return {
+    id: 'lit',
+    label: 'लिट्',
+    english: 'Perfect (परोक्षे)',
+    sutraRef: '3.2.115',
+    rows: [
+      [makeCell(0, 0, surf), makeCell(0, 1, `${base3}तुः`), makeCell(0, 2, `${base3}ुः`)],
+      [makeCell(1, 0, `${base3}थ`), makeCell(1, 1, `${base3}थुः`), makeCell(1, 2, base3)],
+      [makeCell(2, 0, surf), makeCell(2, 1, `${base3}व`), makeCell(2, 2, `${base3}म`)],
+    ],
+  };
 }
 
 function buildExtendedLakaras(
@@ -1937,23 +2532,21 @@ function buildExtendedKrdantas(
   rootPh: ReadonlyArray<string>,
   ganaCode: DhatuGanaCode,
   voice: DhatuSynthVoice,
+  anubandhaFlags: ReadonlyArray<string> = [],
 ): ReadonlyArray<DhatuKrdantaItem> {
   const last = rootPh[rootPh.length - 1] ?? '';
   const isCons = CONSONANTS.has(last);
   const isSetRoot = SET_VOWEL_ROOTS.has(rootDisplay) || (isCons && !ANIT_CONSONANT_TUMUN.has(rootDisplay));
-  const irreg = IRREG_KRDANTA_OVERRIDES[rootDisplay];
 
   // G10 (curādi णिच्) preserves णिच् + इटागम in तृच् (चोरयिता)
-  const nichRoot = applyVriddhiOrGunaForNich(rootPh);
+  const nichRoot = applyVriddhiOrGunaForNich(rootPh, anubandhaFlags);
   const agentBase = buildKrdantaAgentStem(rootDisplay, rootPh);
   const trchForm =
     ganaCode === '10'
       ? composeDevanagari([...nichRoot, 'अ', 'य', 'इ', 'त', 'आ'])
       : `${agentBase}ता`; // तृच् प्रथमा एकवचन (दातृ -> दाता, भू -> भविता, पठ् -> पठिता)
 
-  const ktaStem =
-    irreg?.kta?.replace(/ः$/, '') ??
-    composeDevanagari(isSetRoot && isCons ? [...rootPh, 'इ', 'त', 'अ'] : [...rootPh, 'त', 'अ']);
+  const ktaStem = buildNishthaStem(rootDisplay, rootPh, isSetRoot, ganaCode, anubandhaFlags);
   const ktavatuForm = `${ktaStem}वान्`; // 3.2.102 क्तवतु
 
   // ण्वुल् (3.1.133): अचोऽञ्णिति वृद्धि (7.2.115) / उपधा वृद्धि (7.2.116) + युक् (7.3.33 आतो युक्) + अकः

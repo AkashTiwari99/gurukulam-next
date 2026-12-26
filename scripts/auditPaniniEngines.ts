@@ -62,6 +62,8 @@ export type SubantaAuditTarget =
 
 export interface OracleDhatuMeta {
   readonly c: string;
+  readonly d?: string;
+  readonly raw?: string;
   readonly dn: string;
   readonly g: string;
   readonly pada: 'P' | 'A' | 'U';
@@ -96,11 +98,18 @@ export interface ClusterSummary {
   readonly samples: ReadonlyArray<GapSample>;
 }
 
+export interface LakaraAuditStat {
+  tested: number;
+  pass: number;
+  pct: number;
+}
+
 export interface DhatuAuditResult {
   readonly skipped: boolean;
   readonly testedRoots: number;
   readonly latPrathamaEkaExact: number;
   readonly latAccuracyPct: number;
+  readonly byLakara: Record<string, LakaraAuditStat>;
   readonly byGana: Record<string, { tested: number; pass: number; pct: number }>;
   readonly topFailures: ReadonlyArray<GapSample>;
 }
@@ -293,6 +302,7 @@ export function resolveParadigmForLinga(stem: string, linga: string): SubantaPar
     if (inferred === 'i_p') return 'i_n';
     if (inferred === 'u_p') return 'u_n';
     if (inferred === 'an_p') return 'an_n';
+    if (inferred === 'in_p') return 'in_n';
     if (inferred === 'matup_p') return 'matup_n';
     return inferred;
   }
@@ -303,7 +313,11 @@ export function resolveParadigmForLinga(stem: string, linga: string): SubantaPar
     if (inferred === 'r_p_pitri' || inferred === 'r_p_datri') return 'r_s_matri';
     return inferred;
   }
-  if (inferred === 'ii_s') return 'ii_p';
+  if (inferred === 'ii_s') {
+    if (/(धी|भी|श्री|ह्री|क्री)$/.test(stem)) return 'ii_p_iyan';
+    return 'ii_p';
+  }
+  if (inferred === 'uu_s') return 'uu_p';
   if (inferred === 'as_n') return 'as_p';
   return inferred;
 }
@@ -373,6 +387,7 @@ export function auditDhatuEngine(
       testedRoots: 0,
       latPrathamaEkaExact: 0,
       latAccuracyPct: 0,
+      byLakara: {},
       byGana: {},
       topFailures: [],
     };
@@ -383,6 +398,12 @@ export function auditDhatuEngine(
     string,
     Record<string, string>
   >;
+
+  const auditedLakaras = ['lat', 'lit', 'lot', 'lang', 'lrut'] as const;
+  const byLakara: Record<string, LakaraAuditStat> = {};
+  for (const lak of auditedLakaras) {
+    byLakara[lak] = { tested: 0, pass: 0, pct: 0 };
+  }
 
   let testedRoots = 0;
   let passed = 0;
@@ -405,7 +426,26 @@ export function auditDhatuEngine(
     byGana[gana].tested += 1;
 
     try {
-      const synth = synthesizeDhatuParadigm(meta.dn, gana, pada, 'kartari');
+      const synth = synthesizeDhatuParadigm(meta.dn, gana, pada, 'kartari', {
+        rawAupadeshika: meta.d ?? meta.raw,
+        dhatuCode: meta.c,
+      });
+      const prefix = pada === 'P' ? 'p' : 'a';
+      for (const lak of auditedLakaras) {
+        const rawLak = oEntry[`${prefix}${lak}`];
+        if (!rawLak) continue;
+        const expLak = normalizeCell(rawLak.split(';')[0] ?? '');
+        if (expLak.length === 0) continue;
+        byLakara[lak]!.tested += 1;
+        const lakTable =
+          synth.lakaras.find((l) => l.id === lak) ??
+          synth.extendedLakaras?.find((l) => l.id === lak);
+        const predLak = lakTable?.rows?.[0]?.[0]?.surface?.trim() ?? '';
+        const predLakVariants = normalizeCell(predLak);
+        if (predLakVariants.some((p) => expLak.includes(p))) {
+          byLakara[lak]!.pass += 1;
+        }
+      }
       const latBlock = synth.lakaras.find((l) => l.id === 'lat');
       const pred = latBlock?.rows?.[0]?.[0]?.surface?.trim() ?? '';
       const predVariants = normalizeCell(pred);
@@ -435,6 +475,9 @@ export function auditDhatuEngine(
     }
   }
 
+  for (const lak of auditedLakaras) {
+    byLakara[lak]!.pct = pct(byLakara[lak]!.pass, byLakara[lak]!.tested);
+  }
   for (const g of Object.keys(byGana)) {
     byGana[g]!.pct = pct(byGana[g]!.pass, byGana[g]!.tested);
   }
@@ -444,6 +487,7 @@ export function auditDhatuEngine(
     testedRoots,
     latPrathamaEkaExact: passed,
     latAccuracyPct: pct(passed, testedRoots),
+    byLakara,
     byGana,
     topFailures: failures,
   };
@@ -532,7 +576,10 @@ export function auditKrdantaEngine(
     let allKrdantas: ReadonlyArray<{ pratyaya: string; form: string }> = [];
     let synthError: string | null = null;
     try {
-      const synth = synthesizeDhatuParadigm(meta.dn, gana, pada, 'kartari');
+      const synth = synthesizeDhatuParadigm(meta.dn, gana, pada, 'kartari', {
+        rawAupadeshika: meta.d ?? meta.raw,
+        dhatuCode: meta.c,
+      });
       allKrdantas = [...synth.krdantas, ...(synth.extendedKrdantas ?? [])];
     } catch (err) {
       synthError = err instanceof Error ? err.message : String(err);
@@ -984,6 +1031,10 @@ function main(): void {
     console.log('  Dhatu lat (3rd sg): skipped (src/ashtadhyayi_data/dhatu/dhatuforms_vidyut_shuddha_kartari.json absent)');
   } else {
     console.log('  Dhatu lat (3rd sg):', `${dhatu.latPrathamaEkaExact}/${dhatu.testedRoots} (${dhatu.latAccuracyPct}%)`);
+    const lakSummary = Object.entries(dhatu.byLakara)
+      .map(([k, v]) => `${k}=${v.pass}/${v.tested} (${v.pct}%)`)
+      .join(' | ');
+    if (lakSummary) console.log('  Dhatu multi-lakara:', lakSummary);
   }
   if (krdanta.skipped) {
     console.log('  Krdanta (11 cols): ', krdanta.source);

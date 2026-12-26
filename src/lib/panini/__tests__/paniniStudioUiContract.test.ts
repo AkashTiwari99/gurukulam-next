@@ -85,8 +85,9 @@ function createTsxModuleLoader() {
 }
 
 describe('Panini Studio GUI & SSR contracts', () => {
+  const loadModule = createTsxModuleLoader();
+
   it('renders SanskritRichText without raw markup tags and converts Devanagari sutra refs to clickable buttons', () => {
-    const loadModule = createTsxModuleLoader();
     const { SanskritRichText } = loadModule(
       path.resolve(process.cwd(), 'src/components/tools/SanskritRichText.tsx'),
     ) as {
@@ -117,7 +118,6 @@ describe('Panini Studio GUI & SSR contracts', () => {
   });
 
   it('renders PaniniStudioPanel via SSR with accessible tablist, tabpanel, and zero micro-text slop', () => {
-    const loadModule = createTsxModuleLoader();
     const { PaniniStudioPanel } = loadModule(
       path.resolve(process.cwd(), 'src/components/tools/PaniniStudioPanel.tsx'),
     ) as {
@@ -152,7 +152,6 @@ describe('Panini Studio GUI & SSR contracts', () => {
   });
 
   it('renders AbhyasaDrillsView in Focus Drill mode with progress bar and review toggle', () => {
-    const loadModule = createTsxModuleLoader();
     const { AbhyasaDrillsView } = loadModule(
       path.resolve(process.cwd(), 'src/components/tools/TaddhitaAndAbhyasaPanel.tsx'),
     ) as {
@@ -176,7 +175,6 @@ describe('Panini Studio GUI & SSR contracts', () => {
   });
 
   it('renders AshtadhyayiTreeExplorer with dual Ashtadhyayi & Fundamentals trees and sutra-only reading toggle', () => {
-    const loadModule = createTsxModuleLoader();
     const { AshtadhyayiTreeExplorer } = loadModule(
       path.resolve(process.cwd(), 'src/components/tools/AshtadhyayiTreeExplorer.tsx'),
     ) as {
@@ -207,7 +205,6 @@ describe('Panini Studio GUI & SSR contracts', () => {
   });
 
   it('renders VyakaranaGranthagaraSection cleanly without duplicate script labels or unmounted pane loss', () => {
-    const loadModule = createTsxModuleLoader();
     const { VyakaranaGranthagaraSection } = loadModule(
       path.resolve(process.cwd(), 'src/components/library/VyakaranaGranthagaraSection.tsx'),
     ) as {
@@ -228,7 +225,6 @@ describe('Panini Studio GUI & SSR contracts', () => {
   });
 
   it('cleans stray Tattvabodhini svara quote marks and repairs halantyam 1.3.1 SK course ref to 1.3.3', () => {
-    const loadModule = createTsxModuleLoader();
     const { cleanCommentaryText } = loadModule(
       path.resolve(process.cwd(), 'src/components/tools/LiveSutraInspector.tsx'),
     ) as {

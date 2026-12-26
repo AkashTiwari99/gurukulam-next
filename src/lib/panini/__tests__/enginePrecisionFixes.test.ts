@@ -198,4 +198,74 @@ describe('Engine Precision, Boundary & Overlap Fixes', () => {
     const report = detectChandas(viyoginiSample);
     expect(report.padas.map((p) => p.syllableCount)).toEqual([10, 11, 10, 11]);
   });
+
+  it('N2.3: enforces Subanta in_n/iyasun/uu_p/halanta/7.3.107/1.1.34, G10 mit, G01 aya, G06 num/samprasarana, and ghost-state Krdantas', () => {
+    // Subanta N2.3
+    const atisarakin = synthesizeSubantaParadigm('अतिसारकिन्', 'in_n');
+    expect(atisarakin.cells[0]!.surface).toBe('अतिसारकि');
+    expect(atisarakin.cells[1]!.surface).toBe('अतिसारकिणी');
+    expect(atisarakin.cells[2]!.surface).toBe('अतिसारकीणि');
+
+    const aniyas = synthesizeSubantaParadigm('अणीयस्', 'iyasun');
+    expect(aniyas.cells[0]!.surface).toBe('अणीयान्');
+    expect(aniyas.cells[1]!.surface).toBe('अणीयांसौ');
+    expect(aniyas.cells[2]!.surface).toBe('अणीयांसः');
+
+    const agnibhu = synthesizeSubantaParadigm('अग्निभू', 'uu_p');
+    expect(agnibhu.cells[0]!.surface).toBe('अग्निभूः');
+    expect(agnibhu.cells[1]!.surface).toBe('अग्निभुवौ');
+    expect(agnibhu.cells[2]!.surface).toBe('अग्निभुवः');
+
+    const adrsh = synthesizeSubantaParadigm('अदृश्', 'sh_p');
+    expect(adrsh.cells[0]!.surface).toContain('अदृक्');
+    const goraksh = synthesizeSubantaParadigm('गोरक्ष्', 'ss_p');
+    expect(goraksh.cells[0]!.surface).toContain('गोरट्');
+    const anvac = synthesizeSubantaParadigm('अन्वच्', 'c_p');
+    expect(anvac.cells[0]!.surface).toBe('अन्वङ्');
+
+    expect(synthesizeSubantaParadigm('अक्का', 'aa_s').cells[21]!.surface).toBe('हे अक्क');
+    expect(synthesizeSubantaParadigm('अधर', 'sarva_p').cells[2]!.surface).toBe('अधराः-अधरे');
+
+    // Dhatu laṭ N2.3
+    expect(synthesizeDhatuParadigm('कथ्', '10', 'P').lakaras.find((l) => l.id === 'lat')!.rows[0]![0].surface).toBe('कथयति');
+    expect(synthesizeDhatuParadigm('गण्', '10', 'P').lakaras.find((l) => l.id === 'lat')!.rows[0]![0].surface).toBe('गणयति');
+    expect(synthesizeDhatuParadigm('रच्', '10', 'P').lakaras.find((l) => l.id === 'lat')!.rows[0]![0].surface).toBe('रचयति');
+    expect(synthesizeDhatuParadigm('गुप्', '01', 'P').lakaras.find((l) => l.id === 'lat')!.rows[0]![0].surface).toBe('गोपायति');
+    expect(synthesizeDhatuParadigm('धूप्', '01', 'P').lakaras.find((l) => l.id === 'lat')!.rows[0]![0].surface).toBe('धूपायति');
+    expect(synthesizeDhatuParadigm('पण्', '01', 'P').lakaras.find((l) => l.id === 'lat')!.rows[0]![0].surface).toBe('पणायति');
+    expect(synthesizeDhatuParadigm('पन्', '01', 'P').lakaras.find((l) => l.id === 'lat')!.rows[0]![0].surface).toBe('पनायति');
+    expect(synthesizeDhatuParadigm('मुच्', '06', 'P').lakaras.find((l) => l.id === 'lat')!.rows[0]![0].surface).toBe('मुञ्चति');
+    expect(synthesizeDhatuParadigm('लिप्', '06', 'P').lakaras.find((l) => l.id === 'lat')!.rows[0]![0].surface).toBe('लिम्पति');
+    expect(synthesizeDhatuParadigm('विद्', '06', 'P').lakaras.find((l) => l.id === 'lat')!.rows[0]![0].surface).toBe('विन्दति');
+    expect(synthesizeDhatuParadigm('प्रछ्', '06', 'P').lakaras.find((l) => l.id === 'lat')!.rows[0]![0].surface).toBe('पृच्छति');
+    expect(synthesizeDhatuParadigm('व्रश्च्', '06', 'P').lakaras.find((l) => l.id === 'lat')!.rows[0]![0].surface).toBe('वृश्चति');
+
+    // Krdanta & ghost-state anubandhaFlags N2.3
+    expect(synthesizeDhatuParadigm('चुर', '10', 'P').krdantas.find((k) => k.pratyaya.startsWith('क्त '))!.form).toBe('चोरितः');
+    expect(synthesizeDhatuParadigm('चुर', '10', 'P').extendedKrdantas!.find((k) => k.pratyaya.startsWith('क्तवतु'))!.form).toBe('चोरितवान्');
+    expect(synthesizeDhatuParadigm('मन्थ', '01', 'P').krdantas.find((k) => k.pratyaya.startsWith('क्त '))!.form).toBe('मथितः');
+    expect(synthesizeDhatuParadigm('स्कुदि', '01', 'A').krdantas.find((k) => k.pratyaya.startsWith('क्त '))!.form).toBe('स्कुन्दितः');
+    expect(synthesizeDhatuParadigm('लग्', '06', 'P').krdantas.find((k) => k.pratyaya.startsWith('क्त '))!.form).toBe('लग्नः');
+    expect(synthesizeDhatuParadigm('भिद्', '07', 'P').krdantas.find((k) => k.pratyaya.startsWith('क्त '))!.form).toBe('भिन्नः');
+
+    // N2.4: liṭ, G10 6.4.56 lyap, P:ई iyaṅ, P:अन् 6.4.12, and shatr_p
+    const litOf = (r: string, g: '01' | '06' | '10', p: 'P' | 'A', raw?: string, code?: string) =>
+      synthesizeDhatuParadigm(r, g, p, 'kartari', { rawAupadeshika: raw, dhatuCode: code })
+        .extendedLakaras?.find((l) => l.id === 'lit')?.rows[0]?.[0]?.surface ?? '';
+    expect(litOf('भू', '01', 'P')).toBe('बभूव');
+    expect(litOf('चुर', '10', 'P')).toContain('चोरयाञ्चकार');
+    expect(litOf('एध', '01', 'A', 'eDa~\\')).toContain('एधाञ्चक्रे');
+    expect(litOf('स्पर्ध', '01', 'A', 'sparDa~\\')).toBe('पस्पर्धे');
+    expect(litOf('खाद्', '01', 'P', 'KAdf~')).toBe('चखाद');
+    expect(litOf('कृष्', '06', 'P', 'kf\\za~^')).toBe('चकर्ष');
+    expect(litOf('यत्', '01', 'A', 'yatI~\\')).toBe('येते');
+    expect(litOf('क्री', '01', 'P', 'qukrI\\Y')).toBe('चिक्राय');
+    expect(litOf('अर्द्', '01', 'P', 'arda~')).toBe('आनर्द');
+
+    expect(synthesizeDhatuParadigm('कथ', '10', 'P', 'kartari', { rawAupadeshika: 'kaTa', dhatuCode: '10.0389' }).krdantas.find((k) => k.pratyaya.startsWith('ल्यप्'))!.form).toBe('प्रकथय्य');
+    expect(synthesizeDhatuParadigm('श्रथ', '10', 'P', 'kartari', { rawAupadeshika: 'SraTa', dhatuCode: '10.0409' }).krdantas.find((k) => k.pratyaya.startsWith('ल्यप्'))!.form).toBe('प्रश्रथय्य');
+    expect(synthesizeSubantaParadigm('सुधी', 'ii_p_iyan').cells[1]!.surface).toBe('सुधियौ');
+    expect(synthesizeSubantaParadigm('अर्यमन्', 'an_p').cells[1]!.surface).toBe('अर्यमणौ');
+    expect(synthesizeSubantaParadigm('गच्छत्', 'shatr_p').cells[0]!.surface).toBe('गच्छन्');
+  });
 });

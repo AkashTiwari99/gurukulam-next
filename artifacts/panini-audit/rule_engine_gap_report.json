@@ -1,34 +1,61 @@
 {
-  "generatedAt": "2026-12-26T02:06:57.975Z",
+  "generatedAt": "2026-12-26T02:59:05.333Z",
   "methodology": "Pure deterministic TS rule-engine differential evaluation against read-only oracle benchmarks (ZERO runtime table fallback)",
   "summary": {
-    "dhatuLatExactPct": 92.69,
+    "dhatuLatExactPct": 94.21,
     "dhatuSkipped": false,
-    "krdantaExactPct": 82.18,
+    "krdantaExactPct": 83.63,
     "krdantaSkipped": false,
     "subantaSource": "src/ashtadhyayi_data/shabda/data2.json",
     "subantaFallbackUsed": false,
-    "subanta24CellExactPct": 92.33,
-    "subantaCellExactPct": 95.9,
-    "subanta1_1ExactPct": 95.26,
+    "subanta24CellExactPct": 93.69,
+    "subantaCellExactPct": 97.01,
+    "subanta1_1ExactPct": 96.63,
     "sandhiGoldPct": 100,
     "litVerbTaggerPass": "5/5"
   },
   "dhatu": {
     "skipped": false,
     "testedRoots": 2229,
-    "latPrathamaEkaExact": 2066,
-    "latAccuracyPct": 92.69,
+    "latPrathamaEkaExact": 2100,
+    "latAccuracyPct": 94.21,
+    "byLakara": {
+      "lat": {
+        "tested": 2229,
+        "pass": 2100,
+        "pct": 94.21
+      },
+      "lit": {
+        "tested": 2226,
+        "pass": 2015,
+        "pct": 90.52
+      },
+      "lot": {
+        "tested": 2229,
+        "pass": 2100,
+        "pct": 94.21
+      },
+      "lang": {
+        "tested": 2229,
+        "pass": 2040,
+        "pct": 91.52
+      },
+      "lrut": {
+        "tested": 2226,
+        "pass": 1841,
+        "pct": 82.7
+      }
+    },
     "byGana": {
       "10": {
         "tested": 492,
-        "pass": 433,
-        "pct": 88.01
+        "pass": 448,
+        "pct": 91.06
       },
       "01": {
         "tested": 1156,
-        "pass": 1102,
-        "pct": 95.33
+        "pass": 1109,
+        "pct": 95.93
       },
       "02": {
         "tested": 76,
@@ -52,8 +79,8 @@
       },
       "06": {
         "tested": 174,
-        "pass": 155,
-        "pct": 89.08
+        "pass": 167,
+        "pct": 95.98
       },
       "07": {
         "tested": 25,
@@ -80,24 +107,10 @@
         "category": "DHATU_LAT_G01"
       },
       {
-        "id": "01.0129",
-        "label": "ओखृ (gana 01, P)",
-        "expected": "ओखति",
-        "predicted": "खरति",
-        "category": "DHATU_LAT_G01"
-      },
-      {
         "id": "01.0229",
         "label": "षस्ज (gana 01, P)",
         "expected": "सज्जति",
         "predicted": "सस्जति",
-        "category": "DHATU_LAT_G01"
-      },
-      {
-        "id": "01.0268",
-        "label": "टुओस्फूर्जा (gana 01, P)",
-        "expected": "स्फूर्जति",
-        "predicted": "ओस्फूर्जति",
         "category": "DHATU_LAT_G01"
       },
       {
@@ -108,45 +121,10 @@
         "category": "DHATU_LAT_G01"
       },
       {
-        "id": "01.0461",
-        "label": "गुपू (gana 01, P)",
-        "expected": "गोपायति",
-        "predicted": "गोपति",
-        "category": "DHATU_LAT_G01"
-      },
-      {
-        "id": "01.0462",
-        "label": "धूप (gana 01, P)",
-        "expected": "धूपायति",
-        "predicted": "धूपति",
-        "category": "DHATU_LAT_G01"
-      },
-      {
-        "id": "01.0507",
-        "label": "पण (gana 01, P)",
-        "expected": "पणायति",
-        "predicted": "पणति",
-        "category": "DHATU_LAT_G01"
-      },
-      {
-        "id": "01.0508",
-        "label": "पन (gana 01, P)",
-        "expected": "पनायति",
-        "predicted": "पनति",
-        "category": "DHATU_LAT_G01"
-      },
-      {
         "id": "01.0511",
         "label": "कमु (gana 01, A)",
         "expected": "कामयते",
         "predicted": "कमते",
-        "category": "DHATU_LAT_G01"
-      },
-      {
-        "id": "01.0523",
-        "label": "ओणृ (gana 01, P)",
-        "expected": "ओणति",
-        "predicted": "नरति",
         "category": "DHATU_LAT_G01"
       },
       {
@@ -199,6 +177,13 @@
         "category": "DHATU_LAT_G01"
       },
       {
+        "id": "01.0741",
+        "label": "घुषिर् (gana 01, P)",
+        "expected": "घोषति",
+        "predicted": "घवति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
         "id": "01.0866",
         "label": "कृपू (gana 01, A)",
         "expected": "कल्पते",
@@ -230,7 +215,7 @@
         "id": "01.0925",
         "label": "छदिः (gana 01, P)",
         "expected": "छदति",
-        "predicted": "छदिःअति",
+        "predicted": "छन्दति",
         "category": "DHATU_LAT_G01"
       },
       {
@@ -281,6 +266,48 @@
         "expected": "जिघ्रति",
         "predicted": "घ्रति",
         "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.1076",
+        "label": "ध्मा (gana 01, P)",
+        "expected": "धमति",
+        "predicted": "ध्मति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.1078",
+        "label": "म्ना (gana 01, P)",
+        "expected": "मनति",
+        "predicted": "म्नति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.1086",
+        "label": "ऋ (gana 01, P)",
+        "expected": "ऋच्छति",
+        "predicted": "अरति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.1092",
+        "label": "श्रु (gana 01, P)",
+        "expected": "शृणोति",
+        "predicted": "श्रवति",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.1101",
+        "label": "गाङ् (gana 01, A)",
+        "expected": "गाते",
+        "predicted": "गते",
+        "category": "DHATU_LAT_G01"
+      },
+      {
+        "id": "01.1116",
+        "label": "मेङ् (gana 01, A)",
+        "expected": "मयते",
+        "predicted": "मेअते",
+        "category": "DHATU_LAT_G01"
       }
     ]
   },
@@ -292,88 +319,88 @@
     "totalSlots": 21813,
     "testedPairs": 21319,
     "skippedSlots": 494,
-    "exactPass": 17521,
-    "exactAccuracyPct": 82.18,
+    "exactPass": 17829,
+    "exactAccuracyPct": 83.63,
     "byPratyaya": {
       "ल्युट्": {
         "tested": 1982,
-        "pass": 1781,
-        "fail": 201,
-        "pct": 89.86
+        "pass": 1782,
+        "fail": 200,
+        "pct": 89.91
       },
       "अनीयर्": {
         "tested": 1982,
-        "pass": 1794,
-        "fail": 188,
-        "pct": 90.51
+        "pass": 1811,
+        "fail": 171,
+        "pct": 91.37
       },
       "ण्वुल्": {
         "tested": 1982,
-        "pass": 1753,
-        "fail": 229,
-        "pct": 88.45
+        "pass": 1770,
+        "fail": 212,
+        "pct": 89.3
       },
       "तुमुन्": {
         "tested": 1982,
-        "pass": 1638,
-        "fail": 344,
-        "pct": 82.64
+        "pass": 1654,
+        "fail": 328,
+        "pct": 83.45
       },
       "तव्य": {
         "tested": 1982,
-        "pass": 1637,
-        "fail": 345,
-        "pct": 82.59
+        "pass": 1653,
+        "fail": 329,
+        "pct": 83.4
       },
       "तृच्": {
         "tested": 1982,
-        "pass": 1636,
-        "fail": 346,
-        "pct": 82.54
+        "pass": 1652,
+        "fail": 330,
+        "pct": 83.35
       },
       "क्त्वा": {
         "tested": 1980,
-        "pass": 1625,
-        "fail": 355,
-        "pct": 82.07
+        "pass": 1641,
+        "fail": 339,
+        "pct": 82.88
       },
       "ल्यप्": {
         "tested": 1982,
-        "pass": 1596,
-        "fail": 386,
-        "pct": 80.52
+        "pass": 1610,
+        "fail": 372,
+        "pct": 81.23
       },
       "क्तवतुँ": {
         "tested": 1982,
-        "pass": 1404,
-        "fail": 578,
-        "pct": 70.84
+        "pass": 1526,
+        "fail": 456,
+        "pct": 76.99
       },
       "क्त": {
         "tested": 1982,
-        "pass": 1468,
-        "fail": 514,
-        "pct": 74.07
+        "pass": 1524,
+        "fail": 458,
+        "pct": 76.89
       },
       "शतृँ": {
         "tested": 1501,
-        "pass": 1189,
-        "fail": 312,
-        "pct": 79.21
+        "pass": 1206,
+        "fail": 295,
+        "pct": 80.35
       }
     },
     "byGana": {
       "10": {
         "tested": 4084,
-        "pass": 3369,
-        "fail": 715,
-        "pct": 82.49
+        "pass": 3573,
+        "fail": 511,
+        "pct": 87.49
       },
       "01": {
         "tested": 11336,
-        "pass": 10046,
-        "fail": 1290,
-        "pct": 88.62
+        "pass": 10092,
+        "fail": 1244,
+        "pct": 89.03
       },
       "02": {
         "tested": 790,
@@ -383,15 +410,15 @@
       },
       "03": {
         "tested": 274,
-        "pass": 207,
-        "fail": 67,
-        "pct": 75.55
+        "pass": 209,
+        "fail": 65,
+        "pct": 76.28
       },
       "04": {
         "tested": 1643,
-        "pass": 1187,
-        "fail": 456,
-        "pct": 72.25
+        "pass": 1195,
+        "fail": 448,
+        "pct": 72.73
       },
       "05": {
         "tested": 394,
@@ -401,15 +428,15 @@
       },
       "06": {
         "tested": 1747,
-        "pass": 1217,
-        "fail": 530,
-        "pct": 69.66
+        "pass": 1251,
+        "fail": 496,
+        "pct": 71.61
       },
       "07": {
         "tested": 230,
-        "pass": 111,
-        "fail": 119,
-        "pct": 48.26
+        "pass": 117,
+        "fail": 113,
+        "pct": 50.87
       },
       "08": {
         "tested": 97,
@@ -419,18 +446,18 @@
       },
       "09": {
         "tested": 724,
-        "pass": 465,
-        "fail": 259,
-        "pct": 64.23
+        "pass": 473,
+        "fail": 251,
+        "pct": 65.33
       }
     },
     "topFailureClusters": [
       {
         "cluster": "क्त:G01",
         "tested": 1062,
-        "pass": 862,
-        "fail": 200,
-        "pct": 81.17,
+        "pass": 875,
+        "fail": 187,
+        "pct": 82.39,
         "samples": [
           {
             "id": "01.0022",
@@ -458,9 +485,9 @@
       {
         "cluster": "क्तवतुँ:G01",
         "tested": 1062,
-        "pass": 863,
-        "fail": 199,
-        "pct": 81.26,
+        "pass": 876,
+        "fail": 186,
+        "pct": 82.49,
         "samples": [
           {
             "id": "01.0022",
@@ -516,41 +543,11 @@
         ]
       },
       {
-        "cluster": "क्तवतुँ:G10",
-        "tested": 376,
-        "pass": 254,
-        "fail": 122,
-        "pct": 67.55,
-        "samples": [
-          {
-            "id": "10.0001",
-            "label": "चुर (G10, P)",
-            "expected": "चोरितवान् / चोरितवती",
-            "predicted": "चुरितवान्",
-            "category": "क्तवतुँ:G10"
-          },
-          {
-            "id": "10.0008",
-            "label": "कुदृ (G10, P)",
-            "expected": "कोदितवान् / कोदितवती",
-            "predicted": "कुदितवान्",
-            "category": "क्तवतुँ:G10"
-          },
-          {
-            "id": "10.0012",
-            "label": "मिद (G10, P)",
-            "expected": "मेदितवान् / मेदितवती",
-            "predicted": "मिदितवान्",
-            "category": "क्तवतुँ:G10"
-          }
-        ]
-      },
-      {
         "cluster": "क्त्वा:G01",
         "tested": 1062,
-        "pass": 940,
-        "fail": 122,
-        "pct": 88.51,
+        "pass": 942,
+        "fail": 120,
+        "pct": 88.7,
         "samples": [
           {
             "id": "01.0022",
@@ -578,9 +575,9 @@
       {
         "cluster": "ण्वुल्:G01",
         "tested": 1062,
-        "pass": 941,
-        "fail": 121,
-        "pct": 88.61,
+        "pass": 944,
+        "fail": 118,
+        "pct": 88.89,
         "samples": [
           {
             "id": "01.0022",
@@ -597,10 +594,10 @@
             "category": "ण्वुल्:G01"
           },
           {
-            "id": "01.0129",
-            "label": "ओखृ (G01, P)",
+            "id": "01.0136",
+            "label": "उख (G01, P)",
             "expected": "ओखकः / ओखिका",
-            "predicted": "खारकः",
+            "predicted": "उखकः",
             "category": "ण्वुल्:G01"
           }
         ]
@@ -608,9 +605,9 @@
       {
         "cluster": "तृच्:G01",
         "tested": 1062,
-        "pass": 960,
-        "fail": 102,
-        "pct": 90.4,
+        "pass": 962,
+        "fail": 100,
+        "pct": 90.58,
         "samples": [
           {
             "id": "01.0022",
@@ -627,10 +624,10 @@
             "category": "तृच्:G01"
           },
           {
-            "id": "01.0129",
-            "label": "ओखृ (G01, P)",
-            "expected": "ओखिता / ओखित्री",
-            "predicted": "खर्ता",
+            "id": "01.0153",
+            "label": "रगि (G01, P)",
+            "expected": "रङ्गयिता / रङ्गयित्री",
+            "predicted": "रङ्गिता",
             "category": "तृच्:G01"
           }
         ]
@@ -638,9 +635,9 @@
       {
         "cluster": "तव्य:G01",
         "tested": 1062,
-        "pass": 961,
-        "fail": 101,
-        "pct": 90.49,
+        "pass": 963,
+        "fail": 99,
+        "pct": 90.68,
         "samples": [
           {
             "id": "01.0022",
@@ -657,10 +654,10 @@
             "category": "तव्य:G01"
           },
           {
-            "id": "01.0129",
-            "label": "ओखृ (G01, P)",
-            "expected": "ओखितव्यः / ओखितव्या",
-            "predicted": "खर्तव्यः, खर्तव्या",
+            "id": "01.0153",
+            "label": "रगि (G01, P)",
+            "expected": "रङ्गयितव्यः / रङ्गयितव्या",
+            "predicted": "रङ्गितव्यः, रङ्गितव्या",
             "category": "तव्य:G01"
           }
         ]
@@ -668,9 +665,9 @@
       {
         "cluster": "तुमुन्:G01",
         "tested": 1062,
-        "pass": 962,
-        "fail": 100,
-        "pct": 90.58,
+        "pass": 964,
+        "fail": 98,
+        "pct": 90.77,
         "samples": [
           {
             "id": "01.0022",
@@ -687,10 +684,10 @@
             "category": "तुमुन्:G01"
           },
           {
-            "id": "01.0129",
-            "label": "ओखृ (G01, P)",
-            "expected": "ओखितुम्",
-            "predicted": "खर्तुम्",
+            "id": "01.0153",
+            "label": "रगि (G01, P)",
+            "expected": "रङ्गयितुम्",
+            "predicted": "रङ्गितुम्",
             "category": "तुमुन्:G01"
           }
         ]
@@ -698,311 +695,9 @@
       {
         "cluster": "क्त:G04",
         "tested": 153,
-        "pass": 56,
-        "fail": 97,
-        "pct": 36.6,
-        "samples": [
-          {
-            "id": "04.0001",
-            "label": "दिवु (G04, P)",
-            "expected": "द्यूनः / द्यूतः / द्यूना / द्यूता",
-            "predicted": "दिवितः",
-            "category": "क्त:G04"
-          },
-          {
-            "id": "04.0002",
-            "label": "षिवु (G04, P)",
-            "expected": "स्यूतः / स्यूता",
-            "predicted": "सिवितः",
-            "category": "क्त:G04"
-          },
-          {
-            "id": "04.0003",
-            "label": "स्रिवु (G04, P)",
-            "expected": "स्रूतः / स्रूता",
-            "predicted": "स्रिवितः",
-            "category": "क्त:G04"
-          }
-        ]
-      }
-    ],
-    "failureClusters": [
-      {
-        "cluster": "क्त:G01",
-        "tested": 1062,
-        "pass": 862,
-        "fail": 200,
-        "pct": 81.17,
-        "samples": [
-          {
-            "id": "01.0022",
-            "label": "खुर्द (G01, A)",
-            "expected": "खुर्दितः / खुर्दिता",
-            "predicted": "खूर्दितः",
-            "category": "क्त:G01"
-          },
-          {
-            "id": "01.0027",
-            "label": "ह्लादी (G01, A)",
-            "expected": "ह्लन्नः / ह्लन्ना",
-            "predicted": "ह्लादितः",
-            "category": "क्त:G01"
-          },
-          {
-            "id": "01.0030",
-            "label": "यती (G01, A)",
-            "expected": "यत्तः / यत्ता",
-            "predicted": "यतितः",
-            "category": "क्त:G01"
-          }
-        ]
-      },
-      {
-        "cluster": "क्तवतुँ:G01",
-        "tested": 1062,
-        "pass": 863,
-        "fail": 199,
-        "pct": 81.26,
-        "samples": [
-          {
-            "id": "01.0022",
-            "label": "खुर्द (G01, A)",
-            "expected": "खुर्दितवान् / खुर्दितवती",
-            "predicted": "खूर्दितवान्",
-            "category": "क्तवतुँ:G01"
-          },
-          {
-            "id": "01.0027",
-            "label": "ह्लादी (G01, A)",
-            "expected": "ह्लन्नवान् / ह्लन्नवती",
-            "predicted": "ह्लादितवान्",
-            "category": "क्तवतुँ:G01"
-          },
-          {
-            "id": "01.0030",
-            "label": "यती (G01, A)",
-            "expected": "यत्तवान् / यत्तवती",
-            "predicted": "यतितवान्",
-            "category": "क्तवतुँ:G01"
-          }
-        ]
-      },
-      {
-        "cluster": "ल्यप्:G01",
-        "tested": 1062,
-        "pass": 905,
-        "fail": 157,
-        "pct": 85.22,
-        "samples": [
-          {
-            "id": "01.0002",
-            "label": "एध (G01, A)",
-            "expected": "प्र एध्य",
-            "predicted": "प्रएध्य",
-            "category": "ल्यप्:G01"
-          },
-          {
-            "id": "01.0006",
-            "label": "नाधृ (G01, A)",
-            "expected": "प्रनाध्य",
-            "predicted": "प्रणाध्य",
-            "category": "ल्यप्:G01"
-          },
-          {
-            "id": "01.0007",
-            "label": "नाथृ (G01, P)",
-            "expected": "प्रनाथ्य",
-            "predicted": "प्रणाथ्य",
-            "category": "ल्यप्:G01"
-          }
-        ]
-      },
-      {
-        "cluster": "क्तवतुँ:G10",
-        "tested": 376,
-        "pass": 254,
-        "fail": 122,
-        "pct": 67.55,
-        "samples": [
-          {
-            "id": "10.0001",
-            "label": "चुर (G10, P)",
-            "expected": "चोरितवान् / चोरितवती",
-            "predicted": "चुरितवान्",
-            "category": "क्तवतुँ:G10"
-          },
-          {
-            "id": "10.0008",
-            "label": "कुदृ (G10, P)",
-            "expected": "कोदितवान् / कोदितवती",
-            "predicted": "कुदितवान्",
-            "category": "क्तवतुँ:G10"
-          },
-          {
-            "id": "10.0012",
-            "label": "मिद (G10, P)",
-            "expected": "मेदितवान् / मेदितवती",
-            "predicted": "मिदितवान्",
-            "category": "क्तवतुँ:G10"
-          }
-        ]
-      },
-      {
-        "cluster": "क्त्वा:G01",
-        "tested": 1062,
-        "pass": 940,
-        "fail": 122,
-        "pct": 88.51,
-        "samples": [
-          {
-            "id": "01.0022",
-            "label": "खुर्द (G01, A)",
-            "expected": "खुर्दित्वा",
-            "predicted": "खूर्दित्वा",
-            "category": "क्त्वा:G01"
-          },
-          {
-            "id": "01.0023",
-            "label": "गुर्द (G01, A)",
-            "expected": "गूर्दयित्वा",
-            "predicted": "गूर्दित्वा",
-            "category": "क्त्वा:G01"
-          },
-          {
-            "id": "01.0097",
-            "label": "वृक (G01, A)",
-            "expected": "वर्कित्वा",
-            "predicted": "वृकित्वा",
-            "category": "क्त्वा:G01"
-          }
-        ]
-      },
-      {
-        "cluster": "ण्वुल्:G01",
-        "tested": 1062,
-        "pass": 941,
-        "fail": 121,
-        "pct": 88.61,
-        "samples": [
-          {
-            "id": "01.0022",
-            "label": "खुर्द (G01, A)",
-            "expected": "खुर्दकः / खुर्दिका",
-            "predicted": "खूर्दकः",
-            "category": "ण्वुल्:G01"
-          },
-          {
-            "id": "01.0038",
-            "label": "अत (G01, P)",
-            "expected": "आतकः / आतिका",
-            "predicted": "अतकः",
-            "category": "ण्वुल्:G01"
-          },
-          {
-            "id": "01.0129",
-            "label": "ओखृ (G01, P)",
-            "expected": "ओखकः / ओखिका",
-            "predicted": "खारकः",
-            "category": "ण्वुल्:G01"
-          }
-        ]
-      },
-      {
-        "cluster": "तृच्:G01",
-        "tested": 1062,
-        "pass": 960,
-        "fail": 102,
-        "pct": 90.4,
-        "samples": [
-          {
-            "id": "01.0022",
-            "label": "खुर्द (G01, A)",
-            "expected": "खुर्दिता / खुर्दित्री",
-            "predicted": "खूर्दिता",
-            "category": "तृच्:G01"
-          },
-          {
-            "id": "01.0023",
-            "label": "गुर्द (G01, A)",
-            "expected": "गूर्दयिता / गूर्दयित्री",
-            "predicted": "गूर्दिता",
-            "category": "तृच्:G01"
-          },
-          {
-            "id": "01.0129",
-            "label": "ओखृ (G01, P)",
-            "expected": "ओखिता / ओखित्री",
-            "predicted": "खर्ता",
-            "category": "तृच्:G01"
-          }
-        ]
-      },
-      {
-        "cluster": "तव्य:G01",
-        "tested": 1062,
-        "pass": 961,
-        "fail": 101,
-        "pct": 90.49,
-        "samples": [
-          {
-            "id": "01.0022",
-            "label": "खुर्द (G01, A)",
-            "expected": "खुर्दितव्यः / खुर्दितव्या",
-            "predicted": "खूर्दितव्यः, खूर्दितव्या",
-            "category": "तव्य:G01"
-          },
-          {
-            "id": "01.0023",
-            "label": "गुर्द (G01, A)",
-            "expected": "गूर्दयितव्यः / गूर्दयितव्या",
-            "predicted": "गूर्दितव्यः, गूर्दितव्या",
-            "category": "तव्य:G01"
-          },
-          {
-            "id": "01.0129",
-            "label": "ओखृ (G01, P)",
-            "expected": "ओखितव्यः / ओखितव्या",
-            "predicted": "खर्तव्यः, खर्तव्या",
-            "category": "तव्य:G01"
-          }
-        ]
-      },
-      {
-        "cluster": "तुमुन्:G01",
-        "tested": 1062,
-        "pass": 962,
-        "fail": 100,
-        "pct": 90.58,
-        "samples": [
-          {
-            "id": "01.0022",
-            "label": "खुर्द (G01, A)",
-            "expected": "खुर्दितुम्",
-            "predicted": "खूर्दितुम्",
-            "category": "तुमुन्:G01"
-          },
-          {
-            "id": "01.0023",
-            "label": "गुर्द (G01, A)",
-            "expected": "गूर्दयितुम्",
-            "predicted": "गूर्दितुम्",
-            "category": "तुमुन्:G01"
-          },
-          {
-            "id": "01.0129",
-            "label": "ओखृ (G01, P)",
-            "expected": "ओखितुम्",
-            "predicted": "खर्तुम्",
-            "category": "तुमुन्:G01"
-          }
-        ]
-      },
-      {
-        "cluster": "क्त:G04",
-        "tested": 153,
-        "pass": 56,
-        "fail": 97,
-        "pct": 36.6,
+        "pass": 60,
+        "fail": 93,
+        "pct": 39.22,
         "samples": [
           {
             "id": "04.0001",
@@ -1030,9 +725,311 @@
       {
         "cluster": "क्तवतुँ:G04",
         "tested": 153,
-        "pass": 57,
-        "fail": 96,
-        "pct": 37.25,
+        "pass": 61,
+        "fail": 92,
+        "pct": 39.87,
+        "samples": [
+          {
+            "id": "04.0001",
+            "label": "दिवु (G04, P)",
+            "expected": "द्यूनवान् / द्यूतवान् / द्यूनवती / द्यूतवती",
+            "predicted": "दिवितवान्",
+            "category": "क्तवतुँ:G04"
+          },
+          {
+            "id": "04.0002",
+            "label": "षिवु (G04, P)",
+            "expected": "स्यूतवान् / स्यूतवती",
+            "predicted": "सिवितवान्",
+            "category": "क्तवतुँ:G04"
+          },
+          {
+            "id": "04.0003",
+            "label": "स्रिवु (G04, P)",
+            "expected": "स्रूतवान् / स्रूतवती",
+            "predicted": "स्रिवितवान्",
+            "category": "क्तवतुँ:G04"
+          }
+        ]
+      }
+    ],
+    "failureClusters": [
+      {
+        "cluster": "क्त:G01",
+        "tested": 1062,
+        "pass": 875,
+        "fail": 187,
+        "pct": 82.39,
+        "samples": [
+          {
+            "id": "01.0022",
+            "label": "खुर्द (G01, A)",
+            "expected": "खुर्दितः / खुर्दिता",
+            "predicted": "खूर्दितः",
+            "category": "क्त:G01"
+          },
+          {
+            "id": "01.0027",
+            "label": "ह्लादी (G01, A)",
+            "expected": "ह्लन्नः / ह्लन्ना",
+            "predicted": "ह्लादितः",
+            "category": "क्त:G01"
+          },
+          {
+            "id": "01.0030",
+            "label": "यती (G01, A)",
+            "expected": "यत्तः / यत्ता",
+            "predicted": "यतितः",
+            "category": "क्त:G01"
+          }
+        ]
+      },
+      {
+        "cluster": "क्तवतुँ:G01",
+        "tested": 1062,
+        "pass": 876,
+        "fail": 186,
+        "pct": 82.49,
+        "samples": [
+          {
+            "id": "01.0022",
+            "label": "खुर्द (G01, A)",
+            "expected": "खुर्दितवान् / खुर्दितवती",
+            "predicted": "खूर्दितवान्",
+            "category": "क्तवतुँ:G01"
+          },
+          {
+            "id": "01.0027",
+            "label": "ह्लादी (G01, A)",
+            "expected": "ह्लन्नवान् / ह्लन्नवती",
+            "predicted": "ह्लादितवान्",
+            "category": "क्तवतुँ:G01"
+          },
+          {
+            "id": "01.0030",
+            "label": "यती (G01, A)",
+            "expected": "यत्तवान् / यत्तवती",
+            "predicted": "यतितवान्",
+            "category": "क्तवतुँ:G01"
+          }
+        ]
+      },
+      {
+        "cluster": "ल्यप्:G01",
+        "tested": 1062,
+        "pass": 905,
+        "fail": 157,
+        "pct": 85.22,
+        "samples": [
+          {
+            "id": "01.0002",
+            "label": "एध (G01, A)",
+            "expected": "प्र एध्य",
+            "predicted": "प्रएध्य",
+            "category": "ल्यप्:G01"
+          },
+          {
+            "id": "01.0006",
+            "label": "नाधृ (G01, A)",
+            "expected": "प्रनाध्य",
+            "predicted": "प्रणाध्य",
+            "category": "ल्यप्:G01"
+          },
+          {
+            "id": "01.0007",
+            "label": "नाथृ (G01, P)",
+            "expected": "प्रनाथ्य",
+            "predicted": "प्रणाथ्य",
+            "category": "ल्यप्:G01"
+          }
+        ]
+      },
+      {
+        "cluster": "क्त्वा:G01",
+        "tested": 1062,
+        "pass": 942,
+        "fail": 120,
+        "pct": 88.7,
+        "samples": [
+          {
+            "id": "01.0022",
+            "label": "खुर्द (G01, A)",
+            "expected": "खुर्दित्वा",
+            "predicted": "खूर्दित्वा",
+            "category": "क्त्वा:G01"
+          },
+          {
+            "id": "01.0023",
+            "label": "गुर्द (G01, A)",
+            "expected": "गूर्दयित्वा",
+            "predicted": "गूर्दित्वा",
+            "category": "क्त्वा:G01"
+          },
+          {
+            "id": "01.0097",
+            "label": "वृक (G01, A)",
+            "expected": "वर्कित्वा",
+            "predicted": "वृकित्वा",
+            "category": "क्त्वा:G01"
+          }
+        ]
+      },
+      {
+        "cluster": "ण्वुल्:G01",
+        "tested": 1062,
+        "pass": 944,
+        "fail": 118,
+        "pct": 88.89,
+        "samples": [
+          {
+            "id": "01.0022",
+            "label": "खुर्द (G01, A)",
+            "expected": "खुर्दकः / खुर्दिका",
+            "predicted": "खूर्दकः",
+            "category": "ण्वुल्:G01"
+          },
+          {
+            "id": "01.0038",
+            "label": "अत (G01, P)",
+            "expected": "आतकः / आतिका",
+            "predicted": "अतकः",
+            "category": "ण्वुल्:G01"
+          },
+          {
+            "id": "01.0136",
+            "label": "उख (G01, P)",
+            "expected": "ओखकः / ओखिका",
+            "predicted": "उखकः",
+            "category": "ण्वुल्:G01"
+          }
+        ]
+      },
+      {
+        "cluster": "तृच्:G01",
+        "tested": 1062,
+        "pass": 962,
+        "fail": 100,
+        "pct": 90.58,
+        "samples": [
+          {
+            "id": "01.0022",
+            "label": "खुर्द (G01, A)",
+            "expected": "खुर्दिता / खुर्दित्री",
+            "predicted": "खूर्दिता",
+            "category": "तृच्:G01"
+          },
+          {
+            "id": "01.0023",
+            "label": "गुर्द (G01, A)",
+            "expected": "गूर्दयिता / गूर्दयित्री",
+            "predicted": "गूर्दिता",
+            "category": "तृच्:G01"
+          },
+          {
+            "id": "01.0153",
+            "label": "रगि (G01, P)",
+            "expected": "रङ्गयिता / रङ्गयित्री",
+            "predicted": "रङ्गिता",
+            "category": "तृच्:G01"
+          }
+        ]
+      },
+      {
+        "cluster": "तव्य:G01",
+        "tested": 1062,
+        "pass": 963,
+        "fail": 99,
+        "pct": 90.68,
+        "samples": [
+          {
+            "id": "01.0022",
+            "label": "खुर्द (G01, A)",
+            "expected": "खुर्दितव्यः / खुर्दितव्या",
+            "predicted": "खूर्दितव्यः, खूर्दितव्या",
+            "category": "तव्य:G01"
+          },
+          {
+            "id": "01.0023",
+            "label": "गुर्द (G01, A)",
+            "expected": "गूर्दयितव्यः / गूर्दयितव्या",
+            "predicted": "गूर्दितव्यः, गूर्दितव्या",
+            "category": "तव्य:G01"
+          },
+          {
+            "id": "01.0153",
+            "label": "रगि (G01, P)",
+            "expected": "रङ्गयितव्यः / रङ्गयितव्या",
+            "predicted": "रङ्गितव्यः, रङ्गितव्या",
+            "category": "तव्य:G01"
+          }
+        ]
+      },
+      {
+        "cluster": "तुमुन्:G01",
+        "tested": 1062,
+        "pass": 964,
+        "fail": 98,
+        "pct": 90.77,
+        "samples": [
+          {
+            "id": "01.0022",
+            "label": "खुर्द (G01, A)",
+            "expected": "खुर्दितुम्",
+            "predicted": "खूर्दितुम्",
+            "category": "तुमुन्:G01"
+          },
+          {
+            "id": "01.0023",
+            "label": "गुर्द (G01, A)",
+            "expected": "गूर्दयितुम्",
+            "predicted": "गूर्दितुम्",
+            "category": "तुमुन्:G01"
+          },
+          {
+            "id": "01.0153",
+            "label": "रगि (G01, P)",
+            "expected": "रङ्गयितुम्",
+            "predicted": "रङ्गितुम्",
+            "category": "तुमुन्:G01"
+          }
+        ]
+      },
+      {
+        "cluster": "क्त:G04",
+        "tested": 153,
+        "pass": 60,
+        "fail": 93,
+        "pct": 39.22,
+        "samples": [
+          {
+            "id": "04.0001",
+            "label": "दिवु (G04, P)",
+            "expected": "द्यूनः / द्यूतः / द्यूना / द्यूता",
+            "predicted": "दिवितः",
+            "category": "क्त:G04"
+          },
+          {
+            "id": "04.0002",
+            "label": "षिवु (G04, P)",
+            "expected": "स्यूतः / स्यूता",
+            "predicted": "सिवितः",
+            "category": "क्त:G04"
+          },
+          {
+            "id": "04.0003",
+            "label": "स्रिवु (G04, P)",
+            "expected": "स्रूतः / स्रूता",
+            "predicted": "स्रिवितः",
+            "category": "क्त:G04"
+          }
+        ]
+      },
+      {
+        "cluster": "क्तवतुँ:G04",
+        "tested": 153,
+        "pass": 61,
+        "fail": 92,
+        "pct": 39.87,
         "samples": [
           {
             "id": "04.0001",
@@ -1060,9 +1057,9 @@
       {
         "cluster": "ल्यप्:G10",
         "tested": 376,
-        "pass": 283,
-        "fail": 93,
-        "pct": 75.27,
+        "pass": 297,
+        "fail": 79,
+        "pct": 78.99,
         "samples": [
           {
             "id": "10.0019",
@@ -1180,9 +1177,9 @@
       {
         "cluster": "ल्युट्:G10",
         "tested": 376,
-        "pass": 310,
-        "fail": 66,
-        "pct": 82.45,
+        "pass": 308,
+        "fail": 68,
+        "pct": 81.91,
         "samples": [
           {
             "id": "10.0015",
@@ -1210,9 +1207,9 @@
       {
         "cluster": "अनीयर्:G01",
         "tested": 1062,
-        "pass": 998,
-        "fail": 64,
-        "pct": 93.97,
+        "pass": 1001,
+        "fail": 61,
+        "pct": 94.26,
         "samples": [
           {
             "id": "01.0022",
@@ -1222,17 +1219,17 @@
             "category": "अनीयर्:G01"
           },
           {
-            "id": "01.0129",
-            "label": "ओखृ (G01, P)",
-            "expected": "ओखनीयः / ओखनीया",
-            "predicted": "खरणीयः, खरणीया",
-            "category": "अनीयर्:G01"
-          },
-          {
             "id": "01.0229",
             "label": "षस्ज (G01, P)",
             "expected": "सज्जनीयः / सज्जनीया",
             "predicted": "सस्जनीयः, सस्जनीया",
+            "category": "अनीयर्:G01"
+          },
+          {
+            "id": "01.0262",
+            "label": "अज (G01, P)",
+            "expected": "वयनीयः / वयनीया",
+            "predicted": "अजनीयः, अजनीया",
             "category": "अनीयर्:G01"
           }
         ]
@@ -1240,9 +1237,9 @@
       {
         "cluster": "ल्युट्:G01",
         "tested": 1062,
-        "pass": 998,
-        "fail": 64,
-        "pct": 93.97,
+        "pass": 1001,
+        "fail": 61,
+        "pct": 94.26,
         "samples": [
           {
             "id": "01.0022",
@@ -1252,17 +1249,17 @@
             "category": "ल्युट्:G01"
           },
           {
-            "id": "01.0129",
-            "label": "ओखृ (G01, P)",
-            "expected": "ओखनम्",
-            "predicted": "खरणम्",
-            "category": "ल्युट्:G01"
-          },
-          {
             "id": "01.0229",
             "label": "षस्ज (G01, P)",
             "expected": "सज्जनम्",
             "predicted": "सस्जनम्",
+            "category": "ल्युट्:G01"
+          },
+          {
+            "id": "01.0320",
+            "label": "बाडृ (G01, A)",
+            "expected": "बाडरणम्",
+            "predicted": "बाडनम्",
             "category": "ल्युट्:G01"
           }
         ]
@@ -1270,9 +1267,9 @@
       {
         "cluster": "शतृँ:G01",
         "tested": 716,
-        "pass": 656,
-        "fail": 60,
-        "pct": 91.62,
+        "pass": 659,
+        "fail": 57,
+        "pct": 92.04,
         "samples": [
           {
             "id": "01.0023",
@@ -1282,228 +1279,18 @@
             "category": "शतृँ:G01"
           },
           {
-            "id": "01.0129",
-            "label": "ओखृ (G01, P)",
-            "expected": "ओखन् / ओखन्ती",
-            "predicted": "खरन्",
-            "category": "शतृँ:G01"
-          },
-          {
             "id": "01.0153",
             "label": "रगि (G01, P)",
             "expected": "रङ्गयन् / रङ्गयन्ती",
             "predicted": "रङ्गन्",
             "category": "शतृँ:G01"
-          }
-        ]
-      },
-      {
-        "cluster": "क्त्वा:G10",
-        "tested": 376,
-        "pass": 320,
-        "fail": 56,
-        "pct": 85.11,
-        "samples": [
-          {
-            "id": "10.0019",
-            "label": "श्रथ (G10, P)",
-            "expected": "श्रथयित्वा",
-            "predicted": "श्राथयित्वा",
-            "category": "क्त्वा:G10"
           },
           {
-            "id": "10.0093",
-            "label": "कल (G10, P)",
-            "expected": "कलयित्वा",
-            "predicted": "कालयित्वा",
-            "category": "क्त्वा:G10"
-          },
-          {
-            "id": "10.0118",
-            "label": "ज्ञप (G10, P)",
-            "expected": "ज्ञपयित्वा",
-            "predicted": "ज्ञापयित्वा",
-            "category": "क्त्वा:G10"
-          }
-        ]
-      },
-      {
-        "cluster": "तव्य:G10",
-        "tested": 376,
-        "pass": 320,
-        "fail": 56,
-        "pct": 85.11,
-        "samples": [
-          {
-            "id": "10.0019",
-            "label": "श्रथ (G10, P)",
-            "expected": "श्रथयितव्यः / श्रथयितव्या",
-            "predicted": "श्राथयितव्यः, श्राथयितव्या",
-            "category": "तव्य:G10"
-          },
-          {
-            "id": "10.0093",
-            "label": "कल (G10, P)",
-            "expected": "कलयितव्यः / कलयितव्या",
-            "predicted": "कालयितव्यः, कालयितव्या",
-            "category": "तव्य:G10"
-          },
-          {
-            "id": "10.0118",
-            "label": "ज्ञप (G10, P)",
-            "expected": "ज्ञपयितव्यः / ज्ञपयितव्या",
-            "predicted": "ज्ञापयितव्यः, ज्ञापयितव्या",
-            "category": "तव्य:G10"
-          }
-        ]
-      },
-      {
-        "cluster": "तुमुन्:G10",
-        "tested": 376,
-        "pass": 320,
-        "fail": 56,
-        "pct": 85.11,
-        "samples": [
-          {
-            "id": "10.0019",
-            "label": "श्रथ (G10, P)",
-            "expected": "श्रथयितुम्",
-            "predicted": "श्राथयितुम्",
-            "category": "तुमुन्:G10"
-          },
-          {
-            "id": "10.0093",
-            "label": "कल (G10, P)",
-            "expected": "कलयितुम्",
-            "predicted": "कालयितुम्",
-            "category": "तुमुन्:G10"
-          },
-          {
-            "id": "10.0118",
-            "label": "ज्ञप (G10, P)",
-            "expected": "ज्ञपयितुम्",
-            "predicted": "ज्ञापयितुम्",
-            "category": "तुमुन्:G10"
-          }
-        ]
-      },
-      {
-        "cluster": "तृच्:G10",
-        "tested": 376,
-        "pass": 320,
-        "fail": 56,
-        "pct": 85.11,
-        "samples": [
-          {
-            "id": "10.0019",
-            "label": "श्रथ (G10, P)",
-            "expected": "श्रथयिता / श्रथयित्री",
-            "predicted": "श्राथयिता",
-            "category": "तृच्:G10"
-          },
-          {
-            "id": "10.0093",
-            "label": "कल (G10, P)",
-            "expected": "कलयिता / कलयित्री",
-            "predicted": "कालयिता",
-            "category": "तृच्:G10"
-          },
-          {
-            "id": "10.0118",
-            "label": "ज्ञप (G10, P)",
-            "expected": "ज्ञपयिता / ज्ञपयित्री",
-            "predicted": "ज्ञापयिता",
-            "category": "तृच्:G10"
-          }
-        ]
-      },
-      {
-        "cluster": "क्त:G10",
-        "tested": 376,
-        "pass": 321,
-        "fail": 55,
-        "pct": 85.37,
-        "samples": [
-          {
-            "id": "10.0019",
-            "label": "श्रथ (G10, P)",
-            "expected": "श्रथितः / श्रथिता",
-            "predicted": "श्राथितः",
-            "category": "क्त:G10"
-          },
-          {
-            "id": "10.0093",
-            "label": "कल (G10, P)",
-            "expected": "कलितः / कलिता",
-            "predicted": "कालितः",
-            "category": "क्त:G10"
-          },
-          {
-            "id": "10.0118",
-            "label": "ज्ञप (G10, P)",
-            "expected": "ज्ञपितः / ज्ञपिता",
-            "predicted": "ज्ञापितः",
-            "category": "क्त:G10"
-          }
-        ]
-      },
-      {
-        "cluster": "क्त:G06",
-        "tested": 160,
-        "pass": 106,
-        "fail": 54,
-        "pct": 66.25,
-        "samples": [
-          {
-            "id": "06.0001",
-            "label": "तुद (G06, P)",
-            "expected": "तुन्नः / तुन्ना",
-            "predicted": "तुदितः",
-            "category": "क्त:G06"
-          },
-          {
-            "id": "06.0002",
-            "label": "णुद (G06, P)",
-            "expected": "नुत्तः / नुन्नः / नुत्ता / नुन्ना",
-            "predicted": "नुदितः",
-            "category": "क्त:G06"
-          },
-          {
-            "id": "06.0003",
-            "label": "दिश (G06, P)",
-            "expected": "दिष्टः / दिष्टा",
-            "predicted": "दिशितः",
-            "category": "क्त:G06"
-          }
-        ]
-      },
-      {
-        "cluster": "क्तवतुँ:G06",
-        "tested": 160,
-        "pass": 107,
-        "fail": 53,
-        "pct": 66.88,
-        "samples": [
-          {
-            "id": "06.0001",
-            "label": "तुद (G06, P)",
-            "expected": "तुन्नवान् / तुन्नवती",
-            "predicted": "तुदितवान्",
-            "category": "क्तवतुँ:G06"
-          },
-          {
-            "id": "06.0002",
-            "label": "णुद (G06, P)",
-            "expected": "नुत्तवान् / नुन्नवान् / नुत्तवती / नुन्नवती",
-            "predicted": "नुदितवान्",
-            "category": "क्तवतुँ:G06"
-          },
-          {
-            "id": "06.0003",
-            "label": "दिश (G06, P)",
-            "expected": "दिष्टवान् / दिष्टवती",
-            "predicted": "दिशितवान्",
-            "category": "क्तवतुँ:G06"
+            "id": "01.0229",
+            "label": "षस्ज (G01, P)",
+            "expected": "सज्जन् / सज्जन्ती",
+            "predicted": "सस्जन्",
+            "category": "शतृँ:G01"
           }
         ]
       },
@@ -1538,66 +1325,6 @@
         ]
       },
       {
-        "cluster": "अनीयर्:G10",
-        "tested": 376,
-        "pass": 324,
-        "fail": 52,
-        "pct": 86.17,
-        "samples": [
-          {
-            "id": "10.0019",
-            "label": "श्रथ (G10, P)",
-            "expected": "श्रथनीयः / श्रथनीया",
-            "predicted": "श्राथनीयः, श्राथनीया",
-            "category": "अनीयर्:G10"
-          },
-          {
-            "id": "10.0093",
-            "label": "कल (G10, P)",
-            "expected": "कलनीयः / कलनीया",
-            "predicted": "कालनीयः, कालनीया",
-            "category": "अनीयर्:G10"
-          },
-          {
-            "id": "10.0118",
-            "label": "ज्ञप (G10, P)",
-            "expected": "ज्ञपनीयः / ज्ञपनीया",
-            "predicted": "ज्ञापनीयः, ज्ञापनीया",
-            "category": "अनीयर्:G10"
-          }
-        ]
-      },
-      {
-        "cluster": "ण्वुल्:G10",
-        "tested": 376,
-        "pass": 324,
-        "fail": 52,
-        "pct": 86.17,
-        "samples": [
-          {
-            "id": "10.0019",
-            "label": "श्रथ (G10, P)",
-            "expected": "श्रथकः / श्रथिका",
-            "predicted": "श्राथकः",
-            "category": "ण्वुल्:G10"
-          },
-          {
-            "id": "10.0093",
-            "label": "कल (G10, P)",
-            "expected": "कलकः / कलिका",
-            "predicted": "कालकः",
-            "category": "ण्वुल्:G10"
-          },
-          {
-            "id": "10.0118",
-            "label": "ज्ञप (G10, P)",
-            "expected": "ज्ञपकः / ज्ञपिका",
-            "predicted": "ज्ञापकः",
-            "category": "ण्वुल्:G10"
-          }
-        ]
-      },
-      {
         "cluster": "शतृँ:G09",
         "tested": 64,
         "pass": 12,
@@ -1624,36 +1351,6 @@
             "expected": "श्रीणन् / श्रीणती",
             "predicted": "श्रीनन्",
             "category": "शतृँ:G09"
-          }
-        ]
-      },
-      {
-        "cluster": "शतृँ:G10",
-        "tested": 324,
-        "pass": 273,
-        "fail": 51,
-        "pct": 84.26,
-        "samples": [
-          {
-            "id": "10.0019",
-            "label": "श्रथ (G10, P)",
-            "expected": "श्रथयन् / श्रथयन्ती",
-            "predicted": "श्राथयन्",
-            "category": "शतृँ:G10"
-          },
-          {
-            "id": "10.0093",
-            "label": "कल (G10, P)",
-            "expected": "कलयन् / कलयन्ती",
-            "predicted": "कालयन्",
-            "category": "शतृँ:G10"
-          },
-          {
-            "id": "10.0118",
-            "label": "ज्ञप (G10, P)",
-            "expected": "ज्ञपयन् / ज्ञपयन्ती",
-            "predicted": "ज्ञापयन्",
-            "category": "शतृँ:G10"
           }
         ]
       },
@@ -1778,6 +1475,186 @@
         ]
       },
       {
+        "cluster": "क्तवतुँ:G10",
+        "tested": 376,
+        "pass": 334,
+        "fail": 42,
+        "pct": 88.83,
+        "samples": [
+          {
+            "id": "10.0019",
+            "label": "श्रथ (G10, P)",
+            "expected": "श्रथितवान् / श्रथितवती",
+            "predicted": "श्राथितवान्",
+            "category": "क्तवतुँ:G10"
+          },
+          {
+            "id": "10.0093",
+            "label": "कल (G10, P)",
+            "expected": "कलितवान् / कलितवती",
+            "predicted": "कालितवान्",
+            "category": "क्तवतुँ:G10"
+          },
+          {
+            "id": "10.0118",
+            "label": "ज्ञप (G10, P)",
+            "expected": "ज्ञपितवान् / ज्ञपितवती",
+            "predicted": "ज्ञापितवान्",
+            "category": "क्तवतुँ:G10"
+          }
+        ]
+      },
+      {
+        "cluster": "क्त्वा:G10",
+        "tested": 376,
+        "pass": 334,
+        "fail": 42,
+        "pct": 88.83,
+        "samples": [
+          {
+            "id": "10.0019",
+            "label": "श्रथ (G10, P)",
+            "expected": "श्रथयित्वा",
+            "predicted": "श्राथयित्वा",
+            "category": "क्त्वा:G10"
+          },
+          {
+            "id": "10.0093",
+            "label": "कल (G10, P)",
+            "expected": "कलयित्वा",
+            "predicted": "कालयित्वा",
+            "category": "क्त्वा:G10"
+          },
+          {
+            "id": "10.0118",
+            "label": "ज्ञप (G10, P)",
+            "expected": "ज्ञपयित्वा",
+            "predicted": "ज्ञापयित्वा",
+            "category": "क्त्वा:G10"
+          }
+        ]
+      },
+      {
+        "cluster": "तव्य:G10",
+        "tested": 376,
+        "pass": 334,
+        "fail": 42,
+        "pct": 88.83,
+        "samples": [
+          {
+            "id": "10.0019",
+            "label": "श्रथ (G10, P)",
+            "expected": "श्रथयितव्यः / श्रथयितव्या",
+            "predicted": "श्राथयितव्यः, श्राथयितव्या",
+            "category": "तव्य:G10"
+          },
+          {
+            "id": "10.0093",
+            "label": "कल (G10, P)",
+            "expected": "कलयितव्यः / कलयितव्या",
+            "predicted": "कालयितव्यः, कालयितव्या",
+            "category": "तव्य:G10"
+          },
+          {
+            "id": "10.0118",
+            "label": "ज्ञप (G10, P)",
+            "expected": "ज्ञपयितव्यः / ज्ञपयितव्या",
+            "predicted": "ज्ञापयितव्यः, ज्ञापयितव्या",
+            "category": "तव्य:G10"
+          }
+        ]
+      },
+      {
+        "cluster": "तुमुन्:G10",
+        "tested": 376,
+        "pass": 334,
+        "fail": 42,
+        "pct": 88.83,
+        "samples": [
+          {
+            "id": "10.0019",
+            "label": "श्रथ (G10, P)",
+            "expected": "श्रथयितुम्",
+            "predicted": "श्राथयितुम्",
+            "category": "तुमुन्:G10"
+          },
+          {
+            "id": "10.0093",
+            "label": "कल (G10, P)",
+            "expected": "कलयितुम्",
+            "predicted": "कालयितुम्",
+            "category": "तुमुन्:G10"
+          },
+          {
+            "id": "10.0118",
+            "label": "ज्ञप (G10, P)",
+            "expected": "ज्ञपयितुम्",
+            "predicted": "ज्ञापयितुम्",
+            "category": "तुमुन्:G10"
+          }
+        ]
+      },
+      {
+        "cluster": "तृच्:G10",
+        "tested": 376,
+        "pass": 334,
+        "fail": 42,
+        "pct": 88.83,
+        "samples": [
+          {
+            "id": "10.0019",
+            "label": "श्रथ (G10, P)",
+            "expected": "श्रथयिता / श्रथयित्री",
+            "predicted": "श्राथयिता",
+            "category": "तृच्:G10"
+          },
+          {
+            "id": "10.0093",
+            "label": "कल (G10, P)",
+            "expected": "कलयिता / कलयित्री",
+            "predicted": "कालयिता",
+            "category": "तृच्:G10"
+          },
+          {
+            "id": "10.0118",
+            "label": "ज्ञप (G10, P)",
+            "expected": "ज्ञपयिता / ज्ञपयित्री",
+            "predicted": "ज्ञापयिता",
+            "category": "तृच्:G10"
+          }
+        ]
+      },
+      {
+        "cluster": "क्त:G10",
+        "tested": 376,
+        "pass": 335,
+        "fail": 41,
+        "pct": 89.1,
+        "samples": [
+          {
+            "id": "10.0019",
+            "label": "श्रथ (G10, P)",
+            "expected": "श्रथितः / श्रथिता",
+            "predicted": "श्राथितः",
+            "category": "क्त:G10"
+          },
+          {
+            "id": "10.0093",
+            "label": "कल (G10, P)",
+            "expected": "कलितः / कलिता",
+            "predicted": "कालितः",
+            "category": "क्त:G10"
+          },
+          {
+            "id": "10.0118",
+            "label": "ज्ञप (G10, P)",
+            "expected": "ज्ञपितः / ज्ञपिता",
+            "predicted": "ज्ञापितः",
+            "category": "क्त:G10"
+          }
+        ]
+      },
+      {
         "cluster": "तव्य:G04",
         "tested": 153,
         "pass": 114,
@@ -1898,31 +1775,181 @@
         ]
       },
       {
+        "cluster": "अनीयर्:G10",
+        "tested": 376,
+        "pass": 338,
+        "fail": 38,
+        "pct": 89.89,
+        "samples": [
+          {
+            "id": "10.0019",
+            "label": "श्रथ (G10, P)",
+            "expected": "श्रथनीयः / श्रथनीया",
+            "predicted": "श्राथनीयः, श्राथनीया",
+            "category": "अनीयर्:G10"
+          },
+          {
+            "id": "10.0093",
+            "label": "कल (G10, P)",
+            "expected": "कलनीयः / कलनीया",
+            "predicted": "कालनीयः, कालनीया",
+            "category": "अनीयर्:G10"
+          },
+          {
+            "id": "10.0118",
+            "label": "ज्ञप (G10, P)",
+            "expected": "ज्ञपनीयः / ज्ञपनीया",
+            "predicted": "ज्ञापनीयः, ज्ञापनीया",
+            "category": "अनीयर्:G10"
+          }
+        ]
+      },
+      {
+        "cluster": "ण्वुल्:G10",
+        "tested": 376,
+        "pass": 338,
+        "fail": 38,
+        "pct": 89.89,
+        "samples": [
+          {
+            "id": "10.0019",
+            "label": "श्रथ (G10, P)",
+            "expected": "श्रथकः / श्रथिका",
+            "predicted": "श्राथकः",
+            "category": "ण्वुल्:G10"
+          },
+          {
+            "id": "10.0093",
+            "label": "कल (G10, P)",
+            "expected": "कलकः / कलिका",
+            "predicted": "कालकः",
+            "category": "ण्वुल्:G10"
+          },
+          {
+            "id": "10.0118",
+            "label": "ज्ञप (G10, P)",
+            "expected": "ज्ञपकः / ज्ञपिका",
+            "predicted": "ज्ञापकः",
+            "category": "ण्वुल्:G10"
+          }
+        ]
+      },
+      {
+        "cluster": "क्त:G06",
+        "tested": 160,
+        "pass": 123,
+        "fail": 37,
+        "pct": 76.88,
+        "samples": [
+          {
+            "id": "06.0003",
+            "label": "दिश (G06, P)",
+            "expected": "दिष्टः / दिष्टा",
+            "predicted": "दिशितः",
+            "category": "क्त:G06"
+          },
+          {
+            "id": "06.0005",
+            "label": "क्षिप (G06, P)",
+            "expected": "क्षिप्तः / क्षिप्ता",
+            "predicted": "क्षिपितः",
+            "category": "क्त:G06"
+          },
+          {
+            "id": "06.0006",
+            "label": "कृष (G06, P)",
+            "expected": "कृष्टः / कृष्टा",
+            "predicted": "कृषितः",
+            "category": "क्त:G06"
+          }
+        ]
+      },
+      {
+        "cluster": "शतृँ:G10",
+        "tested": 324,
+        "pass": 287,
+        "fail": 37,
+        "pct": 88.58,
+        "samples": [
+          {
+            "id": "10.0019",
+            "label": "श्रथ (G10, P)",
+            "expected": "श्रथयन् / श्रथयन्ती",
+            "predicted": "श्राथयन्",
+            "category": "शतृँ:G10"
+          },
+          {
+            "id": "10.0093",
+            "label": "कल (G10, P)",
+            "expected": "कलयन् / कलयन्ती",
+            "predicted": "कालयन्",
+            "category": "शतृँ:G10"
+          },
+          {
+            "id": "10.0118",
+            "label": "ज्ञप (G10, P)",
+            "expected": "ज्ञपयन् / ज्ञपयन्ती",
+            "predicted": "ज्ञापयन्",
+            "category": "शतृँ:G10"
+          }
+        ]
+      },
+      {
+        "cluster": "क्तवतुँ:G06",
+        "tested": 160,
+        "pass": 124,
+        "fail": 36,
+        "pct": 77.5,
+        "samples": [
+          {
+            "id": "06.0003",
+            "label": "दिश (G06, P)",
+            "expected": "दिष्टवान् / दिष्टवती",
+            "predicted": "दिशितवान्",
+            "category": "क्तवतुँ:G06"
+          },
+          {
+            "id": "06.0005",
+            "label": "क्षिप (G06, P)",
+            "expected": "क्षिप्तवान् / क्षिप्तवती",
+            "predicted": "क्षिपितवान्",
+            "category": "क्तवतुँ:G06"
+          },
+          {
+            "id": "06.0006",
+            "label": "कृष (G06, P)",
+            "expected": "कृष्टवान् / कृष्टवती",
+            "predicted": "कृषितवान्",
+            "category": "क्तवतुँ:G06"
+          }
+        ]
+      },
+      {
         "cluster": "क्त:G09",
         "tested": 66,
-        "pass": 31,
-        "fail": 35,
-        "pct": 46.97,
+        "pass": 35,
+        "fail": 31,
+        "pct": 53.03,
         "samples": [
           {
             "id": "09.0007",
             "label": "स्तन्भु (G09, P)",
             "expected": "स्तब्धः / स्तब्धा",
-            "predicted": "स्तम्भितः",
+            "predicted": "स्तभितः",
             "category": "क्त:G09"
           },
           {
             "id": "09.0008",
             "label": "स्तुन्भु (G09, P)",
             "expected": "स्तुब्धः / स्तुब्धा",
-            "predicted": "स्तुम्भितः",
+            "predicted": "स्तुभितः",
             "category": "क्त:G09"
           },
           {
             "id": "09.0009",
             "label": "स्कन्भु (G09, P)",
             "expected": "स्कब्धः / स्कब्धा",
-            "predicted": "स्कम्भितः",
+            "predicted": "स्कभितः",
             "category": "क्त:G09"
           }
         ]
@@ -1930,29 +1957,29 @@
       {
         "cluster": "क्तवतुँ:G09",
         "tested": 66,
-        "pass": 31,
-        "fail": 35,
-        "pct": 46.97,
+        "pass": 35,
+        "fail": 31,
+        "pct": 53.03,
         "samples": [
           {
             "id": "09.0007",
             "label": "स्तन्भु (G09, P)",
             "expected": "स्तब्धवान् / स्तब्धवती",
-            "predicted": "स्तम्भितवान्",
+            "predicted": "स्तभितवान्",
             "category": "क्तवतुँ:G09"
           },
           {
             "id": "09.0008",
             "label": "स्तुन्भु (G09, P)",
             "expected": "स्तुब्धवान् / स्तुब्धवती",
-            "predicted": "स्तुम्भितवान्",
+            "predicted": "स्तुभितवान्",
             "category": "क्तवतुँ:G09"
           },
           {
             "id": "09.0009",
             "label": "स्कन्भु (G09, P)",
             "expected": "स्कब्धवान् / स्कब्धवती",
-            "predicted": "स्कम्भितवान्",
+            "predicted": "स्कभितवान्",
             "category": "क्तवतुँ:G09"
           }
         ]
@@ -2145,13 +2172,6 @@
         "pct": 66.22,
         "samples": [
           {
-            "id": "02.0001",
-            "label": "अद (G02, P)",
-            "expected": "जग्धः / जग्द्धः / अन्नः / जग्धा / जग्द्धा / अन्ना",
-            "predicted": "अदितः",
-            "category": "क्त:G02"
-          },
-          {
             "id": "02.0003",
             "label": "द्विष (G02, P)",
             "expected": "द्विष्टः / द्विष्टा",
@@ -2164,6 +2184,13 @@
             "expected": "दुग्धः / दुग्धा",
             "predicted": "दुहितः",
             "category": "क्त:G02"
+          },
+          {
+            "id": "02.0005",
+            "label": "दिह (G02, P)",
+            "expected": "दिग्धः / दिग्धा",
+            "predicted": "दिहितः",
+            "category": "क्त:G02"
           }
         ]
       },
@@ -2174,13 +2201,6 @@
         "fail": 25,
         "pct": 66.22,
         "samples": [
-          {
-            "id": "02.0001",
-            "label": "अद (G02, P)",
-            "expected": "जग्धवान् / जग्द्धवान् / अन्नवान् / जग्धवती / जग्द्धवती / अन्नवती",
-            "predicted": "अदितवान्",
-            "category": "क्तवतुँ:G02"
-          },
           {
             "id": "02.0003",
             "label": "द्विष (G02, P)",
@@ -2193,6 +2213,13 @@
             "label": "दुह (G02, P)",
             "expected": "दुग्धवान् / दुग्धवती",
             "predicted": "दुहितवान्",
+            "category": "क्तवतुँ:G02"
+          },
+          {
+            "id": "02.0005",
+            "label": "दिह (G02, P)",
+            "expected": "दिग्धवान् / दिग्धवती",
+            "predicted": "दिहितवान्",
             "category": "क्तवतुँ:G02"
           }
         ]
@@ -2408,66 +2435,6 @@
         ]
       },
       {
-        "cluster": "क्त:G07",
-        "tested": 21,
-        "pass": 2,
-        "fail": 19,
-        "pct": 9.52,
-        "samples": [
-          {
-            "id": "07.0001",
-            "label": "रुधिर् (G07, P)",
-            "expected": "रुद्धः / रुद्धा",
-            "predicted": "रुधितः",
-            "category": "क्त:G07"
-          },
-          {
-            "id": "07.0002",
-            "label": "भिदिर् (G07, P)",
-            "expected": "भिन्नः / भित्तः / भिन्ना / भित्ता",
-            "predicted": "भिदितः",
-            "category": "क्त:G07"
-          },
-          {
-            "id": "07.0003",
-            "label": "छिदिर् (G07, P)",
-            "expected": "छिन्नः / छिन्ना",
-            "predicted": "छिदितः",
-            "category": "क्त:G07"
-          }
-        ]
-      },
-      {
-        "cluster": "क्तवतुँ:G07",
-        "tested": 21,
-        "pass": 2,
-        "fail": 19,
-        "pct": 9.52,
-        "samples": [
-          {
-            "id": "07.0001",
-            "label": "रुधिर् (G07, P)",
-            "expected": "रुद्धवान् / रुद्धवती",
-            "predicted": "रुधितवान्",
-            "category": "क्तवतुँ:G07"
-          },
-          {
-            "id": "07.0002",
-            "label": "भिदिर् (G07, P)",
-            "expected": "भिन्नवान् / भिन्नवती",
-            "predicted": "भिदितवान्",
-            "category": "क्तवतुँ:G07"
-          },
-          {
-            "id": "07.0003",
-            "label": "छिदिर् (G07, P)",
-            "expected": "छिन्नवान् / छिन्नवती",
-            "predicted": "छिदितवान्",
-            "category": "क्तवतुँ:G07"
-          }
-        ]
-      },
-      {
         "cluster": "ल्यप्:G02",
         "tested": 74,
         "pass": 55,
@@ -2524,6 +2491,66 @@
             "expected": "दुग्ध्वा",
             "predicted": "दुहित्वा",
             "category": "क्त्वा:G02"
+          }
+        ]
+      },
+      {
+        "cluster": "क्त:G07",
+        "tested": 21,
+        "pass": 5,
+        "fail": 16,
+        "pct": 23.81,
+        "samples": [
+          {
+            "id": "07.0001",
+            "label": "रुधिर् (G07, P)",
+            "expected": "रुद्धः / रुद्धा",
+            "predicted": "रुधितः",
+            "category": "क्त:G07"
+          },
+          {
+            "id": "07.0004",
+            "label": "रिचिर् (G07, P)",
+            "expected": "रिक्तः / रिक्ता",
+            "predicted": "रिचितः",
+            "category": "क्त:G07"
+          },
+          {
+            "id": "07.0005",
+            "label": "विचिर् (G07, P)",
+            "expected": "विक्तः / विक्ता",
+            "predicted": "विचितः",
+            "category": "क्त:G07"
+          }
+        ]
+      },
+      {
+        "cluster": "क्तवतुँ:G07",
+        "tested": 21,
+        "pass": 5,
+        "fail": 16,
+        "pct": 23.81,
+        "samples": [
+          {
+            "id": "07.0001",
+            "label": "रुधिर् (G07, P)",
+            "expected": "रुद्धवान् / रुद्धवती",
+            "predicted": "रुधितवान्",
+            "category": "क्तवतुँ:G07"
+          },
+          {
+            "id": "07.0004",
+            "label": "रिचिर् (G07, P)",
+            "expected": "रिक्तवान् / रिक्तवती",
+            "predicted": "रिचितवान्",
+            "category": "क्तवतुँ:G07"
+          },
+          {
+            "id": "07.0005",
+            "label": "विचिर् (G07, P)",
+            "expected": "विक्तवान् / विक्तवती",
+            "predicted": "विचितवान्",
+            "category": "क्तवतुँ:G07"
           }
         ]
       },
@@ -2948,66 +2975,6 @@
         ]
       },
       {
-        "cluster": "क्त:G03",
-        "tested": 25,
-        "pass": 15,
-        "fail": 10,
-        "pct": 60,
-        "samples": [
-          {
-            "id": "03.0004",
-            "label": "पॄ (G03, P)",
-            "expected": "पूर्तः / पूर्ता",
-            "predicted": "पॄतः",
-            "category": "क्त:G03"
-          },
-          {
-            "id": "03.0008",
-            "label": "ओहाङ् (G03, A)",
-            "expected": "हानः / हाना",
-            "predicted": "हातः",
-            "category": "क्त:G03"
-          },
-          {
-            "id": "03.0009",
-            "label": "ओहाक् (G03, P)",
-            "expected": "हीनः / हीना",
-            "predicted": "हातः",
-            "category": "क्त:G03"
-          }
-        ]
-      },
-      {
-        "cluster": "क्तवतुँ:G03",
-        "tested": 25,
-        "pass": 15,
-        "fail": 10,
-        "pct": 60,
-        "samples": [
-          {
-            "id": "03.0004",
-            "label": "पॄ (G03, P)",
-            "expected": "पूर्तवान् / पूर्तवती",
-            "predicted": "पॄतवान्",
-            "category": "क्तवतुँ:G03"
-          },
-          {
-            "id": "03.0008",
-            "label": "ओहाङ् (G03, A)",
-            "expected": "हानवान् / हानवती",
-            "predicted": "हातवान्",
-            "category": "क्तवतुँ:G03"
-          },
-          {
-            "id": "03.0009",
-            "label": "ओहाक् (G03, P)",
-            "expected": "हीनवान् / हीनवती",
-            "predicted": "हातवान्",
-            "category": "क्तवतुँ:G03"
-          }
-        ]
-      },
-      {
         "cluster": "क्त्वा:G05",
         "tested": 36,
         "pass": 26,
@@ -3064,6 +3031,66 @@
             "expected": "शानम्",
             "predicted": "शोअनम्",
             "category": "ल्युट्:G04"
+          }
+        ]
+      },
+      {
+        "cluster": "क्त:G03",
+        "tested": 25,
+        "pass": 16,
+        "fail": 9,
+        "pct": 64,
+        "samples": [
+          {
+            "id": "03.0004",
+            "label": "पॄ (G03, P)",
+            "expected": "पूर्तः / पूर्ता",
+            "predicted": "पॄतः",
+            "category": "क्त:G03"
+          },
+          {
+            "id": "03.0009",
+            "label": "ओहाक् (G03, P)",
+            "expected": "हीनः / हीना",
+            "predicted": "हानः",
+            "category": "क्त:G03"
+          },
+          {
+            "id": "03.0011",
+            "label": "डुधाञ् (G03, P)",
+            "expected": "हितः / हिता",
+            "predicted": "धातः",
+            "category": "क्त:G03"
+          }
+        ]
+      },
+      {
+        "cluster": "क्तवतुँ:G03",
+        "tested": 25,
+        "pass": 16,
+        "fail": 9,
+        "pct": 64,
+        "samples": [
+          {
+            "id": "03.0004",
+            "label": "पॄ (G03, P)",
+            "expected": "पूर्तवान् / पूर्तवती",
+            "predicted": "पॄतवान्",
+            "category": "क्तवतुँ:G03"
+          },
+          {
+            "id": "03.0009",
+            "label": "ओहाक् (G03, P)",
+            "expected": "हीनवान् / हीनवती",
+            "predicted": "हानवान्",
+            "category": "क्तवतुँ:G03"
+          },
+          {
+            "id": "03.0011",
+            "label": "डुधाञ् (G03, P)",
+            "expected": "हितवान् / हितवती",
+            "predicted": "धातवान्",
+            "category": "क्तवतुँ:G03"
           }
         ]
       },
@@ -3823,40 +3850,40 @@
     "fallbackUsed": false,
     "primaryMetric": "full_24_cell_matrix",
     "testedStems": 9008,
-    "fullMatrix24Exact": 8317,
-    "fullMatrix24AccuracyPct": 92.33,
+    "fullMatrix24Exact": 8440,
+    "fullMatrix24AccuracyPct": 93.69,
     "totalCells": 215221,
     "skippedCells": 971,
-    "cellExact": 206392,
-    "cellAccuracyPct": 95.9,
+    "cellExact": 208794,
+    "cellAccuracyPct": 97.01,
     "prathamaEkaTested": 8953,
-    "prathamaEkaExact": 8529,
-    "prathamaEkaAccuracyPct": 95.26,
-    "accuracyPct": 92.33,
+    "prathamaEkaExact": 8651,
+    "prathamaEkaAccuracyPct": 96.63,
+    "accuracyPct": 93.69,
     "byLinga": {
       "P": {
         "tested": 4791,
-        "full24Pass": 4408,
-        "full24Pct": 92.01,
+        "full24Pass": 4484,
+        "full24Pct": 93.59,
         "prathamaTested": 4759,
-        "prathamaPass": 4525,
-        "prathamaPct": 95.08
+        "prathamaPass": 4585,
+        "prathamaPct": 96.34
       },
       "S": {
         "tested": 2109,
-        "full24Pass": 1964,
-        "full24Pct": 93.12,
+        "full24Pass": 1980,
+        "full24Pct": 93.88,
         "prathamaTested": 2091,
-        "prathamaPass": 2012,
-        "prathamaPct": 96.22
+        "prathamaPass": 2025,
+        "prathamaPct": 96.84
       },
       "N": {
         "tested": 2106,
-        "full24Pass": 1945,
-        "full24Pct": 92.36,
+        "full24Pass": 1976,
+        "full24Pct": 93.83,
         "prathamaTested": 2101,
-        "prathamaPass": 1992,
-        "prathamaPct": 94.81
+        "prathamaPass": 2041,
+        "prathamaPct": 97.14
       },
       "A": {
         "tested": 2,
@@ -3871,47 +3898,70 @@
       {
         "cluster": "P:ई",
         "tested": 54,
-        "pass": 4,
-        "fail": 50,
-        "pct": 7.41,
+        "pass": 19,
+        "fail": 35,
+        "pct": 35.19,
         "samples": [
           {
             "id": "अतिलक्ष्मी:P",
-            "label": "अतिलक्ष्मी (P, ii_p, 17/24 cells)",
-            "expected": "cell[3]=अतिलक्ष्मीम्",
-            "predicted": "cell[3]=अतिलक्ष्म्यम्",
+            "label": "अतिलक्ष्मी (P, ii_p, 20/24 cells)",
+            "expected": "cell[5]=अतिलक्ष्मीन्",
+            "predicted": "cell[5]=अतिलक्ष्म्यः",
             "category": "P:ई"
           },
           {
             "id": "अमी:P",
-            "label": "अमी (P, ii_p, 21/24 cells)",
-            "expected": "cell[3]=अमीम्",
-            "predicted": "cell[3]=अम्यम्",
+            "label": "अमी (P, ii_p, 23/24 cells)",
+            "expected": "cell[5]=अमीन्",
+            "predicted": "cell[5]=अम्यः",
             "category": "P:ई"
           },
           {
-            "id": "अरिष्टदुष्टधी:P",
-            "label": "अरिष्टदुष्टधी (P, ii_p, 9/24 cells)",
-            "expected": "cell[1]=अरिष्टदुष्टधियौ",
-            "predicted": "cell[1]=अरिष्टदुष्टध्यौ",
+            "id": "आमलकी:P",
+            "label": "आमलकी (P, ii_p, 23/24 cells)",
+            "expected": "cell[5]=आमलकीन्",
+            "predicted": "cell[5]=आमलक्यः",
             "category": "P:ई"
+          }
+        ]
+      },
+      {
+        "cluster": "P:अ",
+        "tested": 3415,
+        "pass": 3383,
+        "fail": 32,
+        "pct": 99.06,
+        "samples": [
+          {
+            "id": "अधर:P",
+            "label": "अधर (P, sarva_p, 20/24 cells)",
+            "expected": "cell[9]=अधराय",
+            "predicted": "cell[9]=अधरस्मै",
+            "category": "P:अ"
+          },
+          {
+            "id": "अनेक:P",
+            "label": "अनेक (P, a_p, 18/24 cells)",
+            "expected": "cell[2]=अनेके",
+            "predicted": "cell[2]=अनेकाः",
+            "category": "P:अ"
+          },
+          {
+            "id": "अन्तर:P",
+            "label": "अन्तर (P, sarva_p, 20/24 cells)",
+            "expected": "cell[9]=अन्तराय",
+            "predicted": "cell[9]=अन्तरस्मै",
+            "category": "P:अ"
           }
         ]
       },
       {
         "cluster": "S:आ",
         "tested": 1010,
-        "pass": 976,
-        "fail": 34,
-        "pct": 96.63,
+        "pass": 979,
+        "fail": 31,
+        "pct": 96.93,
         "samples": [
-          {
-            "id": "अक्का:S",
-            "label": "अक्का (S, aa_s, 23/24 cells)",
-            "expected": "cell[21]=हे अक्क",
-            "predicted": "cell[21]=हे अक्के",
-            "category": "S:आ"
-          },
           {
             "id": "अतिथीनां_सपर्या:S",
             "label": "अतिथीनां_सपर्या (S, aa_s, 0/24 cells)",
@@ -3925,96 +3975,13 @@
             "expected": "cell[9]=अधरस्यै",
             "predicted": "cell[9]=अधरायै",
             "category": "S:आ"
-          }
-        ]
-      },
-      {
-        "cluster": "N:इन्",
-        "tested": 33,
-        "pass": 0,
-        "fail": 33,
-        "pct": 0,
-        "samples": [
-          {
-            "id": "अतिसारकिन्:N",
-            "label": "अतिसारकिन् (N, in_p, 16/24 cells)",
-            "expected": "cell[0]=अतिसारकि",
-            "predicted": "cell[0]=अतिसारकी",
-            "category": "N:इन्"
           },
           {
-            "id": "अर्थिन्:N",
-            "label": "अर्थिन् (N, in_p, 16/24 cells)",
-            "expected": "cell[0]=अर्थि",
-            "predicted": "cell[0]=अर्थी",
-            "category": "N:इन्"
-          },
-          {
-            "id": "अवकेशिन्:N",
-            "label": "अवकेशिन् (N, in_p, 16/24 cells)",
-            "expected": "cell[0]=अवकेशि",
-            "predicted": "cell[0]=अवकेशी",
-            "category": "N:इन्"
-          }
-        ]
-      },
-      {
-        "cluster": "P:अ",
-        "tested": 3415,
-        "pass": 3383,
-        "fail": 32,
-        "pct": 99.06,
-        "samples": [
-          {
-            "id": "अधर:P",
-            "label": "अधर (P, sarva_p, 18/24 cells)",
-            "expected": "cell[2]=अधराः",
-            "predicted": "cell[2]=अधरे",
-            "category": "P:अ"
-          },
-          {
-            "id": "अनेक:P",
-            "label": "अनेक (P, a_p, 18/24 cells)",
-            "expected": "cell[2]=अनेके",
-            "predicted": "cell[2]=अनेकाः",
-            "category": "P:अ"
-          },
-          {
-            "id": "अन्तर:P",
-            "label": "अन्तर (P, sarva_p, 18/24 cells)",
-            "expected": "cell[2]=अन्तराः",
-            "predicted": "cell[2]=अन्तरे",
-            "category": "P:अ"
-          }
-        ]
-      },
-      {
-        "cluster": "P:अस्",
-        "tested": 73,
-        "pass": 44,
-        "fail": 29,
-        "pct": 60.27,
-        "samples": [
-          {
-            "id": "अणीयस्:P",
-            "label": "अणीयस् (P, as_p, 16/24 cells)",
-            "expected": "cell[0]=अणीयान्",
-            "predicted": "cell[0]=अणीयाः",
-            "category": "P:अस्"
-          },
-          {
-            "id": "अदस्:P",
-            "label": "अदस् (P, as_p, 0/21 cells)",
-            "expected": "cell[0]=असौ",
-            "predicted": "cell[0]=अदाः",
-            "category": "P:अस्"
-          },
-          {
-            "id": "अनेहस्:P",
-            "label": "अनेहस् (P, as_p, 23/24 cells)",
-            "expected": "cell[0]=अनेहा",
-            "predicted": "cell[0]=अनेहाः",
-            "category": "P:अस्"
+            "id": "अन्तरा:S",
+            "label": "अन्तरा (S, aa_s, 19/24 cells)",
+            "expected": "cell[9]=अन्तरस्यै",
+            "predicted": "cell[9]=अन्तरायै",
+            "category": "S:आ"
           }
         ]
       },
@@ -4045,428 +4012,6 @@
             "expected": "cell[0]=इयान्",
             "predicted": "cell[0]=इयद्-इयत्",
             "category": "P:अत्"
-          }
-        ]
-      },
-      {
-        "cluster": "P:ऊ",
-        "tested": 28,
-        "pass": 0,
-        "fail": 28,
-        "pct": 0,
-        "samples": [
-          {
-            "id": "अग्निभू:P",
-            "label": "अग्निभू (P, uu_s, 8/24 cells)",
-            "expected": "cell[1]=अग्निभुवौ",
-            "predicted": "cell[1]=अग्निभ्वौ",
-            "category": "P:ऊ"
-          },
-          {
-            "id": "अग्रेदिधिषू:P",
-            "label": "अग्रेदिधिषू (P, uu_s, 17/24 cells)",
-            "expected": "cell[5]=अग्रेदिधिषून्",
-            "predicted": "cell[5]=अग्रेदिधिषूः",
-            "category": "P:ऊ"
-          },
-          {
-            "id": "अतिचमू:P",
-            "label": "अतिचमू (P, uu_s, 23/24 cells)",
-            "expected": "cell[5]=अतिचमून्",
-            "predicted": "cell[5]=अतिचमूः",
-            "category": "P:ऊ"
-          }
-        ]
-      },
-      {
-        "cluster": "P:च्",
-        "tested": 24,
-        "pass": 0,
-        "fail": 24,
-        "pct": 0,
-        "samples": [
-          {
-            "id": "अदद्र्यच्:P",
-            "label": "अदद्र्यच् (P, a_p, 0/24 cells)",
-            "expected": "cell[0]=अमुमुयङ् / अदमुयङ् / अदद्र्यङ्",
-            "predicted": "cell[0]=अदद्र्यचः",
-            "category": "P:च्"
-          },
-          {
-            "id": "अन्वच्:P",
-            "label": "अन्वच् (P, a_p, 0/24 cells)",
-            "expected": "cell[0]=अन्वङ्",
-            "predicted": "cell[0]=अन्वचः",
-            "category": "P:च्"
-          },
-          {
-            "id": "अर्वाच्:P",
-            "label": "अर्वाच् (P, a_p, 0/24 cells)",
-            "expected": "cell[0]=अर्वाङ्",
-            "predicted": "cell[0]=अर्वाचः",
-            "category": "P:च्"
-          }
-        ]
-      },
-      {
-        "cluster": "P:श्",
-        "tested": 24,
-        "pass": 0,
-        "fail": 24,
-        "pct": 0,
-        "samples": [
-          {
-            "id": "अदृश्:P",
-            "label": "अदृश् (P, a_p, 4/24 cells)",
-            "expected": "cell[0]=अदृग् / अदृख् / अदृक्",
-            "predicted": "cell[0]=अदृशः",
-            "category": "P:श्"
-          },
-          {
-            "id": "अन्यादृश्:P",
-            "label": "अन्यादृश् (P, a_p, 4/24 cells)",
-            "expected": "cell[0]=अन्यादृग् / अन्यादृख् / अन्यादृक्",
-            "predicted": "cell[0]=अन्यादृशः",
-            "category": "P:श्"
-          },
-          {
-            "id": "अमूदृश्:P",
-            "label": "अमूदृश् (P, a_p, 4/24 cells)",
-            "expected": "cell[0]=अमूदृग् / अमूदृख् / अमूदृक्",
-            "predicted": "cell[0]=अमूदृशः",
-            "category": "P:श्"
-          }
-        ]
-      },
-      {
-        "cluster": "P:ष्",
-        "tested": 23,
-        "pass": 0,
-        "fail": 23,
-        "pct": 0,
-        "samples": [
-          {
-            "id": "गोरक्ष्:P",
-            "label": "गोरक्ष् (P, a_p, 4/24 cells)",
-            "expected": "cell[0]=गोरड् / गोरट्",
-            "predicted": "cell[0]=गोरक्षः",
-            "category": "P:ष्"
-          },
-          {
-            "id": "गोरक्ष्:P",
-            "label": "गोरक्ष् (P, a_p, 4/24 cells)",
-            "expected": "cell[0]=गोरग् / गोरक्",
-            "predicted": "cell[0]=गोरक्षः",
-            "category": "P:ष्"
-          },
-          {
-            "id": "गोविष्:P",
-            "label": "गोविष् (P, a_p, 4/24 cells)",
-            "expected": "cell[0]=गोविड् / गोविट्",
-            "predicted": "cell[0]=गोविषः",
-            "category": "P:ष्"
-          }
-        ]
-      }
-    ],
-    "failureClusters": [
-      {
-        "cluster": "P:ई",
-        "tested": 54,
-        "pass": 4,
-        "fail": 50,
-        "pct": 7.41,
-        "samples": [
-          {
-            "id": "अतिलक्ष्मी:P",
-            "label": "अतिलक्ष्मी (P, ii_p, 17/24 cells)",
-            "expected": "cell[3]=अतिलक्ष्मीम्",
-            "predicted": "cell[3]=अतिलक्ष्म्यम्",
-            "category": "P:ई"
-          },
-          {
-            "id": "अमी:P",
-            "label": "अमी (P, ii_p, 21/24 cells)",
-            "expected": "cell[3]=अमीम्",
-            "predicted": "cell[3]=अम्यम्",
-            "category": "P:ई"
-          },
-          {
-            "id": "अरिष्टदुष्टधी:P",
-            "label": "अरिष्टदुष्टधी (P, ii_p, 9/24 cells)",
-            "expected": "cell[1]=अरिष्टदुष्टधियौ",
-            "predicted": "cell[1]=अरिष्टदुष्टध्यौ",
-            "category": "P:ई"
-          }
-        ]
-      },
-      {
-        "cluster": "S:आ",
-        "tested": 1010,
-        "pass": 976,
-        "fail": 34,
-        "pct": 96.63,
-        "samples": [
-          {
-            "id": "अक्का:S",
-            "label": "अक्का (S, aa_s, 23/24 cells)",
-            "expected": "cell[21]=हे अक्क",
-            "predicted": "cell[21]=हे अक्के",
-            "category": "S:आ"
-          },
-          {
-            "id": "अतिथीनां_सपर्या:S",
-            "label": "अतिथीनां_सपर्या (S, aa_s, 0/24 cells)",
-            "expected": "cell[0]=अतिथीनां_सपर्या",
-            "predicted": "cell[0]=अतिथीनांसपर्या",
-            "category": "S:आ"
-          },
-          {
-            "id": "अधरा:S",
-            "label": "अधरा (S, aa_s, 19/24 cells)",
-            "expected": "cell[9]=अधरस्यै",
-            "predicted": "cell[9]=अधरायै",
-            "category": "S:आ"
-          }
-        ]
-      },
-      {
-        "cluster": "N:इन्",
-        "tested": 33,
-        "pass": 0,
-        "fail": 33,
-        "pct": 0,
-        "samples": [
-          {
-            "id": "अतिसारकिन्:N",
-            "label": "अतिसारकिन् (N, in_p, 16/24 cells)",
-            "expected": "cell[0]=अतिसारकि",
-            "predicted": "cell[0]=अतिसारकी",
-            "category": "N:इन्"
-          },
-          {
-            "id": "अर्थिन्:N",
-            "label": "अर्थिन् (N, in_p, 16/24 cells)",
-            "expected": "cell[0]=अर्थि",
-            "predicted": "cell[0]=अर्थी",
-            "category": "N:इन्"
-          },
-          {
-            "id": "अवकेशिन्:N",
-            "label": "अवकेशिन् (N, in_p, 16/24 cells)",
-            "expected": "cell[0]=अवकेशि",
-            "predicted": "cell[0]=अवकेशी",
-            "category": "N:इन्"
-          }
-        ]
-      },
-      {
-        "cluster": "P:अ",
-        "tested": 3415,
-        "pass": 3383,
-        "fail": 32,
-        "pct": 99.06,
-        "samples": [
-          {
-            "id": "अधर:P",
-            "label": "अधर (P, sarva_p, 18/24 cells)",
-            "expected": "cell[2]=अधराः",
-            "predicted": "cell[2]=अधरे",
-            "category": "P:अ"
-          },
-          {
-            "id": "अनेक:P",
-            "label": "अनेक (P, a_p, 18/24 cells)",
-            "expected": "cell[2]=अनेके",
-            "predicted": "cell[2]=अनेकाः",
-            "category": "P:अ"
-          },
-          {
-            "id": "अन्तर:P",
-            "label": "अन्तर (P, sarva_p, 18/24 cells)",
-            "expected": "cell[2]=अन्तराः",
-            "predicted": "cell[2]=अन्तरे",
-            "category": "P:अ"
-          }
-        ]
-      },
-      {
-        "cluster": "P:अस्",
-        "tested": 73,
-        "pass": 44,
-        "fail": 29,
-        "pct": 60.27,
-        "samples": [
-          {
-            "id": "अणीयस्:P",
-            "label": "अणीयस् (P, as_p, 16/24 cells)",
-            "expected": "cell[0]=अणीयान्",
-            "predicted": "cell[0]=अणीयाः",
-            "category": "P:अस्"
-          },
-          {
-            "id": "अदस्:P",
-            "label": "अदस् (P, as_p, 0/21 cells)",
-            "expected": "cell[0]=असौ",
-            "predicted": "cell[0]=अदाः",
-            "category": "P:अस्"
-          },
-          {
-            "id": "अनेहस्:P",
-            "label": "अनेहस् (P, as_p, 23/24 cells)",
-            "expected": "cell[0]=अनेहा",
-            "predicted": "cell[0]=अनेहाः",
-            "category": "P:अस्"
-          }
-        ]
-      },
-      {
-        "cluster": "P:अत्",
-        "tested": 89,
-        "pass": 61,
-        "fail": 28,
-        "pct": 68.54,
-        "samples": [
-          {
-            "id": "अष्ठीवत्:P",
-            "label": "अष्ठीवत् (P, matup_p, 16/24 cells)",
-            "expected": "cell[0]=अष्ठीवद् / अष्ठीवत्",
-            "predicted": "cell[0]=अष्ठीवान्",
-            "category": "P:अत्"
-          },
-          {
-            "id": "आप्नुवत्:P",
-            "label": "आप्नुवत् (P, matup_p, 23/24 cells)",
-            "expected": "cell[0]=आप्नुवन्",
-            "predicted": "cell[0]=आप्नुवान्",
-            "category": "P:अत्"
-          },
-          {
-            "id": "इयत्:P",
-            "label": "इयत् (P, t_p, 16/24 cells)",
-            "expected": "cell[0]=इयान्",
-            "predicted": "cell[0]=इयद्-इयत्",
-            "category": "P:अत्"
-          }
-        ]
-      },
-      {
-        "cluster": "P:ऊ",
-        "tested": 28,
-        "pass": 0,
-        "fail": 28,
-        "pct": 0,
-        "samples": [
-          {
-            "id": "अग्निभू:P",
-            "label": "अग्निभू (P, uu_s, 8/24 cells)",
-            "expected": "cell[1]=अग्निभुवौ",
-            "predicted": "cell[1]=अग्निभ्वौ",
-            "category": "P:ऊ"
-          },
-          {
-            "id": "अग्रेदिधिषू:P",
-            "label": "अग्रेदिधिषू (P, uu_s, 17/24 cells)",
-            "expected": "cell[5]=अग्रेदिधिषून्",
-            "predicted": "cell[5]=अग्रेदिधिषूः",
-            "category": "P:ऊ"
-          },
-          {
-            "id": "अतिचमू:P",
-            "label": "अतिचमू (P, uu_s, 23/24 cells)",
-            "expected": "cell[5]=अतिचमून्",
-            "predicted": "cell[5]=अतिचमूः",
-            "category": "P:ऊ"
-          }
-        ]
-      },
-      {
-        "cluster": "P:च्",
-        "tested": 24,
-        "pass": 0,
-        "fail": 24,
-        "pct": 0,
-        "samples": [
-          {
-            "id": "अदद्र्यच्:P",
-            "label": "अदद्र्यच् (P, a_p, 0/24 cells)",
-            "expected": "cell[0]=अमुमुयङ् / अदमुयङ् / अदद्र्यङ्",
-            "predicted": "cell[0]=अदद्र्यचः",
-            "category": "P:च्"
-          },
-          {
-            "id": "अन्वच्:P",
-            "label": "अन्वच् (P, a_p, 0/24 cells)",
-            "expected": "cell[0]=अन्वङ्",
-            "predicted": "cell[0]=अन्वचः",
-            "category": "P:च्"
-          },
-          {
-            "id": "अर्वाच्:P",
-            "label": "अर्वाच् (P, a_p, 0/24 cells)",
-            "expected": "cell[0]=अर्वाङ्",
-            "predicted": "cell[0]=अर्वाचः",
-            "category": "P:च्"
-          }
-        ]
-      },
-      {
-        "cluster": "P:श्",
-        "tested": 24,
-        "pass": 0,
-        "fail": 24,
-        "pct": 0,
-        "samples": [
-          {
-            "id": "अदृश्:P",
-            "label": "अदृश् (P, a_p, 4/24 cells)",
-            "expected": "cell[0]=अदृग् / अदृख् / अदृक्",
-            "predicted": "cell[0]=अदृशः",
-            "category": "P:श्"
-          },
-          {
-            "id": "अन्यादृश्:P",
-            "label": "अन्यादृश् (P, a_p, 4/24 cells)",
-            "expected": "cell[0]=अन्यादृग् / अन्यादृख् / अन्यादृक्",
-            "predicted": "cell[0]=अन्यादृशः",
-            "category": "P:श्"
-          },
-          {
-            "id": "अमूदृश्:P",
-            "label": "अमूदृश् (P, a_p, 4/24 cells)",
-            "expected": "cell[0]=अमूदृग् / अमूदृख् / अमूदृक्",
-            "predicted": "cell[0]=अमूदृशः",
-            "category": "P:श्"
-          }
-        ]
-      },
-      {
-        "cluster": "P:ष्",
-        "tested": 23,
-        "pass": 0,
-        "fail": 23,
-        "pct": 0,
-        "samples": [
-          {
-            "id": "गोरक्ष्:P",
-            "label": "गोरक्ष् (P, a_p, 4/24 cells)",
-            "expected": "cell[0]=गोरड् / गोरट्",
-            "predicted": "cell[0]=गोरक्षः",
-            "category": "P:ष्"
-          },
-          {
-            "id": "गोरक्ष्:P",
-            "label": "गोरक्ष् (P, a_p, 4/24 cells)",
-            "expected": "cell[0]=गोरग् / गोरक्",
-            "predicted": "cell[0]=गोरक्षः",
-            "category": "P:ष्"
-          },
-          {
-            "id": "गोविष्:P",
-            "label": "गोविष् (P, a_p, 4/24 cells)",
-            "expected": "cell[0]=गोविड् / गोविट्",
-            "predicted": "cell[0]=गोविषः",
-            "category": "P:ष्"
           }
         ]
       },
@@ -4503,17 +4048,10 @@
       {
         "cluster": "P:अन्",
         "tested": 84,
-        "pass": 63,
-        "fail": 21,
-        "pct": 75,
+        "pass": 65,
+        "fail": 19,
+        "pct": 77.38,
         "samples": [
-          {
-            "id": "अर्यमन्:P",
-            "label": "अर्यमन् (P, an_p, 18/24 cells)",
-            "expected": "cell[1]=अर्यमणौ",
-            "predicted": "cell[1]=अर्यमाणौ",
-            "category": "P:अन्"
-          },
           {
             "id": "अर्वन्:P",
             "label": "अर्वन् (P, an_p, 2/24 cells)",
@@ -4526,6 +4064,13 @@
             "label": "अष्टन् (P, an_p, 4/8 cells)",
             "expected": "cell[2]=अष्ट / अष्टौ",
             "predicted": "cell[2]=अष्टानः",
+            "category": "P:अन्"
+          },
+          {
+            "id": "तमिस्रहन्:P",
+            "label": "तमिस्रहन् (P, an_p, 10/24 cells)",
+            "expected": "cell[1]=तमिस्रहणौ",
+            "predicted": "cell[1]=तमिस्रहाणौ",
             "category": "P:अन्"
           }
         ]
@@ -4591,6 +4136,338 @@
         ]
       },
       {
+        "cluster": "P:च्",
+        "tested": 24,
+        "pass": 6,
+        "fail": 18,
+        "pct": 25,
+        "samples": [
+          {
+            "id": "अदद्र्यच्:P",
+            "label": "अदद्र्यच् (P, c_p, 15/24 cells)",
+            "expected": "cell[5]=अमुमुईचः / अदमुईचः / अदद्रीचः",
+            "predicted": "cell[5]=अदद्र्यचः",
+            "category": "P:च्"
+          },
+          {
+            "id": "अन्वच्:P",
+            "label": "अन्वच् (P, c_p, 15/24 cells)",
+            "expected": "cell[5]=अनूचः",
+            "predicted": "cell[5]=अन्वचः",
+            "category": "P:च्"
+          },
+          {
+            "id": "अर्वाच्:P",
+            "label": "अर्वाच् (P, c_p, 16/24 cells)",
+            "expected": "cell[0]=अर्वाङ्",
+            "predicted": "cell[0]=अर्वाग्-अर्वाक्",
+            "category": "P:च्"
+          }
+        ]
+      },
+      {
+        "cluster": "S:ऊ",
+        "tested": 43,
+        "pass": 25,
+        "fail": 18,
+        "pct": 58.14,
+        "samples": [
+          {
+            "id": "खलपू:S",
+            "label": "खलपू (S, uu_s, 16/24 cells)",
+            "expected": "cell[3]=खलप्वम्",
+            "predicted": "cell[3]=खलपूम्",
+            "category": "S:ऊ"
+          },
+          {
+            "id": "जुहू:S",
+            "label": "जुहू (S, uu_s, 16/24 cells)",
+            "expected": "cell[3]=जुह्वम्",
+            "predicted": "cell[3]=जुहूम्",
+            "category": "S:ऊ"
+          },
+          {
+            "id": "जू:S",
+            "label": "जू (S, uu_s, 9/24 cells)",
+            "expected": "cell[1]=जुवौ",
+            "predicted": "cell[1]=ज्वौ",
+            "category": "S:ऊ"
+          }
+        ]
+      }
+    ],
+    "failureClusters": [
+      {
+        "cluster": "P:ई",
+        "tested": 54,
+        "pass": 19,
+        "fail": 35,
+        "pct": 35.19,
+        "samples": [
+          {
+            "id": "अतिलक्ष्मी:P",
+            "label": "अतिलक्ष्मी (P, ii_p, 20/24 cells)",
+            "expected": "cell[5]=अतिलक्ष्मीन्",
+            "predicted": "cell[5]=अतिलक्ष्म्यः",
+            "category": "P:ई"
+          },
+          {
+            "id": "अमी:P",
+            "label": "अमी (P, ii_p, 23/24 cells)",
+            "expected": "cell[5]=अमीन्",
+            "predicted": "cell[5]=अम्यः",
+            "category": "P:ई"
+          },
+          {
+            "id": "आमलकी:P",
+            "label": "आमलकी (P, ii_p, 23/24 cells)",
+            "expected": "cell[5]=आमलकीन्",
+            "predicted": "cell[5]=आमलक्यः",
+            "category": "P:ई"
+          }
+        ]
+      },
+      {
+        "cluster": "P:अ",
+        "tested": 3415,
+        "pass": 3383,
+        "fail": 32,
+        "pct": 99.06,
+        "samples": [
+          {
+            "id": "अधर:P",
+            "label": "अधर (P, sarva_p, 20/24 cells)",
+            "expected": "cell[9]=अधराय",
+            "predicted": "cell[9]=अधरस्मै",
+            "category": "P:अ"
+          },
+          {
+            "id": "अनेक:P",
+            "label": "अनेक (P, a_p, 18/24 cells)",
+            "expected": "cell[2]=अनेके",
+            "predicted": "cell[2]=अनेकाः",
+            "category": "P:अ"
+          },
+          {
+            "id": "अन्तर:P",
+            "label": "अन्तर (P, sarva_p, 20/24 cells)",
+            "expected": "cell[9]=अन्तराय",
+            "predicted": "cell[9]=अन्तरस्मै",
+            "category": "P:अ"
+          }
+        ]
+      },
+      {
+        "cluster": "S:आ",
+        "tested": 1010,
+        "pass": 979,
+        "fail": 31,
+        "pct": 96.93,
+        "samples": [
+          {
+            "id": "अतिथीनां_सपर्या:S",
+            "label": "अतिथीनां_सपर्या (S, aa_s, 0/24 cells)",
+            "expected": "cell[0]=अतिथीनां_सपर्या",
+            "predicted": "cell[0]=अतिथीनांसपर्या",
+            "category": "S:आ"
+          },
+          {
+            "id": "अधरा:S",
+            "label": "अधरा (S, aa_s, 19/24 cells)",
+            "expected": "cell[9]=अधरस्यै",
+            "predicted": "cell[9]=अधरायै",
+            "category": "S:आ"
+          },
+          {
+            "id": "अन्तरा:S",
+            "label": "अन्तरा (S, aa_s, 19/24 cells)",
+            "expected": "cell[9]=अन्तरस्यै",
+            "predicted": "cell[9]=अन्तरायै",
+            "category": "S:आ"
+          }
+        ]
+      },
+      {
+        "cluster": "P:अत्",
+        "tested": 89,
+        "pass": 61,
+        "fail": 28,
+        "pct": 68.54,
+        "samples": [
+          {
+            "id": "अष्ठीवत्:P",
+            "label": "अष्ठीवत् (P, matup_p, 16/24 cells)",
+            "expected": "cell[0]=अष्ठीवद् / अष्ठीवत्",
+            "predicted": "cell[0]=अष्ठीवान्",
+            "category": "P:अत्"
+          },
+          {
+            "id": "आप्नुवत्:P",
+            "label": "आप्नुवत् (P, matup_p, 23/24 cells)",
+            "expected": "cell[0]=आप्नुवन्",
+            "predicted": "cell[0]=आप्नुवान्",
+            "category": "P:अत्"
+          },
+          {
+            "id": "इयत्:P",
+            "label": "इयत् (P, t_p, 16/24 cells)",
+            "expected": "cell[0]=इयान्",
+            "predicted": "cell[0]=इयद्-इयत्",
+            "category": "P:अत्"
+          }
+        ]
+      },
+      {
+        "cluster": "S:ई",
+        "tested": 635,
+        "pass": 612,
+        "fail": 23,
+        "pct": 96.38,
+        "samples": [
+          {
+            "id": "अलक्ष्मी:S",
+            "label": "अलक्ष्मी (S, ii_s, 23/24 cells)",
+            "expected": "cell[0]=अलक्ष्मीः",
+            "predicted": "cell[0]=अलक्ष्मी",
+            "category": "S:ई"
+          },
+          {
+            "id": "अवी:S",
+            "label": "अवी (S, ii_s, 23/24 cells)",
+            "expected": "cell[0]=अवीः",
+            "predicted": "cell[0]=अवी",
+            "category": "S:ई"
+          },
+          {
+            "id": "कुलस्त्री:S",
+            "label": "कुलस्त्री (S, ii_s, 12/24 cells)",
+            "expected": "cell[1]=कुलस्त्रियौ",
+            "predicted": "cell[1]=कुलस्त्र्यौ",
+            "category": "S:ई"
+          }
+        ]
+      },
+      {
+        "cluster": "P:अन्",
+        "tested": 84,
+        "pass": 65,
+        "fail": 19,
+        "pct": 77.38,
+        "samples": [
+          {
+            "id": "अर्वन्:P",
+            "label": "अर्वन् (P, an_p, 2/24 cells)",
+            "expected": "cell[1]=अर्वन्तौ",
+            "predicted": "cell[1]=अर्वाणौ",
+            "category": "P:अन्"
+          },
+          {
+            "id": "अष्टन्:P",
+            "label": "अष्टन् (P, an_p, 4/8 cells)",
+            "expected": "cell[2]=अष्ट / अष्टौ",
+            "predicted": "cell[2]=अष्टानः",
+            "category": "P:अन्"
+          },
+          {
+            "id": "तमिस्रहन्:P",
+            "label": "तमिस्रहन् (P, an_p, 10/24 cells)",
+            "expected": "cell[1]=तमिस्रहणौ",
+            "predicted": "cell[1]=तमिस्रहाणौ",
+            "category": "P:अन्"
+          }
+        ]
+      },
+      {
+        "cluster": "N:अ",
+        "tested": 1704,
+        "pass": 1686,
+        "fail": 18,
+        "pct": 98.94,
+        "samples": [
+          {
+            "id": "अनेक:N",
+            "label": "अनेक (N, a_n, 20/24 cells)",
+            "expected": "cell[9]=अनेकस्मै",
+            "predicted": "cell[9]=अनेकाय",
+            "category": "N:अ"
+          },
+          {
+            "id": "अन्तर:N",
+            "label": "अन्तर (N, sarva_n, 20/24 cells)",
+            "expected": "cell[9]=अन्तराय",
+            "predicted": "cell[9]=अन्तरस्मै",
+            "category": "N:अ"
+          },
+          {
+            "id": "अन्य:N",
+            "label": "अन्य (N, sarva_n, 21/24 cells)",
+            "expected": "cell[0]=अन्यद् / अन्यत्",
+            "predicted": "cell[0]=अन्यम्",
+            "category": "N:अ"
+          }
+        ]
+      },
+      {
+        "cluster": "P:इ",
+        "tested": 277,
+        "pass": 259,
+        "fail": 18,
+        "pct": 93.5,
+        "samples": [
+          {
+            "id": "अतिसखि:P",
+            "label": "अतिसखि (P, i_p, 17/24 cells)",
+            "expected": "cell[0]=अतिसखा",
+            "predicted": "cell[0]=अतिसखिः",
+            "category": "P:इ"
+          },
+          {
+            "id": "अतिस्त्रि:P",
+            "label": "अतिस्त्रि (P, i_p, 17/24 cells)",
+            "expected": "cell[1]=अतिस्त्रियौ",
+            "predicted": "cell[1]=अतिस्त्री",
+            "category": "P:इ"
+          },
+          {
+            "id": "औडुलोमि:P",
+            "label": "औडुलोमि (P, i_p, 16/24 cells)",
+            "expected": "cell[2]=उडुलोमाः",
+            "predicted": "cell[2]=औडुलोमयः",
+            "category": "P:इ"
+          }
+        ]
+      },
+      {
+        "cluster": "P:च्",
+        "tested": 24,
+        "pass": 6,
+        "fail": 18,
+        "pct": 25,
+        "samples": [
+          {
+            "id": "अदद्र्यच्:P",
+            "label": "अदद्र्यच् (P, c_p, 15/24 cells)",
+            "expected": "cell[5]=अमुमुईचः / अदमुईचः / अदद्रीचः",
+            "predicted": "cell[5]=अदद्र्यचः",
+            "category": "P:च्"
+          },
+          {
+            "id": "अन्वच्:P",
+            "label": "अन्वच् (P, c_p, 15/24 cells)",
+            "expected": "cell[5]=अनूचः",
+            "predicted": "cell[5]=अन्वचः",
+            "category": "P:च्"
+          },
+          {
+            "id": "अर्वाच्:P",
+            "label": "अर्वाच् (P, c_p, 16/24 cells)",
+            "expected": "cell[0]=अर्वाङ्",
+            "predicted": "cell[0]=अर्वाग्-अर्वाक्",
+            "category": "P:च्"
+          }
+        ]
+      },
+      {
         "cluster": "S:ऊ",
         "tested": 43,
         "pass": 25,
@@ -4621,6 +4498,36 @@
         ]
       },
       {
+        "cluster": "P:ऊ",
+        "tested": 28,
+        "pass": 11,
+        "fail": 17,
+        "pct": 39.29,
+        "samples": [
+          {
+            "id": "अग्रेदिधिषू:P",
+            "label": "अग्रेदिधिषू (P, uu_p, 9/24 cells)",
+            "expected": "cell[1]=अग्रेदिधिष्वौ",
+            "predicted": "cell[1]=अग्रेदिधिषुवौ",
+            "category": "P:ऊ"
+          },
+          {
+            "id": "अतिचमू:P",
+            "label": "अतिचमू (P, uu_p, 8/24 cells)",
+            "expected": "cell[1]=अतिचम्वौ",
+            "predicted": "cell[1]=अतिचमुवौ",
+            "category": "P:ऊ"
+          },
+          {
+            "id": "उल्लू:P",
+            "label": "उल्लू (P, uu_p, 9/24 cells)",
+            "expected": "cell[1]=उल्ल्वौ",
+            "predicted": "cell[1]=उल्लुवौ",
+            "category": "P:ऊ"
+          }
+        ]
+      },
+      {
         "cluster": "N:ष्",
         "tested": 16,
         "pass": 0,
@@ -4629,24 +4536,54 @@
         "samples": [
           {
             "id": "अरुष्:N",
-            "label": "अरुष् (N, a_n, 0/24 cells)",
-            "expected": "cell[0]=अरुः",
-            "predicted": "cell[0]=अरुषम्",
+            "label": "अरुष् (N, ss_p, 17/24 cells)",
+            "expected": "cell[1]=अरुषी",
+            "predicted": "cell[1]=अरुषौ",
             "category": "N:ष्"
           },
           {
             "id": "अर्चिष्:N",
-            "label": "अर्चिष् (N, a_n, 0/24 cells)",
+            "label": "अर्चिष् (N, ss_p, 8/24 cells)",
             "expected": "cell[0]=अर्चिः",
-            "predicted": "cell[0]=अर्चिषम्",
+            "predicted": "cell[0]=अर्चिड्-अर्चिट्",
             "category": "N:ष्"
           },
           {
             "id": "आयुष्:N",
-            "label": "आयुष् (N, a_n, 0/24 cells)",
-            "expected": "cell[0]=आयुः",
-            "predicted": "cell[0]=आयुषम्",
+            "label": "आयुष् (N, ss_p, 17/24 cells)",
+            "expected": "cell[1]=आयुषी",
+            "predicted": "cell[1]=आयुषौ",
             "category": "N:ष्"
+          }
+        ]
+      },
+      {
+        "cluster": "P:अस्",
+        "tested": 73,
+        "pass": 57,
+        "fail": 16,
+        "pct": 78.08,
+        "samples": [
+          {
+            "id": "अदस्:P",
+            "label": "अदस् (P, as_p, 0/21 cells)",
+            "expected": "cell[0]=असौ",
+            "predicted": "cell[0]=अदाः",
+            "category": "P:अस्"
+          },
+          {
+            "id": "अनेहस्:P",
+            "label": "अनेहस् (P, as_p, 23/24 cells)",
+            "expected": "cell[0]=अनेहा",
+            "predicted": "cell[0]=अनेहाः",
+            "category": "P:अस्"
+          },
+          {
+            "id": "उशनस्:P",
+            "label": "उशनस् (P, as_p, 23/24 cells)",
+            "expected": "cell[0]=उशना",
+            "predicted": "cell[0]=उशनाः",
+            "category": "P:अस्"
           }
         ]
       },
@@ -4689,23 +4626,23 @@
         "samples": [
           {
             "id": "अन्वच्:N",
-            "label": "अन्वच् (N, a_n, 0/24 cells)",
+            "label": "अन्वच् (N, c_p, 7/24 cells)",
             "expected": "cell[0]=अन्वग् / अन्वक्",
-            "predicted": "cell[0]=अन्वचम्",
+            "predicted": "cell[0]=अन्वङ्",
             "category": "N:च्"
           },
           {
             "id": "अर्वाच्:N",
-            "label": "अर्वाच् (N, a_n, 0/24 cells)",
-            "expected": "cell[0]=अर्वाग् / अर्वाक्",
-            "predicted": "cell[0]=अर्वाचम्",
+            "label": "अर्वाच् (N, c_p, 17/24 cells)",
+            "expected": "cell[1]=अर्वाची",
+            "predicted": "cell[1]=अर्वाचौ",
             "category": "N:च्"
           },
           {
             "id": "अस्फुटवाच्:N",
-            "label": "अस्फुटवाच् (N, a_n, 0/24 cells)",
-            "expected": "cell[0]=अस्फुटवाग् / अस्फुटवाक्",
-            "predicted": "cell[0]=अस्फुटवाचम्",
+            "label": "अस्फुटवाच् (N, c_p, 17/24 cells)",
+            "expected": "cell[1]=अस्फुटवाची",
+            "predicted": "cell[1]=अस्फुटवाचौ",
             "category": "N:च्"
           }
         ]
@@ -4831,6 +4768,36 @@
         ]
       },
       {
+        "cluster": "P:ष्",
+        "tested": 23,
+        "pass": 10,
+        "fail": 13,
+        "pct": 43.48,
+        "samples": [
+          {
+            "id": "गोरक्ष्:P",
+            "label": "गोरक्ष् (P, ss_p, 15/24 cells)",
+            "expected": "cell[0]=गोरग् / गोरक्",
+            "predicted": "cell[0]=गोरड्-गोरट्",
+            "category": "P:ष्"
+          },
+          {
+            "id": "चिकीर्ष्:P",
+            "label": "चिकीर्ष् (P, ss_p, 23/24 cells)",
+            "expected": "cell[20]=चिकीर्षु",
+            "predicted": "cell[20]=चिकीर्ष्ु",
+            "category": "P:ष्"
+          },
+          {
+            "id": "तक्ष्:P",
+            "label": "तक्ष् (P, ss_p, 15/24 cells)",
+            "expected": "cell[0]=तग् / तक्",
+            "predicted": "cell[0]=तड्-तट्",
+            "category": "P:ष्"
+          }
+        ]
+      },
+      {
         "cluster": "N:अत्",
         "tested": 36,
         "pass": 25,
@@ -4887,66 +4854,6 @@
             "expected": "cell[6]=अस्थ्ना",
             "predicted": "cell[6]=अस्थिना",
             "category": "N:इ"
-          }
-        ]
-      },
-      {
-        "cluster": "S:च्",
-        "tested": 9,
-        "pass": 0,
-        "fail": 9,
-        "pct": 0,
-        "samples": [
-          {
-            "id": "ऋच्:S",
-            "label": "ऋच् (S, a_p, 4/24 cells)",
-            "expected": "cell[0]=ऋग् / ऋक्",
-            "predicted": "cell[0]=ऋचः",
-            "category": "S:च्"
-          },
-          {
-            "id": "त्वच्:S",
-            "label": "त्वच् (S, a_p, 4/24 cells)",
-            "expected": "cell[0]=त्वग् / त्वक्",
-            "predicted": "cell[0]=त्वचः",
-            "category": "S:च्"
-          },
-          {
-            "id": "धान्यत्वच्:S",
-            "label": "धान्यत्वच् (S, a_p, 4/24 cells)",
-            "expected": "cell[0]=धान्यत्वग् / धान्यत्वक्",
-            "predicted": "cell[0]=धान्यत्वचः",
-            "category": "S:च्"
-          }
-        ]
-      },
-      {
-        "cluster": "S:ष्",
-        "tested": 9,
-        "pass": 0,
-        "fail": 9,
-        "pct": 0,
-        "samples": [
-          {
-            "id": "अर्चिष्:S",
-            "label": "अर्चिष् (S, a_p, 4/24 cells)",
-            "expected": "cell[0]=अर्चिः",
-            "predicted": "cell[0]=अर्चिषः",
-            "category": "S:ष्"
-          },
-          {
-            "id": "आशिष्:S",
-            "label": "आशिष् (S, a_p, 4/24 cells)",
-            "expected": "cell[0]=आशीः",
-            "predicted": "cell[0]=आशिषः",
-            "category": "S:ष्"
-          },
-          {
-            "id": "छदिष्:S",
-            "label": "छदिष् (S, a_p, 4/24 cells)",
-            "expected": "cell[0]=छदिः",
-            "predicted": "cell[0]=छदिषः",
-            "category": "S:ष्"
           }
         ]
       },
@@ -5071,6 +4978,36 @@
         ]
       },
       {
+        "cluster": "S:ष्",
+        "tested": 9,
+        "pass": 3,
+        "fail": 6,
+        "pct": 33.33,
+        "samples": [
+          {
+            "id": "अर्चिष्:S",
+            "label": "अर्चिष् (S, ss_p, 15/24 cells)",
+            "expected": "cell[0]=अर्चिः",
+            "predicted": "cell[0]=अर्चिड्-अर्चिट्",
+            "category": "S:ष्"
+          },
+          {
+            "id": "आशिष्:S",
+            "label": "आशिष् (S, ss_p, 15/24 cells)",
+            "expected": "cell[0]=आशीः",
+            "predicted": "cell[0]=आशिड्-आशिट्",
+            "category": "S:ष्"
+          },
+          {
+            "id": "छदिष्:S",
+            "label": "छदिष् (S, ss_p, 15/24 cells)",
+            "expected": "cell[0]=छदिः",
+            "predicted": "cell[0]=छदिड्-छदिट्",
+            "category": "S:ष्"
+          }
+        ]
+      },
+      {
         "cluster": "N:त्",
         "tested": 5,
         "pass": 0,
@@ -5161,6 +5098,36 @@
         ]
       },
       {
+        "cluster": "P:श्",
+        "tested": 24,
+        "pass": 19,
+        "fail": 5,
+        "pct": 79.17,
+        "samples": [
+          {
+            "id": "घृतस्पृश्:P",
+            "label": "घृतस्पृश् (P, sh_p, 15/24 cells)",
+            "expected": "cell[0]=घृतस्पृग् / घृतस्पृक्",
+            "predicted": "cell[0]=घृतस्पृड्-घृतस्पृट्",
+            "category": "P:श्"
+          },
+          {
+            "id": "जलस्पृश्:P",
+            "label": "जलस्पृश् (P, sh_p, 15/24 cells)",
+            "expected": "cell[0]=जलस्पृग् / जलस्पृक्",
+            "predicted": "cell[0]=जलस्पृड्-जलस्पृट्",
+            "category": "P:श्"
+          },
+          {
+            "id": "भूमिस्पृश्:P",
+            "label": "भूमिस्पृश् (P, sh_p, 15/24 cells)",
+            "expected": "cell[0]=भूमिस्पृग् / भूमिस्पृक्",
+            "predicted": "cell[0]=भूमिस्पृड्-भूमिस्पृट्",
+            "category": "P:श्"
+          }
+        ]
+      },
+      {
         "cluster": "S:ध्",
         "tested": 5,
         "pass": 0,
@@ -5221,36 +5188,6 @@
         ]
       },
       {
-        "cluster": "S:श्",
-        "tested": 5,
-        "pass": 0,
-        "fail": 5,
-        "pct": 0,
-        "samples": [
-          {
-            "id": "दिश्:S",
-            "label": "दिश् (S, a_p, 4/24 cells)",
-            "expected": "cell[0]=दिग् / दिक्",
-            "predicted": "cell[0]=दिशः",
-            "category": "S:श्"
-          },
-          {
-            "id": "दृश्:S",
-            "label": "दृश् (S, a_p, 4/24 cells)",
-            "expected": "cell[0]=दृग् / दृख् / दृक्",
-            "predicted": "cell[0]=दृशः",
-            "category": "S:श्"
-          },
-          {
-            "id": "विदिश्:S",
-            "label": "विदिश् (S, a_p, 4/24 cells)",
-            "expected": "cell[0]=विदिग् / विदिख् / विदिक्",
-            "predicted": "cell[0]=विदिशः",
-            "category": "S:श्"
-          }
-        ]
-      },
-      {
         "cluster": "N:अद्",
         "tested": 4,
         "pass": 0,
@@ -5289,23 +5226,23 @@
         "samples": [
           {
             "id": "अदृश्:N",
-            "label": "अदृश् (N, a_n, 0/24 cells)",
-            "expected": "cell[0]=अदृग् / अदृख् / अदृक्",
-            "predicted": "cell[0]=अदृशम्",
+            "label": "अदृश् (N, sh_p, 17/24 cells)",
+            "expected": "cell[1]=अदृशी",
+            "predicted": "cell[1]=अदृशौ",
             "category": "N:श्"
           },
           {
             "id": "दृश्:N",
-            "label": "दृश् (N, a_n, 0/24 cells)",
-            "expected": "cell[0]=दृग् / दृख् / दृक्",
-            "predicted": "cell[0]=दृशम्",
+            "label": "दृश् (N, sh_p, 17/24 cells)",
+            "expected": "cell[1]=दृशी",
+            "predicted": "cell[1]=दृशौ",
             "category": "N:श्"
           },
           {
             "id": "दोषैकदृश्:N",
-            "label": "दोषैकदृश् (N, a_n, 0/24 cells)",
-            "expected": "cell[0]=दोषैकदृग् / दोषैकदृख् / दोषैकदृक्",
-            "predicted": "cell[0]=दोषैकदृशम्",
+            "label": "दोषैकदृश् (N, sh_p, 17/24 cells)",
+            "expected": "cell[1]=दोषैकदृशी",
+            "predicted": "cell[1]=दोषैकदृशौ",
             "category": "N:श्"
           }
         ]
@@ -5397,6 +5334,36 @@
             "expected": "cell[0]=कामधुग् / कामधुक्",
             "predicted": "cell[0]=कामदुहः",
             "category": "S:ह्"
+          }
+        ]
+      },
+      {
+        "cluster": "N:अस्",
+        "tested": 61,
+        "pass": 58,
+        "fail": 3,
+        "pct": 95.08,
+        "samples": [
+          {
+            "id": "अदस्:N",
+            "label": "अदस् (N, as_n, 2/21 cells)",
+            "expected": "cell[1]=अमू",
+            "predicted": "cell[1]=अदसी",
+            "category": "N:अस्"
+          },
+          {
+            "id": "दवीयस्:N",
+            "label": "दवीयस् (N, iyasun, 15/24 cells)",
+            "expected": "cell[0]=दवीयः",
+            "predicted": "cell[0]=दवीयान्",
+            "category": "N:अस्"
+          },
+          {
+            "id": "विद्वस्:N",
+            "label": "विद्वस् (N, as_n, 3/24 cells)",
+            "expected": "cell[0]=विद्वद् / विद्वत्",
+            "predicted": "cell[0]=विद्वः",
+            "category": "N:अस्"
           }
         ]
       },
@@ -5623,29 +5590,6 @@
             "expected": "cell[6]=बहुवृत्रघ्ना",
             "predicted": "cell[6]=बहुवृत्रह्णा",
             "category": "N:अन्"
-          }
-        ]
-      },
-      {
-        "cluster": "N:अस्",
-        "tested": 61,
-        "pass": 59,
-        "fail": 2,
-        "pct": 96.72,
-        "samples": [
-          {
-            "id": "अदस्:N",
-            "label": "अदस् (N, as_n, 2/21 cells)",
-            "expected": "cell[1]=अमू",
-            "predicted": "cell[1]=अदसी",
-            "category": "N:अस्"
-          },
-          {
-            "id": "विद्वस्:N",
-            "label": "विद्वस् (N, as_n, 3/24 cells)",
-            "expected": "cell[0]=विद्वद् / विद्वत्",
-            "predicted": "cell[0]=विद्वः",
-            "category": "N:अस्"
           }
         ]
       },
@@ -5880,6 +5824,29 @@
         ]
       },
       {
+        "cluster": "S:च्",
+        "tested": 9,
+        "pass": 7,
+        "fail": 2,
+        "pct": 77.78,
+        "samples": [
+          {
+            "id": "त्वच्:S",
+            "label": "त्वच् (S, c_p, 16/24 cells)",
+            "expected": "cell[0]=त्वग् / त्वक्",
+            "predicted": "cell[0]=त्वङ्",
+            "category": "S:च्"
+          },
+          {
+            "id": "धान्यत्वच्:S",
+            "label": "धान्यत्वच् (S, c_p, 16/24 cells)",
+            "expected": "cell[0]=धान्यत्वग् / धान्यत्वक्",
+            "predicted": "cell[0]=धान्यत्वङ्",
+            "category": "S:च्"
+          }
+        ]
+      },
+      {
         "cluster": "S:म्",
         "tested": 2,
         "pass": 0,
@@ -5899,6 +5866,45 @@
             "expected": "cell[0]=का",
             "predicted": "cell[0]=किमः",
             "category": "S:म्"
+          }
+        ]
+      },
+      {
+        "cluster": "S:श्",
+        "tested": 5,
+        "pass": 3,
+        "fail": 2,
+        "pct": 60,
+        "samples": [
+          {
+            "id": "दिश्:S",
+            "label": "दिश् (S, sh_p, 15/24 cells)",
+            "expected": "cell[0]=दिग् / दिक्",
+            "predicted": "cell[0]=दिड्-दिट्",
+            "category": "S:श्"
+          },
+          {
+            "id": "विदिश्:S",
+            "label": "विदिश् (S, sh_p, 15/24 cells)",
+            "expected": "cell[0]=विदिग् / विदिख् / विदिक्",
+            "predicted": "cell[0]=विदिड्-विदिट्",
+            "category": "S:श्"
+          }
+        ]
+      },
+      {
+        "cluster": "N:इन्",
+        "tested": 33,
+        "pass": 32,
+        "fail": 1,
+        "pct": 96.97,
+        "samples": [
+          {
+            "id": "सुपथिन्:N",
+            "label": "सुपथिन् (N, in_n, 10/24 cells)",
+            "expected": "cell[1]=सुपथी",
+            "predicted": "cell[1]=सुपथिनी",
+            "category": "N:इन्"
           }
         ]
       },
@@ -6353,13 +6359,6 @@
     ],
     "topFailures": [
       {
-        "id": "अक्का:S",
-        "label": "अक्का (S, aa_s, 23/24 cells)",
-        "expected": "cell[21]=हे अक्क",
-        "predicted": "cell[21]=हे अक्के",
-        "category": "S:आ"
-      },
-      {
         "id": "अक्षि:N",
         "label": "अक्षि (N, i_n, 16/24 cells)",
         "expected": "cell[6]=अक्ष्णा",
@@ -6374,13 +6373,6 @@
         "category": "P:आ"
       },
       {
-        "id": "अग्निभू:P",
-        "label": "अग्निभू (P, uu_s, 8/24 cells)",
-        "expected": "cell[1]=अग्निभुवौ",
-        "predicted": "cell[1]=अग्निभ्वौ",
-        "category": "P:ऊ"
-      },
-      {
         "id": "अग्निमथ्:P",
         "label": "अग्निमथ् (P, a_p, 4/24 cells)",
         "expected": "cell[0]=अग्निमद् / अग्निमत्",
@@ -6389,23 +6381,16 @@
       },
       {
         "id": "अग्रेदिधिषू:P",
-        "label": "अग्रेदिधिषू (P, uu_s, 17/24 cells)",
-        "expected": "cell[5]=अग्रेदिधिषून्",
-        "predicted": "cell[5]=अग्रेदिधिषूः",
+        "label": "अग्रेदिधिषू (P, uu_p, 9/24 cells)",
+        "expected": "cell[1]=अग्रेदिधिष्वौ",
+        "predicted": "cell[1]=अग्रेदिधिषुवौ",
         "category": "P:ऊ"
       },
       {
-        "id": "अणीयस्:P",
-        "label": "अणीयस् (P, as_p, 16/24 cells)",
-        "expected": "cell[0]=अणीयान्",
-        "predicted": "cell[0]=अणीयाः",
-        "category": "P:अस्"
-      },
-      {
         "id": "अतिचमू:P",
-        "label": "अतिचमू (P, uu_s, 23/24 cells)",
-        "expected": "cell[5]=अतिचमून्",
-        "predicted": "cell[5]=अतिचमूः",
+        "label": "अतिचमू (P, uu_p, 8/24 cells)",
+        "expected": "cell[1]=अतिचम्वौ",
+        "predicted": "cell[1]=अतिचमुवौ",
         "category": "P:ऊ"
       },
       {
@@ -6452,9 +6437,9 @@
       },
       {
         "id": "अतिलक्ष्मी:P",
-        "label": "अतिलक्ष्मी (P, ii_p, 17/24 cells)",
-        "expected": "cell[3]=अतिलक्ष्मीम्",
-        "predicted": "cell[3]=अतिलक्ष्म्यम्",
+        "label": "अतिलक्ष्मी (P, ii_p, 20/24 cells)",
+        "expected": "cell[5]=अतिलक्ष्मीन्",
+        "predicted": "cell[5]=अतिलक्ष्म्यः",
         "category": "P:ई"
       },
       {
@@ -6470,13 +6455,6 @@
         "expected": "cell[0]=अतिसखा",
         "predicted": "cell[0]=अतिसखिः",
         "category": "P:इ"
-      },
-      {
-        "id": "अतिसारकिन्:N",
-        "label": "अतिसारकिन् (N, in_p, 16/24 cells)",
-        "expected": "cell[0]=अतिसारकि",
-        "predicted": "cell[0]=अतिसारकी",
-        "category": "N:इन्"
       },
       {
         "id": "अतिस्त्रि:P",
@@ -6515,9 +6493,9 @@
       },
       {
         "id": "अदद्र्यच्:P",
-        "label": "अदद्र्यच् (P, a_p, 0/24 cells)",
-        "expected": "cell[0]=अमुमुयङ् / अदमुयङ् / अदद्र्यङ्",
-        "predicted": "cell[0]=अदद्र्यचः",
+        "label": "अदद्र्यच् (P, c_p, 15/24 cells)",
+        "expected": "cell[5]=अमुमुईचः / अदमुईचः / अदद्रीचः",
+        "predicted": "cell[5]=अदद्र्यचः",
         "category": "P:च्"
       },
       {
@@ -6526,6 +6504,34 @@
         "expected": "cell[0]=असौ",
         "predicted": "cell[0]=अदाः",
         "category": "P:अस्"
+      },
+      {
+        "id": "अदस्:S",
+        "label": "अदस् (S, as_n, 0/21 cells)",
+        "expected": "cell[0]=असौ",
+        "predicted": "cell[0]=अदः",
+        "category": "S:अस्"
+      },
+      {
+        "id": "अदस्:N",
+        "label": "अदस् (N, as_n, 2/21 cells)",
+        "expected": "cell[1]=अमू",
+        "predicted": "cell[1]=अदसी",
+        "category": "N:अस्"
+      },
+      {
+        "id": "अदृश्:N",
+        "label": "अदृश् (N, sh_p, 17/24 cells)",
+        "expected": "cell[1]=अदृशी",
+        "predicted": "cell[1]=अदृशौ",
+        "category": "N:श्"
+      },
+      {
+        "id": "अधर:P",
+        "label": "अधर (P, sarva_p, 20/24 cells)",
+        "expected": "cell[9]=अधराय",
+        "predicted": "cell[9]=अधरस्मै",
+        "category": "P:अ"
       }
     ]
   },

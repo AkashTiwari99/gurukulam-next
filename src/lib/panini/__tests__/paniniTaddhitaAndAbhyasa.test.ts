@@ -52,7 +52,7 @@ describe('Sanadi, Namadhatu, Upasarga/Gati, Extended Lakaras & 12 Krdantas', () 
     const res = synthesizeDhatuParadigm('भू', '01', 'P', 'kartari');
     expect(res.lakaras).toHaveLength(5);
     expect(res.krdantas).toHaveLength(7);
-    expect(res.extendedLakaras?.map((l) => l.id)).toEqual(['lut', 'lrung', 'ashirling']);
+    expect(res.extendedLakaras?.map((l) => l.id)).toEqual(['lut', 'lrung', 'ashirling', 'lit']);
     expect(res.extendedKrdantas).toHaveLength(5);
     expect(res.extendedLakaras?.[0]?.rows[0]?.[0]?.surface).toBe('भविता');
     expect(res.extendedLakaras?.[1]?.rows[0]?.[0]?.surface).toBe('अभविष्यत्');
