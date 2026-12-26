@@ -27,6 +27,10 @@ import { SkCourseTab } from '@/components/tools/SkCourseTab';
 import { useTranslation } from '@/context/ScriptContext';
 import { useWorkbench } from '@/context/WorkbenchContext';
 import { detectChandas } from '@/lib/chandasDetector';
+import {
+  loadExtendedChandasCatalog,
+  type ExtendedChandasCatalog,
+} from '@/lib/prosody/extendedChandasCatalog';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { formatShlokaLines } from '@/lib/formatShloka';
 import { applyDefectSuggestion } from '@/lib/grammar/sandhiAutoSuggester';
@@ -150,6 +154,22 @@ export function VyakaranaHubClient(): React.ReactElement {
 
   // Separate Verse-only (पद्यमात्रम्) Chandas & Prastāra state
   const [chandasText, setChandasText] = React.useState<string>(CHANDAS_VERSE_SAMPLES[0]!.text);
+  const [extendedChandasCatalog, setExtendedChandasCatalog] =
+    React.useState<ExtendedChandasCatalog | null>(null);
+
+  // Lazy-load the extended Chandas JSON shard only when the Chandas tab is active.
+  React.useEffect(() => {
+    if (activeTab !== 'chandas' || extendedChandasCatalog) return;
+    let active = true;
+    void loadExtendedChandasCatalog().then((catalog) => {
+      if (active && catalog) {
+        setExtendedChandasCatalog(catalog);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [activeTab, extendedChandasCatalog]);
 
   // SM-2 SRS Flashcards state
   const [workspace, setWorkspace] = React.useState<WorkspaceSnapshot | null>(null);
@@ -710,6 +730,11 @@ export function VyakaranaHubClient(): React.ReactElement {
                 <p className="text-sm text-textSecondary">
                   छन्द केवल पद्य (श्लोक) पर लागू होता है — गद्य पर नहीं। Paste a Sanskrit śloka (verse) to check Pingala meter, laghu-guru pattern, and yati.
                 </p>
+                {extendedChandasCatalog && (
+                  <p className="text-xs text-textMuted tabular-nums">
+                    विस्तृत छन्द-कोश सक्रिय: {extendedChandasCatalog.counts.samavritta} समवृत्त • {extendedChandasCatalog.counts.ardhasamavritta} अर्धसमवृत्त • {extendedChandasCatalog.counts.vishamavritta} विषमवृत्त • {extendedChandasCatalog.counts.matravritta} मात्रावृत्त • {extendedChandasCatalog.counts.vedic ?? 0} वैदिक • {(extendedChandasCatalog.counts.bhashaMatra ?? 0) + (extendedChandasCatalog.counts.savaiya ?? 0) + (extendedChandasCatalog.counts.aksharaBridges ?? 0)} भाषा-सेतु • {extendedChandasCatalog.counts.jatis} जाति
+                  </p>
+                )}
               </div>
               <div className="flex flex-wrap gap-2">
                 {CHANDAS_VERSE_SAMPLES.map((sample) => (
@@ -762,6 +787,7 @@ export function VyakaranaHubClient(): React.ReactElement {
               <ShlokaDiagnosticCard
                 text={chandasText}
                 proofreadMode
+                extendedCatalog={extendedChandasCatalog}
                 onApplyFix={handleApplyChandasFix}
               />
             )}

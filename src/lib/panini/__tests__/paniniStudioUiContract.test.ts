@@ -320,4 +320,31 @@ describe('Panini Studio GUI & SSR contracts', () => {
     expect(studioVisibleText).not.toContain('$');
     expect(studioVisibleText).not.toContain('#');
   });
+
+  it('renders ShlokaDiagnosticCard metadata pills for extended Chandas catalog via SSR', () => {
+    const catalog = JSON.parse(
+      fs.readFileSync(path.resolve(process.cwd(), 'public/chandas-data/meters.json'), 'utf-8'),
+    ) as Record<string, unknown>;
+    const { ShlokaDiagnosticCard } = loadModule(
+      path.resolve(process.cwd(), 'src/components/ShlokaDiagnosticCard.tsx'),
+    ) as {
+      readonly ShlokaDiagnosticCard: React.ComponentType<{
+        readonly text: string;
+        readonly proofreadMode?: boolean;
+        readonly extendedCatalog?: Record<string, unknown> | null;
+      }>;
+    };
+
+    const html = renderToStaticMarkup(
+      React.createElement(ShlokaDiagnosticCard, {
+        text: 'सूर्याश्वैर्यदि मः सजौ सततगाः शार्दूलविक्रीडितम्\nसूर्याश्वैर्यदि मः सजौ सततगाः शार्दूलविक्रीडितम् ।\nसूर्याश्वैर्यदि मः सजौ सततगाः शार्दूलविक्रीडितम्\nसूर्याश्वैर्यदि मः सजौ सततगाः शार्दूलविक्रीडितम् ॥',
+        proofreadMode: true,
+        extendedCatalog: catalog,
+      }),
+    );
+    expect(html).toContain('Shardulavikridita');
+    expect(html).toContain('अतिधृतिः');
+    expect(html).toContain('मसजसततग');
+    expect(html).toContain('Vrittaratnakara 3.101');
+  });
 });

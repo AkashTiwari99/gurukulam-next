@@ -1,0 +1,2090 @@
+{
+  "schemaVersion": 1,
+  "provenance": "Clean-room definitions derived strictly from public-domain classical Sanskrit prosody treatises (Vṛttaratnākara, Piṅgala Chandaḥsūtra, Chandomañjarī, Śrutabodha, Chando'nuśāsana). Zero copyleft (AGPL/GPL) code or CSV data imported.",
+  "counts": {
+    "jatis": 27,
+    "samavritta": 79,
+    "ardhasamavritta": 10,
+    "vishamavritta": 3,
+    "matravritta": 7,
+    "vedic": 14,
+    "vedicSubtypes": 4,
+    "bhashaMatra": 8,
+    "savaiya": 4,
+    "aksharaBridges": 1
+  },
+  "jatis": [
+    {
+      "syllables": 1,
+      "name": "Ukta",
+      "sanskrit": "उक्ता"
+    },
+    {
+      "syllables": 2,
+      "name": "Atyukta",
+      "sanskrit": "अत्युक्ता"
+    },
+    {
+      "syllables": 3,
+      "name": "Madhya",
+      "sanskrit": "मध्या"
+    },
+    {
+      "syllables": 4,
+      "name": "Pratishtha",
+      "sanskrit": "प्रतिष्ठा"
+    },
+    {
+      "syllables": 5,
+      "name": "Supratishtha",
+      "sanskrit": "सुप्रतिष्ठा"
+    },
+    {
+      "syllables": 6,
+      "name": "Gayatri",
+      "sanskrit": "गायत्री"
+    },
+    {
+      "syllables": 7,
+      "name": "Ushnik",
+      "sanskrit": "उष्णिक्"
+    },
+    {
+      "syllables": 8,
+      "name": "Anushtubh",
+      "sanskrit": "अनुष्टुप्"
+    },
+    {
+      "syllables": 9,
+      "name": "Brihati",
+      "sanskrit": "बृहती"
+    },
+    {
+      "syllables": 10,
+      "name": "Pankti",
+      "sanskrit": "पङ्क्तिः"
+    },
+    {
+      "syllables": 11,
+      "name": "Trishtubh",
+      "sanskrit": "त्रिष्टुप्"
+    },
+    {
+      "syllables": 12,
+      "name": "Jagati",
+      "sanskrit": "जगती"
+    },
+    {
+      "syllables": 13,
+      "name": "Atijagati",
+      "sanskrit": "अतिजगती"
+    },
+    {
+      "syllables": 14,
+      "name": "Shakvari",
+      "sanskrit": "शक्वरी"
+    },
+    {
+      "syllables": 15,
+      "name": "Atishakvari",
+      "sanskrit": "अतिशक्वरी"
+    },
+    {
+      "syllables": 16,
+      "name": "Ashti",
+      "sanskrit": "अष्टिः"
+    },
+    {
+      "syllables": 17,
+      "name": "Atyashti",
+      "sanskrit": "अत्यष्टिः"
+    },
+    {
+      "syllables": 18,
+      "name": "Dhriti",
+      "sanskrit": "धृतिः"
+    },
+    {
+      "syllables": 19,
+      "name": "Atidhriti",
+      "sanskrit": "अतिधृतिः"
+    },
+    {
+      "syllables": 20,
+      "name": "Kriti",
+      "sanskrit": "कृतिः"
+    },
+    {
+      "syllables": 21,
+      "name": "Prakriti",
+      "sanskrit": "प्रकृतिः"
+    },
+    {
+      "syllables": 22,
+      "name": "Akriti",
+      "sanskrit": "आकृतिः"
+    },
+    {
+      "syllables": 23,
+      "name": "Vikriti",
+      "sanskrit": "विकृतिः"
+    },
+    {
+      "syllables": 24,
+      "name": "Samskriti",
+      "sanskrit": "संस्कृतिः"
+    },
+    {
+      "syllables": 25,
+      "name": "Abhikriti",
+      "sanskrit": "अभिकृतिः"
+    },
+    {
+      "syllables": 26,
+      "name": "Utkriti",
+      "sanskrit": "उत्कृतिः"
+    },
+    {
+      "syllables": -1,
+      "name": "Dandaka",
+      "sanskrit": "दण्डकः"
+    }
+  ],
+  "samavrittaByPattern": {
+    "G": {
+      "id": "sri",
+      "primaryName": "Sri",
+      "sanskrit": "श्रीः",
+      "syllablesPerPada": 1,
+      "gana": "ग",
+      "pattern": "G",
+      "yati": [],
+      "jati": "उक्ता",
+      "source": "Garuda Purana / Vrittaratnakara tradition",
+      "core": false,
+      "aliases": []
+    },
+    "GG": {
+      "id": "stri",
+      "primaryName": "Stri",
+      "sanskrit": "स्त्री",
+      "syllablesPerPada": 2,
+      "gana": "गग",
+      "pattern": "GG",
+      "yati": [],
+      "jati": "अत्युक्ता",
+      "source": "Garuda Purana / Vrittaratnakara tradition",
+      "core": false,
+      "aliases": []
+    },
+    "GGG": {
+      "id": "nari",
+      "primaryName": "Nari",
+      "sanskrit": "नारी",
+      "syllablesPerPada": 3,
+      "gana": "म",
+      "pattern": "GGG",
+      "yati": [],
+      "jati": "मध्या",
+      "source": "Garuda Purana / Vrittaratnakara tradition",
+      "core": false,
+      "aliases": []
+    },
+    "GGLLGG": {
+      "id": "tanumadhya",
+      "primaryName": "Tanumadhya",
+      "sanskrit": "तनूमध्या",
+      "syllablesPerPada": 6,
+      "gana": "तय",
+      "pattern": "GGLLGG",
+      "yati": [],
+      "jati": "गायत्री",
+      "source": "Vrittaratnakara 3.8",
+      "core": true,
+      "aliases": []
+    },
+    "LLLLGG": {
+      "id": "shashivadana",
+      "primaryName": "Shashivadana",
+      "sanskrit": "शशिवदना",
+      "syllablesPerPada": 6,
+      "gana": "नय",
+      "pattern": "LLLLGG",
+      "yati": [],
+      "jati": "गायत्री",
+      "source": "Vrittaratnakara 3.9",
+      "core": true,
+      "aliases": []
+    },
+    "LGLLLGG": {
+      "id": "kumaralalita",
+      "primaryName": "Kumaralalita",
+      "sanskrit": "कुमारललिता",
+      "syllablesPerPada": 7,
+      "gana": "जसग",
+      "pattern": "LGLLLGG",
+      "yati": [],
+      "jati": "उष्णिक्",
+      "source": "Vrittaratnakara 3.12",
+      "core": false,
+      "aliases": []
+    },
+    "LLLLLLG": {
+      "id": "madhumati",
+      "primaryName": "Madhumati",
+      "sanskrit": "मधुमती",
+      "syllablesPerPada": 7,
+      "gana": "ननग",
+      "pattern": "LLLLLLG",
+      "yati": [],
+      "jati": "उष्णिक्",
+      "source": "Vrittaratnakara 3.13",
+      "core": false,
+      "aliases": []
+    },
+    "GLLGLLGG": {
+      "id": "chitrapada",
+      "primaryName": "Chitrapada",
+      "sanskrit": "चित्रपदा",
+      "syllablesPerPada": 8,
+      "gana": "भभगग",
+      "pattern": "GLLGLLGG",
+      "yati": [],
+      "jati": "अनुष्टुप्",
+      "source": "Vrittaratnakara 3.14",
+      "core": false,
+      "aliases": []
+    },
+    "GGGGGGGG": {
+      "id": "vidyunmala",
+      "primaryName": "Vidyunmala",
+      "sanskrit": "विद्युन्माला",
+      "syllablesPerPada": 8,
+      "gana": "ममगग",
+      "pattern": "GGGGGGGG",
+      "yati": [
+        4
+      ],
+      "jati": "अनुष्टुप्",
+      "source": "Vrittaratnakara 3.15",
+      "core": true,
+      "aliases": []
+    },
+    "GLLGGLLG": {
+      "id": "manavaka",
+      "primaryName": "Manavaka",
+      "sanskrit": "माणवकम्",
+      "syllablesPerPada": 8,
+      "gana": "भतलग",
+      "pattern": "GLLGGLLG",
+      "yati": [],
+      "jati": "अनुष्टुप्",
+      "source": "Vrittaratnakara 3.16",
+      "core": false,
+      "aliases": [
+        {
+          "name": "Manavakakridita",
+          "sanskrit": "माणवकक्रीडितम्",
+          "tradition": "Vrittaratnakara"
+        }
+      ]
+    },
+    "GGGLLLGG": {
+      "id": "hamsaruta",
+      "primaryName": "Hamsaruta",
+      "sanskrit": "हंसरुतम्",
+      "syllablesPerPada": 8,
+      "gana": "मनगग",
+      "pattern": "GGGLLLGG",
+      "yati": [],
+      "jati": "अनुष्टुप्",
+      "source": "Vrittaratnakara 3.17",
+      "core": false,
+      "aliases": []
+    },
+    "GLGLGLGL": {
+      "id": "samanika",
+      "primaryName": "Samanika",
+      "sanskrit": "समानिका",
+      "syllablesPerPada": 8,
+      "gana": "रजगल",
+      "pattern": "GLGLGLGL",
+      "yati": [],
+      "jati": "अनुष्टुप्",
+      "source": "Vrittaratnakara 3.18",
+      "core": false,
+      "aliases": []
+    },
+    "LGLGLGLG": {
+      "id": "pramanika",
+      "primaryName": "Pramanika",
+      "sanskrit": "प्रमाणिका",
+      "syllablesPerPada": 8,
+      "gana": "जरलग",
+      "pattern": "LGLGLGLG",
+      "yati": [],
+      "jati": "अनुष्टुप्",
+      "source": "Vrittaratnakara 3.19",
+      "core": true,
+      "aliases": []
+    },
+    "LLLLLLGGG": {
+      "id": "bhujagashishubhrita",
+      "primaryName": "Bhujagashishubhrita",
+      "sanskrit": "भुजगशिशुभृता",
+      "syllablesPerPada": 9,
+      "gana": "ननम",
+      "pattern": "LLLLLLGGG",
+      "yati": [
+        7
+      ],
+      "jati": "बृहती",
+      "source": "Vrittaratnakara 3.22",
+      "core": true,
+      "aliases": []
+    },
+    "GGGLLGLGLG": {
+      "id": "shuddhavirat",
+      "primaryName": "Shuddhavirat",
+      "sanskrit": "शुद्धविराट्",
+      "syllablesPerPada": 10,
+      "gana": "मसजग",
+      "pattern": "GGGLLGLGLG",
+      "yati": [],
+      "jati": "पङ्क्तिः",
+      "source": "Vrittaratnakara 3.24",
+      "core": false,
+      "aliases": []
+    },
+    "GGGLLLLGLG": {
+      "id": "panava",
+      "primaryName": "Panava",
+      "sanskrit": "पणवः",
+      "syllablesPerPada": 10,
+      "gana": "मनजग",
+      "pattern": "GGGLLLLGLG",
+      "yati": [],
+      "jati": "पङ्क्तिः",
+      "source": "Vrittaratnakara 3.25",
+      "core": false,
+      "aliases": []
+    },
+    "GLGLGLGLGG": {
+      "id": "mayurasarini",
+      "primaryName": "Mayurasarini",
+      "sanskrit": "मयूरसारिणी",
+      "syllablesPerPada": 10,
+      "gana": "रजरग",
+      "pattern": "GLGLGLGLGG",
+      "yati": [],
+      "jati": "पङ्क्तिः",
+      "source": "Vrittaratnakara 3.26",
+      "core": false,
+      "aliases": []
+    },
+    "GLLGGGLLGG": {
+      "id": "rukmavati",
+      "primaryName": "Rukmavati",
+      "sanskrit": "रुक्मवती",
+      "syllablesPerPada": 10,
+      "gana": "भमसग",
+      "pattern": "GLLGGGLLGG",
+      "yati": [],
+      "jati": "पङ्क्तिः",
+      "source": "Vrittaratnakara 3.27",
+      "core": true,
+      "aliases": [
+        {
+          "name": "Champakamala",
+          "sanskrit": "चम्पकमाला",
+          "tradition": "Vrittaratnakara"
+        }
+      ]
+    },
+    "GGGGLLLLGG": {
+      "id": "matta",
+      "primaryName": "Matta",
+      "sanskrit": "मत्ता",
+      "syllablesPerPada": 10,
+      "gana": "मभसग",
+      "pattern": "GGGGLLLLGG",
+      "yati": [
+        4
+      ],
+      "jati": "पङ्क्तिः",
+      "source": "Vrittaratnakara 3.28",
+      "core": true,
+      "aliases": []
+    },
+    "LLLGLGLGLG": {
+      "id": "manorama",
+      "primaryName": "Manorama",
+      "sanskrit": "मनोरमा",
+      "syllablesPerPada": 10,
+      "gana": "नरजग",
+      "pattern": "LLLGLGLGLG",
+      "yati": [],
+      "jati": "पङ्क्तिः",
+      "source": "Vrittaratnakara 3.29",
+      "core": true,
+      "aliases": []
+    },
+    "GGLGGLLGLGG": {
+      "id": "indravajra",
+      "primaryName": "Indravajra",
+      "sanskrit": "इन्द्रवज्रा",
+      "syllablesPerPada": 11,
+      "gana": "ततजगग",
+      "pattern": "GGLGGLLGLGG",
+      "yati": [],
+      "jati": "त्रिष्टुप्",
+      "source": "Vrittaratnakara 3.31",
+      "core": true,
+      "aliases": []
+    },
+    "LGLGGLLGLGG": {
+      "id": "upendravajra",
+      "primaryName": "Upendravajra",
+      "sanskrit": "उपेन्द्रवज्रा",
+      "syllablesPerPada": 11,
+      "gana": "जतजगग",
+      "pattern": "LGLGGLLGLGG",
+      "yati": [],
+      "jati": "त्रिष्टुप्",
+      "source": "Vrittaratnakara 3.32",
+      "core": true,
+      "aliases": []
+    },
+    "LLLLGLLGLLG": {
+      "id": "sumukhi",
+      "primaryName": "Sumukhi",
+      "sanskrit": "सुमुखी",
+      "syllablesPerPada": 11,
+      "gana": "नजजलग",
+      "pattern": "LLLLGLLGLLG",
+      "yati": [],
+      "jati": "त्रिष्टुप्",
+      "source": "Vrittaratnakara 3.34",
+      "core": true,
+      "aliases": []
+    },
+    "GLLGLLGLLGG": {
+      "id": "dodhaka",
+      "primaryName": "Dodhaka",
+      "sanskrit": "दोधकम्",
+      "syllablesPerPada": 11,
+      "gana": "भभभगग",
+      "pattern": "GLLGLLGLLGG",
+      "yati": [],
+      "jati": "त्रिष्टुप्",
+      "source": "Vrittaratnakara 3.35",
+      "core": true,
+      "aliases": []
+    },
+    "GGGGGLGGLGG": {
+      "id": "shalini",
+      "primaryName": "Shalini",
+      "sanskrit": "शालिनी",
+      "syllablesPerPada": 11,
+      "gana": "मततगग",
+      "pattern": "GGGGGLGGLGG",
+      "yati": [
+        4
+      ],
+      "jati": "त्रिष्टुप्",
+      "source": "Vrittaratnakara 3.36",
+      "core": true,
+      "aliases": []
+    },
+    "GGGGLLGGLGG": {
+      "id": "vatormi",
+      "primaryName": "Vatormi",
+      "sanskrit": "वातोर्मी",
+      "syllablesPerPada": 11,
+      "gana": "मभतगग",
+      "pattern": "GGGGLLGGLGG",
+      "yati": [
+        4
+      ],
+      "jati": "त्रिष्टुप्",
+      "source": "Vrittaratnakara 3.37",
+      "core": false,
+      "aliases": []
+    },
+    "GGGGLLLLLLG": {
+      "id": "bhramaravilasita",
+      "primaryName": "Bhramaravilasita",
+      "sanskrit": "भ्रमरविलसितम्",
+      "syllablesPerPada": 11,
+      "gana": "मभनलग",
+      "pattern": "GGGGLLLLLLG",
+      "yati": [
+        4
+      ],
+      "jati": "त्रिष्टुप्",
+      "source": "Vrittaratnakara 3.39",
+      "core": false,
+      "aliases": []
+    },
+    "GLGLLLGLGLG": {
+      "id": "rathoddhata",
+      "primaryName": "Rathoddhata",
+      "sanskrit": "रथोद्धता",
+      "syllablesPerPada": 11,
+      "gana": "रनरलग",
+      "pattern": "GLGLLLGLGLG",
+      "yati": [],
+      "jati": "त्रिष्टुप्",
+      "source": "Vrittaratnakara 3.40",
+      "core": true,
+      "aliases": []
+    },
+    "GLGLLLGLLGG": {
+      "id": "svagata",
+      "primaryName": "Svagata",
+      "sanskrit": "स्वागता",
+      "syllablesPerPada": 11,
+      "gana": "रनभगग",
+      "pattern": "GLGLLLGLLGG",
+      "yati": [],
+      "jati": "त्रिष्टुप्",
+      "source": "Vrittaratnakara 3.41",
+      "core": true,
+      "aliases": []
+    },
+    "GLGLGLGLGLG": {
+      "id": "shyenika",
+      "primaryName": "Shyenika",
+      "sanskrit": "श्येनिका",
+      "syllablesPerPada": 11,
+      "gana": "रजरलग",
+      "pattern": "GLGLGLGLGLG",
+      "yati": [],
+      "jati": "त्रिष्टुप्",
+      "source": "Vrittaratnakara 3.43",
+      "core": false,
+      "aliases": []
+    },
+    "LGLGGLLGLGLG": {
+      "id": "vamshastha",
+      "primaryName": "Vamshastha",
+      "sanskrit": "वंशस्थम्",
+      "syllablesPerPada": 12,
+      "gana": "जतजर",
+      "pattern": "LGLGGLLGLGLG",
+      "yati": [],
+      "jati": "जगती",
+      "source": "Vrittaratnakara 3.47",
+      "core": true,
+      "aliases": []
+    },
+    "GGLGGLLGLGLG": {
+      "id": "indravamsha",
+      "primaryName": "Indravamsha",
+      "sanskrit": "इन्द्रवंशा",
+      "syllablesPerPada": 12,
+      "gana": "ततजर",
+      "pattern": "GGLGGLLGLGLG",
+      "yati": [],
+      "jati": "जगती",
+      "source": "Vrittaratnakara 3.48",
+      "core": true,
+      "aliases": []
+    },
+    "LLGLLGLLGLLG": {
+      "id": "totaka",
+      "primaryName": "Totaka",
+      "sanskrit": "तोटकम्",
+      "syllablesPerPada": 12,
+      "gana": "सससस",
+      "pattern": "LLGLLGLLGLLG",
+      "yati": [],
+      "jati": "जगती",
+      "source": "Vrittaratnakara 3.49",
+      "core": true,
+      "aliases": []
+    },
+    "LLLGLLGLLGLG": {
+      "id": "drutavilambita",
+      "primaryName": "Drutavilambita",
+      "sanskrit": "द्रुतविलम्बितम्",
+      "syllablesPerPada": 12,
+      "gana": "नभभर",
+      "pattern": "LLLGLLGLLGLG",
+      "yati": [],
+      "jati": "जगती",
+      "source": "Vrittaratnakara 3.50",
+      "core": true,
+      "aliases": []
+    },
+    "LLLLLLGGGLGG": {
+      "id": "puta",
+      "primaryName": "Puta",
+      "sanskrit": "पुटः",
+      "syllablesPerPada": 12,
+      "gana": "ननमय",
+      "pattern": "LLLLLLGGGLGG",
+      "yati": [
+        8
+      ],
+      "jati": "जगती",
+      "source": "Vrittaratnakara 3.52",
+      "core": false,
+      "aliases": []
+    },
+    "LLLLLLGLGGLG": {
+      "id": "pramuditavadana",
+      "primaryName": "Pramuditavadana",
+      "sanskrit": "प्रमुदितवदना",
+      "syllablesPerPada": 12,
+      "gana": "ननरर",
+      "pattern": "LLLLLLGLGGLG",
+      "yati": [],
+      "jati": "जगती",
+      "source": "Vrittaratnakara 3.53",
+      "core": false,
+      "aliases": []
+    },
+    "LGGLGGLGGLGG": {
+      "id": "bhujangaprayata",
+      "primaryName": "Bhujangaprayata",
+      "sanskrit": "भुजङ्गप्रयातम्",
+      "syllablesPerPada": 12,
+      "gana": "यययय",
+      "pattern": "LGGLGGLGGLGG",
+      "yati": [],
+      "jati": "जगती",
+      "source": "Vrittaratnakara 3.55",
+      "core": true,
+      "aliases": []
+    },
+    "GLGGLGGLGGLG": {
+      "id": "sragvini",
+      "primaryName": "Sragvini",
+      "sanskrit": "स्रग्विणी",
+      "syllablesPerPada": 12,
+      "gana": "रररर",
+      "pattern": "GLGGLGGLGGLG",
+      "yati": [],
+      "jati": "जगती",
+      "source": "Vrittaratnakara 3.56",
+      "core": true,
+      "aliases": []
+    },
+    "LLGLGLLLGLLG": {
+      "id": "pramitakshara",
+      "primaryName": "Pramitakshara",
+      "sanskrit": "प्रमिताक्षरा",
+      "syllablesPerPada": 12,
+      "gana": "सजसस",
+      "pattern": "LLGLGLLLGLLG",
+      "yati": [],
+      "jati": "जगती",
+      "source": "Vrittaratnakara 3.57",
+      "core": true,
+      "aliases": []
+    },
+    "LLLGLLLGLGLG": {
+      "id": "priyamvada",
+      "primaryName": "Priyamvada",
+      "sanskrit": "प्रियंवदा",
+      "syllablesPerPada": 12,
+      "gana": "नभजर",
+      "pattern": "LLLGLLLGLGLG",
+      "yati": [],
+      "jati": "जगती",
+      "source": "Vrittaratnakara 3.58",
+      "core": true,
+      "aliases": []
+    },
+    "LGLLLGLGLLLG": {
+      "id": "jaloddhatagati",
+      "primaryName": "Jaloddhatagati",
+      "sanskrit": "जलोद्धतगतिः",
+      "syllablesPerPada": 12,
+      "gana": "जसजस",
+      "pattern": "LGLLLGLGLLLG",
+      "yati": [
+        6
+      ],
+      "jati": "जगती",
+      "source": "Vrittaratnakara 3.59",
+      "core": false,
+      "aliases": []
+    },
+    "GGGGGGLGGLGG": {
+      "id": "vaishvadevi",
+      "primaryName": "Vaishvadevi",
+      "sanskrit": "वैश्वदेवी",
+      "syllablesPerPada": 12,
+      "gana": "ममयय",
+      "pattern": "GGGGGGLGGLGG",
+      "yati": [
+        5
+      ],
+      "jati": "जगती",
+      "source": "Vrittaratnakara 3.60",
+      "core": false,
+      "aliases": []
+    },
+    "LLLLGLLGLGLG": {
+      "id": "malati",
+      "primaryName": "Malati",
+      "sanskrit": "मालती",
+      "syllablesPerPada": 12,
+      "gana": "नजजर",
+      "pattern": "LLLLGLLGLGLG",
+      "yati": [],
+      "jati": "जगती",
+      "source": "Vrittaratnakara 3.61",
+      "core": false,
+      "aliases": []
+    },
+    "LLLLGLLGLLGG": {
+      "id": "tamarasa",
+      "primaryName": "Tamarasa",
+      "sanskrit": "तामरसम्",
+      "syllablesPerPada": 12,
+      "gana": "नजजय",
+      "pattern": "LLLLGLLGLLGG",
+      "yati": [],
+      "jati": "जगती",
+      "source": "Vrittaratnakara 3.62",
+      "core": false,
+      "aliases": []
+    },
+    "GLGLLLGLLLLG": {
+      "id": "chandravartma",
+      "primaryName": "Chandravartma",
+      "sanskrit": "चन्द्रवर्त्म",
+      "syllablesPerPada": 12,
+      "gana": "रनभस",
+      "pattern": "GLGLLLGLLLLG",
+      "yati": [
+        4,
+        8
+      ],
+      "jati": "जगती",
+      "source": "Vrittaratnakara 3.63",
+      "core": false,
+      "aliases": []
+    },
+    "GGLLGGGGLLGG": {
+      "id": "manimala",
+      "primaryName": "Manimala",
+      "sanskrit": "मणिमाला",
+      "syllablesPerPada": 12,
+      "gana": "तयतय",
+      "pattern": "GGLLGGGGLLGG",
+      "yati": [
+        6
+      ],
+      "jati": "जगती",
+      "source": "Vrittaratnakara 3.64",
+      "core": false,
+      "aliases": []
+    },
+    "LGLLGLLGLLGL": {
+      "id": "mauktikadama",
+      "primaryName": "Mauktikadama",
+      "sanskrit": "मौक्तिकदाम",
+      "syllablesPerPada": 12,
+      "gana": "जजजज",
+      "pattern": "LGLLGLLGLLGL",
+      "yati": [],
+      "jati": "जगती",
+      "source": "Vrittaratnakara 3.65",
+      "core": false,
+      "aliases": []
+    },
+    "GGGLLLLGLGLGG": {
+      "id": "praharshini",
+      "primaryName": "Praharshini",
+      "sanskrit": "प्रहर्षिणी",
+      "syllablesPerPada": 13,
+      "gana": "मनजरग",
+      "pattern": "GGGLLLLGLGLGG",
+      "yati": [
+        3
+      ],
+      "jati": "अतिजगती",
+      "source": "Vrittaratnakara 3.71",
+      "core": true,
+      "aliases": []
+    },
+    "LGLGLLLLGLGLG": {
+      "id": "ruchira",
+      "primaryName": "Ruchira",
+      "sanskrit": "रुचिरा",
+      "syllablesPerPada": 13,
+      "gana": "जभसजग",
+      "pattern": "LGLGLLLLGLGLG",
+      "yati": [
+        4
+      ],
+      "jati": "अतिजगती",
+      "source": "Vrittaratnakara 3.72",
+      "core": true,
+      "aliases": [
+        {
+          "name": "Atiruchira",
+          "sanskrit": "अतिरुचिरा",
+          "tradition": "Vrittaratnakara"
+        }
+      ]
+    },
+    "GGGGGLLGGLLGG": {
+      "id": "mattamayura",
+      "primaryName": "Mattamayura",
+      "sanskrit": "मत्तमयूरम्",
+      "syllablesPerPada": 13,
+      "gana": "मतयसग",
+      "pattern": "GGGGGLLGGLLGG",
+      "yati": [
+        4
+      ],
+      "jati": "अतिजगती",
+      "source": "Vrittaratnakara 3.73",
+      "core": false,
+      "aliases": []
+    },
+    "LLGLGLLLGLGLG": {
+      "id": "manjubhashini",
+      "primaryName": "Manjubhashini",
+      "sanskrit": "मञ्जुभाषिणी",
+      "syllablesPerPada": 13,
+      "gana": "सजसजग",
+      "pattern": "LLGLGLLLGLGLG",
+      "yati": [
+        5
+      ],
+      "jati": "अतिजगती",
+      "source": "Vrittaratnakara 3.74",
+      "core": true,
+      "aliases": []
+    },
+    "LLLLGLLGLGGLG": {
+      "id": "kshama",
+      "primaryName": "Kshama",
+      "sanskrit": "क्षमा",
+      "syllablesPerPada": 13,
+      "gana": "नजजतग",
+      "pattern": "LLLLGLLGLGGLG",
+      "yati": [
+        7
+      ],
+      "jati": "अतिजगती",
+      "source": "Vrittaratnakara 3.75",
+      "core": false,
+      "aliases": []
+    },
+    "LLLLLLGGLGGLG": {
+      "id": "chandrika",
+      "primaryName": "Chandrika",
+      "sanskrit": "चन्द्रिका",
+      "syllablesPerPada": 13,
+      "gana": "ननततग",
+      "pattern": "LLLLLLGGLGGLG",
+      "yati": [
+        7
+      ],
+      "jati": "अतिजगती",
+      "source": "Vrittaratnakara 3.76",
+      "core": false,
+      "aliases": []
+    },
+    "GGLGLLLGLLGLGG": {
+      "id": "vasantatilaka",
+      "primaryName": "Vasantatilaka",
+      "sanskrit": "वसन्ततिलका",
+      "syllablesPerPada": 14,
+      "gana": "तभजजगग",
+      "pattern": "GGLGLLLGLLGLGG",
+      "yati": [
+        8
+      ],
+      "jati": "शक्वरी",
+      "source": "Vrittaratnakara 3.79",
+      "core": true,
+      "aliases": [
+        {
+          "name": "Simhonnata",
+          "sanskrit": "सिंहोन्नता",
+          "tradition": "Pingala"
+        }
+      ]
+    },
+    "GGGGGLLLLLLGGG": {
+      "id": "asambadha",
+      "primaryName": "Asambadha",
+      "sanskrit": "असम्बाधा",
+      "syllablesPerPada": 14,
+      "gana": "मतनसगग",
+      "pattern": "GGGGGLLLLLLGGG",
+      "yati": [
+        5,
+        9
+      ],
+      "jati": "शक्वरी",
+      "source": "Vrittaratnakara 3.80",
+      "core": false,
+      "aliases": []
+    },
+    "LLLLLLGLGLLGLG": {
+      "id": "aparajita",
+      "primaryName": "Aparajita",
+      "sanskrit": "अपराजिता",
+      "syllablesPerPada": 14,
+      "gana": "ननरसलग",
+      "pattern": "LLLLLLGLGLLGLG",
+      "yati": [
+        7
+      ],
+      "jati": "शक्वरी",
+      "source": "Vrittaratnakara 3.81",
+      "core": false,
+      "aliases": []
+    },
+    "LLLLLLGLLLLLLG": {
+      "id": "praharanakalika",
+      "primaryName": "Praharanakalika",
+      "sanskrit": "प्रहरणकलिका",
+      "syllablesPerPada": 14,
+      "gana": "ननभनलग",
+      "pattern": "LLLLLLGLLLLLLG",
+      "yati": [
+        7
+      ],
+      "jati": "शक्वरी",
+      "source": "Vrittaratnakara 3.82",
+      "core": false,
+      "aliases": []
+    },
+    "GLLLGLLLGLLLGG": {
+      "id": "induvadana",
+      "primaryName": "Induvadana",
+      "sanskrit": "इन्दुवदना",
+      "syllablesPerPada": 14,
+      "gana": "भजसनगग",
+      "pattern": "GLLLGLLLGLLLGG",
+      "yati": [],
+      "jati": "शक्वरी",
+      "source": "Chandomanjari",
+      "core": false,
+      "aliases": []
+    },
+    "LLLLLLGGGLGGLGG": {
+      "id": "malini",
+      "primaryName": "Malini",
+      "sanskrit": "मालिनी",
+      "syllablesPerPada": 15,
+      "gana": "ननमयय",
+      "pattern": "LLLLLLGGGLGGLGG",
+      "yati": [
+        8
+      ],
+      "jati": "अतिशक्वरी",
+      "source": "Vrittaratnakara 3.85",
+      "core": true,
+      "aliases": []
+    },
+    "LLLLLLLLLLLLLLG": {
+      "id": "shashikala",
+      "primaryName": "Shashikala",
+      "sanskrit": "शशिकला",
+      "syllablesPerPada": 15,
+      "gana": "ननननस",
+      "pattern": "LLLLLLLLLLLLLLG",
+      "yati": [
+        8
+      ],
+      "jati": "अतिशक्वरी",
+      "source": "Vrittaratnakara 3.86",
+      "core": false,
+      "aliases": [
+        {
+          "name": "Manigunanikara",
+          "sanskrit": "मणिगुणनिकरः",
+          "tradition": "Vrittaratnakara"
+        },
+        {
+          "name": "Sharabha",
+          "sanskrit": "शरभः",
+          "tradition": "Pingala"
+        }
+      ]
+    },
+    "LLLLGLGLLLGLGLG": {
+      "id": "prabhadraka",
+      "primaryName": "Prabhadraka",
+      "sanskrit": "प्रभद्रकम्",
+      "syllablesPerPada": 15,
+      "gana": "नजभजर",
+      "pattern": "LLLLGLGLLLGLGLG",
+      "yati": [],
+      "jati": "अतिशक्वरी",
+      "source": "Vrittaratnakara 3.87",
+      "core": false,
+      "aliases": []
+    },
+    "LGLGLGLGLGLGLGLG": {
+      "id": "panchachamara",
+      "primaryName": "Panchachamara",
+      "sanskrit": "पञ्चचामरम्",
+      "syllablesPerPada": 16,
+      "gana": "जरजरजग",
+      "pattern": "LGLGLGLGLGLGLGLG",
+      "yati": [],
+      "jati": "अष्टिः",
+      "source": "Vrittaratnakara 3.89",
+      "core": true,
+      "aliases": [
+        {
+          "name": "Naracha",
+          "sanskrit": "नाराचम्",
+          "tradition": "Chandomanjari"
+        }
+      ]
+    },
+    "LLLLGLGLLLGLGLGG": {
+      "id": "vanini",
+      "primaryName": "Vanini",
+      "sanskrit": "वाणिनी",
+      "syllablesPerPada": 16,
+      "gana": "नजभजरग",
+      "pattern": "LLLLGLGLLLGLGLGG",
+      "yati": [],
+      "jati": "अष्टिः",
+      "source": "Vrittaratnakara 3.90",
+      "core": false,
+      "aliases": []
+    },
+    "GLLGLGLLLLLLLLLG": {
+      "id": "rishabhagajavilasita",
+      "primaryName": "Rishabhagajavilasita",
+      "sanskrit": "ऋषभगजविलसितम्",
+      "syllablesPerPada": 16,
+      "gana": "भरनननग",
+      "pattern": "GLLGLGLLLLLLLLLG",
+      "yati": [
+        7
+      ],
+      "jati": "अष्टिः",
+      "source": "Vrittaratnakara 3.91",
+      "core": false,
+      "aliases": []
+    },
+    "LGGGGGLLLLLGGLLLG": {
+      "id": "shikharini",
+      "primaryName": "Shikharini",
+      "sanskrit": "शिखरिणी",
+      "syllablesPerPada": 17,
+      "gana": "यमनसभलग",
+      "pattern": "LGGGGGLLLLLGGLLLG",
+      "yati": [
+        6
+      ],
+      "jati": "अत्यष्टिः",
+      "source": "Vrittaratnakara 3.93",
+      "core": true,
+      "aliases": []
+    },
+    "GGGGLLLLLGGLGGLGG": {
+      "id": "mandakranta",
+      "primaryName": "Mandakranta",
+      "sanskrit": "मन्दाक्रान्ता",
+      "syllablesPerPada": 17,
+      "gana": "मभनततगग",
+      "pattern": "GGGGLLLLLGGLGGLGG",
+      "yati": [
+        4,
+        10
+      ],
+      "jati": "अत्यष्टिः",
+      "source": "Vrittaratnakara 3.94",
+      "core": true,
+      "aliases": []
+    },
+    "LLLLLGGGGGLGLLGLG": {
+      "id": "harini",
+      "primaryName": "Harini",
+      "sanskrit": "हरिणी",
+      "syllablesPerPada": 17,
+      "gana": "नसमरसलग",
+      "pattern": "LLLLLGGGGGLGLLGLG",
+      "yati": [
+        6,
+        10
+      ],
+      "jati": "अत्यष्टिः",
+      "source": "Vrittaratnakara 3.95",
+      "core": true,
+      "aliases": []
+    },
+    "LGLLLGLGLLLGLGGLG": {
+      "id": "prithvi",
+      "primaryName": "Prithvi",
+      "sanskrit": "पृथ्वी",
+      "syllablesPerPada": 17,
+      "gana": "जसजसयलग",
+      "pattern": "LGLLLGLGLLLGLGGLG",
+      "yati": [
+        8
+      ],
+      "jati": "अत्यष्टिः",
+      "source": "Vrittaratnakara 3.96",
+      "core": true,
+      "aliases": []
+    },
+    "GLLGLGLLLGLLLLLLG": {
+      "id": "vamshapatrapatita",
+      "primaryName": "Vamshapatrapatita",
+      "sanskrit": "वंशपत्रपतितम्",
+      "syllablesPerPada": 17,
+      "gana": "भरनभनलग",
+      "pattern": "GLLGLGLLLGLLLLLLG",
+      "yati": [
+        10
+      ],
+      "jati": "अत्यष्टिः",
+      "source": "Vrittaratnakara 3.97",
+      "core": true,
+      "aliases": []
+    },
+    "LLLLGLGLLLGLLGLLG": {
+      "id": "narkutaka",
+      "primaryName": "Narkutaka",
+      "sanskrit": "नर्कुटकम्",
+      "syllablesPerPada": 17,
+      "gana": "नजभजजलग",
+      "pattern": "LLLLGLGLLLGLLGLLG",
+      "yati": [
+        7,
+        10
+      ],
+      "jati": "अत्यष्टिः",
+      "source": "Vrittaratnakara 3.98",
+      "core": false,
+      "aliases": [
+        {
+          "name": "Kokilaka",
+          "sanskrit": "कोकिलकम्",
+          "tradition": "Vrittaratnakara (yati [7, 13])"
+        },
+        {
+          "name": "Avitatha",
+          "sanskrit": "अवितथम्",
+          "tradition": "Pingala"
+        }
+      ]
+    },
+    "GGGGGLLLLLGGLGGLGG": {
+      "id": "kusumitalatavellita",
+      "primaryName": "Kusumitalatavellita",
+      "sanskrit": "कुसुमितलतावेल्लिता",
+      "syllablesPerPada": 18,
+      "gana": "मतनययय",
+      "pattern": "GGGGGLLLLLGGLGGLGG",
+      "yati": [
+        5,
+        11
+      ],
+      "jati": "धृतिः",
+      "source": "Vrittaratnakara 3.100",
+      "core": true,
+      "aliases": [
+        {
+          "name": "Chitralekha",
+          "sanskrit": "चित्रलेखा",
+          "tradition": "Vrittaratnakara"
+        }
+      ]
+    },
+    "GGGLLGLGLLLGGGLGGLG": {
+      "id": "shardulavikridita",
+      "primaryName": "Shardulavikridita",
+      "sanskrit": "शार्दूलविक्रीडितम्",
+      "syllablesPerPada": 19,
+      "gana": "मसजसततग",
+      "pattern": "GGGLLGLGLLLGGGLGGLG",
+      "yati": [
+        12
+      ],
+      "jati": "अतिधृतिः",
+      "source": "Vrittaratnakara 3.101",
+      "core": true,
+      "aliases": []
+    },
+    "LGGGGGLLLLLGGLGGLGG": {
+      "id": "meghavisphurjita",
+      "primaryName": "Meghavisphurjita",
+      "sanskrit": "मेघविस्फूर्जिता",
+      "syllablesPerPada": 19,
+      "gana": "यमनसररग",
+      "pattern": "LGGGGGLLLLLGGLGGLGG",
+      "yati": [
+        6,
+        12
+      ],
+      "jati": "अतिधृतिः",
+      "source": "Vrittaratnakara 3.102",
+      "core": false,
+      "aliases": []
+    },
+    "GGGGLGGLLLLLLGGGLLLG": {
+      "id": "suvadana",
+      "primaryName": "Suvadana",
+      "sanskrit": "सुवदना",
+      "syllablesPerPada": 20,
+      "gana": "मरभनयभलग",
+      "pattern": "GGGGLGGLLLLLLGGGLLLG",
+      "yati": [
+        7,
+        14
+      ],
+      "jati": "कृतिः",
+      "source": "Vrittaratnakara 3.103",
+      "core": true,
+      "aliases": []
+    },
+    "GGGGLGGLLLLLLGGLGGLGG": {
+      "id": "sragdhara",
+      "primaryName": "Sragdhara",
+      "sanskrit": "स्रग्धरा",
+      "syllablesPerPada": 21,
+      "gana": "मरभनययय",
+      "pattern": "GGGGLGGLLLLLLGGLGGLGG",
+      "yati": [
+        7,
+        14
+      ],
+      "jati": "प्रकृतिः",
+      "source": "Vrittaratnakara 3.105",
+      "core": true,
+      "aliases": []
+    },
+    "GGGGGGGGLLLLLLLLLLLLLLG": {
+      "id": "mattakrida",
+      "primaryName": "Mattakrida",
+      "sanskrit": "मत्तक्रीडा",
+      "syllablesPerPada": 23,
+      "gana": "ममतननननलग",
+      "pattern": "GGGGGGGGLLLLLLLLLLLLLLG",
+      "yati": [
+        8,
+        13
+      ],
+      "jati": "विकृतिः",
+      "source": "Vrittaratnakara 3.109",
+      "core": true,
+      "aliases": []
+    },
+    "GLLGGLLLLLLGGLLGLLLLLLGG": {
+      "id": "tanvi",
+      "primaryName": "Tanvi",
+      "sanskrit": "तन्वी",
+      "syllablesPerPada": 24,
+      "gana": "भतनसभभनय",
+      "pattern": "GLLGGLLLLLLGGLLGLLLLLLGG",
+      "yati": [
+        5,
+        12
+      ],
+      "jati": "संस्कृतिः",
+      "source": "Vrittaratnakara 3.110",
+      "core": false,
+      "aliases": []
+    },
+    "GLLGGGLLGGLLLLLLLLLLLLLLG": {
+      "id": "kraunchapada",
+      "primaryName": "Kraunchapada",
+      "sanskrit": "क्रौञ्चपदा",
+      "syllablesPerPada": 25,
+      "gana": "भमसभननननग",
+      "pattern": "GLLGGGLLGGLLLLLLLLLLLLLLG",
+      "yati": [
+        5,
+        10,
+        18
+      ],
+      "jati": "अभिकृतिः",
+      "source": "Vrittaratnakara 3.111",
+      "core": false,
+      "aliases": []
+    },
+    "GGGGGGGGLLLLLLLLLLGLGLLGLG": {
+      "id": "bhujangavijrimbhita",
+      "primaryName": "Bhujangavijrimbhita",
+      "sanskrit": "भुजङ्गविजृम्भितम्",
+      "syllablesPerPada": 26,
+      "gana": "ममतनननरसलग",
+      "pattern": "GGGGGGGGLLLLLLLLLLGLGLLGLG",
+      "yati": [
+        8,
+        19
+      ],
+      "jati": "उत्कृतिः",
+      "source": "Vrittaratnakara 3.112",
+      "core": false,
+      "aliases": []
+    }
+  },
+  "ardhasamavrittaByPattern": {
+    "LLLLLLGLGLGG|LLLLGLLGLGLGG": {
+      "id": "pushpitagra",
+      "primaryName": "Pushpitagra",
+      "sanskrit": "पुष्पिताग्रा",
+      "oddLength": 12,
+      "oddGana": "ननरय",
+      "oddPattern": "LLLLLLGLGLGG",
+      "evenLength": 13,
+      "evenGana": "नजजरग",
+      "evenPattern": "LLLLGLLGLGLGG",
+      "source": "Vrittaratnakara 4.7",
+      "core": true,
+      "aliases": []
+    },
+    "LLGLLGLGLGG|LLGGLLGLGLGG": {
+      "id": "aupacchandasika",
+      "primaryName": "Aupacchandasika",
+      "sanskrit": "औपच्छन्दसिकम्",
+      "oddLength": 11,
+      "oddGana": "ससजगग",
+      "oddPattern": "LLGLLGLGLGG",
+      "evenLength": 12,
+      "evenGana": "सभरय",
+      "evenPattern": "LLGGLLGLGLGG",
+      "source": "Vrittaratnakara 4.6",
+      "core": true,
+      "aliases": []
+    },
+    "LLGLLGLGLG|LLGGLLGLGLG": {
+      "id": "viyogini",
+      "primaryName": "Viyogini",
+      "sanskrit": "वियोगिनी",
+      "oddLength": 10,
+      "oddGana": "ससजग",
+      "oddPattern": "LLGLLGLGLG",
+      "evenLength": 11,
+      "evenGana": "सभरलग",
+      "evenPattern": "LLGGLLGLGLG",
+      "source": "Vrittaratnakara 4.5",
+      "core": true,
+      "aliases": [
+        {
+          "name": "Sundari",
+          "sanskrit": "सुन्दरी",
+          "tradition": "Chandomanjari"
+        }
+      ]
+    },
+    "LLLLLLGLGLG|LLLLGLLGLGLG": {
+      "id": "aparavaktra",
+      "primaryName": "Aparavaktra",
+      "sanskrit": "अपरावक्त्रम्",
+      "oddLength": 11,
+      "oddGana": "ननरलग",
+      "oddPattern": "LLLLLLGLGLG",
+      "evenLength": 12,
+      "evenGana": "नजजर",
+      "evenPattern": "LLLLGLLGLGLG",
+      "source": "Vrittaratnakara 4.8",
+      "core": true,
+      "aliases": []
+    },
+    "LLGLLGLLGG|GLLGLLGLLGG": {
+      "id": "vegavati",
+      "primaryName": "Vegavati",
+      "sanskrit": "वेगवती",
+      "oddLength": 10,
+      "oddGana": "सससग",
+      "oddPattern": "LLGLLGLLGG",
+      "evenLength": 11,
+      "evenGana": "भभभगग",
+      "evenPattern": "GLLGLLGLLGG",
+      "source": "Vrittaratnakara 4.3",
+      "core": true,
+      "aliases": []
+    },
+    "LLGLGLLLGG|GLLGLGLLLG": {
+      "id": "ketumati",
+      "primaryName": "Ketumati",
+      "sanskrit": "केतुमती",
+      "oddLength": 10,
+      "oddGana": "सजसग",
+      "oddPattern": "LLGLGLLLGG",
+      "evenLength": 10,
+      "evenGana": "भरनग",
+      "evenPattern": "GLLGLGLLLG",
+      "source": "Vrittaratnakara 4.10",
+      "core": true,
+      "aliases": []
+    },
+    "LLGLLGLLGLG|LLLGLLGLLGLG": {
+      "id": "harinapluta",
+      "primaryName": "Harinapluta",
+      "sanskrit": "हरिणप्लुता",
+      "oddLength": 11,
+      "oddGana": "सससलग",
+      "oddPattern": "LLGLLGLLGLG",
+      "evenLength": 12,
+      "evenGana": "नभभर",
+      "evenPattern": "LLLGLLGLLGLG",
+      "source": "Vrittaratnakara 4.9",
+      "core": true,
+      "aliases": []
+    },
+    "LLGLLGLLGLG|GLLGLLGLLGG": {
+      "id": "upachitraka",
+      "primaryName": "Upachitraka",
+      "sanskrit": "उपचित्रकम्",
+      "oddLength": 11,
+      "oddGana": "सससलग",
+      "oddPattern": "LLGLLGLLGLG",
+      "evenLength": 11,
+      "evenGana": "भभभगग",
+      "evenPattern": "GLLGLLGLLGG",
+      "source": "Vrittaratnakara 4.1",
+      "core": false,
+      "aliases": []
+    },
+    "GLLGLLGLLGG|LLLLGLLGLLGG": {
+      "id": "drutamadhya",
+      "primaryName": "Drutamadhya",
+      "sanskrit": "द्रुतमध्या",
+      "oddLength": 11,
+      "oddGana": "भभभगग",
+      "oddPattern": "GLLGLLGLLGG",
+      "evenLength": 12,
+      "evenGana": "नजजय",
+      "evenPattern": "LLLLGLLGLLGG",
+      "source": "Vrittaratnakara 4.2",
+      "core": false,
+      "aliases": []
+    },
+    "GGLLGLGLGG|GGGLLGLGLGG": {
+      "id": "bhadravirat",
+      "primaryName": "Bhadravirat",
+      "sanskrit": "भद्रविराट्",
+      "oddLength": 10,
+      "oddGana": "तजरग",
+      "oddPattern": "GGLLGLGLGG",
+      "evenLength": 11,
+      "evenGana": "मसजगग",
+      "evenPattern": "GGGLLGLGLGG",
+      "source": "Vrittaratnakara 4.4",
+      "core": false,
+      "aliases": []
+    }
+  },
+  "vishamavritta": [
+    {
+      "id": "udgata",
+      "primaryName": "Udgata",
+      "sanskrit": "उद्गता",
+      "ganaPerPada": [
+        "सजसल",
+        "नसजग",
+        "भनजलग",
+        "सजसजग"
+      ],
+      "patterns": [
+        "LLGLGLLLGL",
+        "LLLLLGLGLG",
+        "GLLLLLLGLLG",
+        "LLGLGLLLGLGLG"
+      ],
+      "lengths": [
+        10,
+        10,
+        11,
+        13
+      ],
+      "source": "Vrittaratnakara 5.1",
+      "aliases": []
+    },
+    {
+      "id": "saurabhaka",
+      "primaryName": "Saurabhaka",
+      "sanskrit": "सौरभकम्",
+      "ganaPerPada": [
+        "सजसल",
+        "नसजग",
+        "रनभग",
+        "सजसजग"
+      ],
+      "patterns": [
+        "LLGLGLLLGL",
+        "LLLLLGLGLG",
+        "GLGLLLGLLG",
+        "LLGLGLLLGLGLG"
+      ],
+      "lengths": [
+        10,
+        10,
+        10,
+        13
+      ],
+      "source": "Chando'nushasana / Vrittaratnakara 5.2",
+      "aliases": []
+    },
+    {
+      "id": "lalita",
+      "primaryName": "Lalita",
+      "sanskrit": "ललितम्",
+      "ganaPerPada": [
+        "सजसल",
+        "नसजग",
+        "ननसस",
+        "सजसजग"
+      ],
+      "patterns": [
+        "LLGLGLLLGL",
+        "LLLLLGLGLG",
+        "LLLLLLLLGLLG",
+        "LLGLGLLLGLGLG"
+      ],
+      "lengths": [
+        10,
+        10,
+        12,
+        13
+      ],
+      "source": "Chando'nushasana / Vrittaratnakara 5.3",
+      "aliases": []
+    }
+  ],
+  "matravritta": [
+    {
+      "id": "arya",
+      "primaryName": "Arya",
+      "sanskrit": "आर्या",
+      "matras": [
+        12,
+        18,
+        12,
+        15
+      ],
+      "source": "Vrittaratnakara 2.13",
+      "aliases": []
+    },
+    {
+      "id": "giti",
+      "primaryName": "Giti",
+      "sanskrit": "गीतिः",
+      "matras": [
+        12,
+        18,
+        12,
+        18
+      ],
+      "source": "Vrittaratnakara 2.24",
+      "aliases": []
+    },
+    {
+      "id": "upagiti",
+      "primaryName": "Upagiti",
+      "sanskrit": "उपगीतिः",
+      "matras": [
+        12,
+        15,
+        12,
+        15
+      ],
+      "source": "Vrittaratnakara 2.25",
+      "aliases": []
+    },
+    {
+      "id": "udgiti",
+      "primaryName": "Udgiti",
+      "sanskrit": "उद्गीतिः",
+      "matras": [
+        12,
+        15,
+        12,
+        18
+      ],
+      "source": "Vrittaratnakara 2.26",
+      "aliases": []
+    },
+    {
+      "id": "aryagiti",
+      "primaryName": "Aryagiti",
+      "sanskrit": "आर्यागीतिः",
+      "matras": [
+        12,
+        20,
+        12,
+        20
+      ],
+      "source": "Vrittaratnakara 2.27",
+      "aliases": []
+    },
+    {
+      "id": "vaitaliya",
+      "primaryName": "Vaitaliya",
+      "sanskrit": "वैतालीयम्",
+      "matras": [
+        14,
+        16,
+        14,
+        16
+      ],
+      "source": "Vrittaratnakara 2.30",
+      "aliases": []
+    },
+    {
+      "id": "aupacchandasika_matra",
+      "primaryName": "Aupacchandasika (Matra)",
+      "sanskrit": "औपच्छन्दसिकम्",
+      "matras": [
+        16,
+        18,
+        16,
+        18
+      ],
+      "source": "Vrittaratnakara 2.32",
+      "aliases": []
+    }
+  ],
+  "vedicSubtypes": [
+    {
+      "delta": -1,
+      "name": "Nichrit",
+      "sanskrit": "निचृत्",
+      "source": "Pingala Chandaḥsūtra / Sarvānukramaṇī"
+    },
+    {
+      "delta": 1,
+      "name": "Bhurik",
+      "sanskrit": "भुरिक्",
+      "source": "Pingala Chandaḥsūtra / Sarvānukramaṇī"
+    },
+    {
+      "delta": -2,
+      "name": "Virat",
+      "sanskrit": "विराट्",
+      "source": "Pingala Chandaḥsūtra / Sarvānukramaṇī"
+    },
+    {
+      "delta": 2,
+      "name": "Svarat",
+      "sanskrit": "स्वराट्",
+      "source": "Pingala Chandaḥsūtra / Sarvānukramaṇī"
+    }
+  ],
+  "vedic": [
+    {
+      "id": "vedic_gayatri",
+      "name": "Gayatri",
+      "sanskrit": "गायत्री",
+      "syllables": 24,
+      "typicalPadas": 3,
+      "padaPattern": [
+        8,
+        8,
+        8
+      ],
+      "atichandas": false,
+      "source": "Pingala Chandaḥsūtra 3.1"
+    },
+    {
+      "id": "vedic_ushnik",
+      "name": "Ushnik",
+      "sanskrit": "उष्णिक्",
+      "syllables": 28,
+      "typicalPadas": 3,
+      "padaPattern": [
+        8,
+        8,
+        12
+      ],
+      "atichandas": false,
+      "source": "Pingala Chandaḥsūtra 3.2"
+    },
+    {
+      "id": "vedic_anushtubh",
+      "name": "Anushtubh",
+      "sanskrit": "अनुष्टुप्",
+      "syllables": 32,
+      "typicalPadas": 4,
+      "padaPattern": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "atichandas": false,
+      "source": "Pingala Chandaḥsūtra 3.3"
+    },
+    {
+      "id": "vedic_brihati",
+      "name": "Brihati",
+      "sanskrit": "बृहती",
+      "syllables": 36,
+      "typicalPadas": 4,
+      "padaPattern": [
+        8,
+        8,
+        12,
+        8
+      ],
+      "atichandas": false,
+      "source": "Pingala Chandaḥsūtra 3.4"
+    },
+    {
+      "id": "vedic_pankti",
+      "name": "Pankti",
+      "sanskrit": "पङ्क्तिः",
+      "syllables": 40,
+      "typicalPadas": 5,
+      "padaPattern": [
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "atichandas": false,
+      "source": "Pingala Chandaḥsūtra 3.5"
+    },
+    {
+      "id": "vedic_trishtubh",
+      "name": "Trishtubh",
+      "sanskrit": "त्रिष्टुप्",
+      "syllables": 44,
+      "typicalPadas": 4,
+      "padaPattern": [
+        11,
+        11,
+        11,
+        11
+      ],
+      "atichandas": false,
+      "source": "Pingala Chandaḥsūtra 3.6"
+    },
+    {
+      "id": "vedic_jagati",
+      "name": "Jagati",
+      "sanskrit": "जगती",
+      "syllables": 48,
+      "typicalPadas": 4,
+      "padaPattern": [
+        12,
+        12,
+        12,
+        12
+      ],
+      "atichandas": false,
+      "source": "Pingala Chandaḥsūtra 3.7"
+    },
+    {
+      "id": "vedic_atijagati",
+      "name": "Atijagati",
+      "sanskrit": "अतिजगती",
+      "syllables": 52,
+      "typicalPadas": 4,
+      "padaPattern": [
+        13,
+        13,
+        13,
+        13
+      ],
+      "atichandas": true,
+      "source": "Pingala Chandaḥsūtra 4.1",
+      "recitationCaveat": "Atichandas: verify Yajus prose/Sāman stobha exclusions before strict syllable count."
+    },
+    {
+      "id": "vedic_shakvari",
+      "name": "Shakvari",
+      "sanskrit": "शक्वरी",
+      "syllables": 56,
+      "typicalPadas": 4,
+      "padaPattern": [
+        14,
+        14,
+        14,
+        14
+      ],
+      "atichandas": true,
+      "source": "Pingala Chandaḥsūtra 4.2",
+      "recitationCaveat": "Atichandas: check iyaṃ/uvaṃ vowel resolution (yaṇ-vyūha) in Ṛgvedic recitation."
+    },
+    {
+      "id": "vedic_atishakvari",
+      "name": "Atishakvari",
+      "sanskrit": "अतिशक्वरी",
+      "syllables": 60,
+      "typicalPadas": 4,
+      "padaPattern": [
+        15,
+        15,
+        15,
+        15
+      ],
+      "atichandas": true,
+      "source": "Pingala Chandaḥsūtra 4.3",
+      "recitationCaveat": "Atichandas: verify Sāman melodic elongations before syllable scan."
+    },
+    {
+      "id": "vedic_ashti",
+      "name": "Ashti",
+      "sanskrit": "अष्टिः",
+      "syllables": 64,
+      "typicalPadas": 4,
+      "padaPattern": [
+        16,
+        16,
+        16,
+        16
+      ],
+      "atichandas": true,
+      "source": "Pingala Chandaḥsūtra 4.4",
+      "recitationCaveat": "Atichandas: common in Ṛgvedic hymns with 5-pada or 4-pada splits."
+    },
+    {
+      "id": "vedic_atyashti",
+      "name": "Atyashti",
+      "sanskrit": "अत्यष्टिः",
+      "syllables": 68,
+      "typicalPadas": 4,
+      "padaPattern": [
+        17,
+        17,
+        17,
+        17
+      ],
+      "atichandas": true,
+      "source": "Pingala Chandaḥsūtra 4.5",
+      "recitationCaveat": "Atichandas: verify Yajus prose boundaries before applying meter."
+    },
+    {
+      "id": "vedic_dhriti",
+      "name": "Dhriti",
+      "sanskrit": "धृतिः",
+      "syllables": 72,
+      "typicalPadas": 4,
+      "padaPattern": [
+        18,
+        18,
+        18,
+        18
+      ],
+      "atichandas": true,
+      "source": "Pingala Chandaḥsūtra 4.6",
+      "recitationCaveat": "Atichandas: verify Yajus/Sāman recitation rules."
+    },
+    {
+      "id": "vedic_atidhriti",
+      "name": "Atidhriti",
+      "sanskrit": "अतिधृतिः",
+      "syllables": 76,
+      "typicalPadas": 4,
+      "padaPattern": [
+        19,
+        19,
+        19,
+        19
+      ],
+      "atichandas": true,
+      "source": "Pingala Chandaḥsūtra 4.7",
+      "recitationCaveat": "Atidhriti (76): check multi-strophe division before scan."
+    }
+  ],
+  "bhashaMatra": [
+    {
+      "id": "doha",
+      "name": "Doha",
+      "sanskrit": "दोहा",
+      "matras": [
+        13,
+        11,
+        13,
+        11
+      ],
+      "endRule": "EVEN_END_GL",
+      "yati": [
+        13
+      ],
+      "source": "Prākṛta-Paiṅgalam / Classical Hindi Piṅgala"
+    },
+    {
+      "id": "soratha",
+      "name": "Soratha",
+      "sanskrit": "सोरठा",
+      "matras": [
+        11,
+        13,
+        11,
+        13
+      ],
+      "endRule": "ODD_END_GL",
+      "yati": [
+        11
+      ],
+      "source": "Prākṛta-Paiṅgalam / Classical Hindi Piṅgala"
+    },
+    {
+      "id": "chaupai",
+      "name": "Chaupai",
+      "sanskrit": "चौपाई",
+      "matras": [
+        16,
+        16,
+        16,
+        16
+      ],
+      "endRule": "CHAUPAI_NO_GL_OR_LGL",
+      "yati": [
+        16
+      ],
+      "source": "Prākṛta-Paiṅgalam / Classical Hindi Piṅgala"
+    },
+    {
+      "id": "rola",
+      "name": "Rola",
+      "sanskrit": "रोला",
+      "matras": [
+        24,
+        24,
+        24,
+        24
+      ],
+      "endRule": "ALL_END_GG_OR_LL",
+      "yati": [
+        11
+      ],
+      "source": "Classical Hindi Piṅgala"
+    },
+    {
+      "id": "gitika",
+      "name": "Gitika",
+      "sanskrit": "गीतिका (हिन्दी)",
+      "matras": [
+        26,
+        26,
+        26,
+        26
+      ],
+      "endRule": "ALL_END_LG",
+      "yati": [
+        14
+      ],
+      "source": "Classical Hindi Piṅgala"
+    },
+    {
+      "id": "harigitika",
+      "name": "Harigitika",
+      "sanskrit": "हरिगीतिका",
+      "matras": [
+        28,
+        28,
+        28,
+        28
+      ],
+      "endRule": "ALL_END_LG",
+      "yati": [
+        16
+      ],
+      "source": "Classical Hindi Piṅgala"
+    },
+    {
+      "id": "barvai",
+      "name": "Barvai",
+      "sanskrit": "बरवै",
+      "matras": [
+        12,
+        7,
+        12,
+        7
+      ],
+      "endRule": "ALL_END_L",
+      "yati": [
+        12
+      ],
+      "source": "Avadhi / Classical Hindi Piṅgala"
+    },
+    {
+      "id": "ullala",
+      "name": "Ullala",
+      "sanskrit": "उल्लाला",
+      "matras": [
+        15,
+        13,
+        15,
+        13
+      ],
+      "endRule": "NONE",
+      "yati": [
+        15
+      ],
+      "source": "Prākṛta-Paiṅgalam / Classical Hindi Piṅgala"
+    }
+  ],
+  "savaiyaByPattern": {
+    "GLLGLLGLLGLLGLLGLLGLLG": {
+      "id": "madira_savaiya",
+      "primaryName": "Madira Savaiya",
+      "sanskrit": "मदिरा सवैया",
+      "syllablesPerPada": 22,
+      "gana": "भभभभभभभग",
+      "pattern": "GLLGLLGLLGLLGLLGLLGLLG",
+      "yati": [
+        10
+      ],
+      "source": "Classical Hindi / Braj Piṅgala"
+    },
+    "GLLGLLGLLGLLGLLGLLGLLGG": {
+      "id": "mattagayanda_savaiya",
+      "primaryName": "Mattagayanda Savaiya",
+      "sanskrit": "मत्तगयन्द सवैया",
+      "syllablesPerPada": 23,
+      "gana": "भभभभभभभगग",
+      "pattern": "GLLGLLGLLGLLGLLGLLGLLGG",
+      "yati": [
+        12
+      ],
+      "source": "Classical Hindi / Braj Piṅgala"
+    },
+    "LLGLLGLLGLLGLLGLLGLLGLLG": {
+      "id": "durmila_savaiya",
+      "primaryName": "Durmila Savaiya",
+      "sanskrit": "दुर्मिल सवैया",
+      "syllablesPerPada": 24,
+      "gana": "सससससससस",
+      "pattern": "LLGLLGLLGLLGLLGLLGLLGLLG",
+      "yati": [
+        12
+      ],
+      "source": "Classical Hindi / Braj Piṅgala"
+    },
+    "GLLGLLGLLGLLGLLGLLGLLGLL": {
+      "id": "kirita_savaiya",
+      "primaryName": "Kirita Savaiya",
+      "sanskrit": "किरीट सवैया",
+      "syllablesPerPada": 24,
+      "gana": "भभभभभभभभ",
+      "pattern": "GLLGLLGLLGLLGLLGLLGLLGLL",
+      "yati": [
+        12
+      ],
+      "source": "Classical Hindi / Braj Piṅgala"
+    }
+  },
+  "aksharaBridges": [
+    {
+      "id": "manaharana_kavitta",
+      "name": "Manaharana Ghanakshari (Kavitta)",
+      "sanskrit": "मनहरण घनाक्षरी (कवित्त)",
+      "syllablesPerPada": 31,
+      "yati": [
+        8,
+        16,
+        24
+      ],
+      "endWeight": "G",
+      "source": "Classical Hindi / Braj Piṅgala"
+    }
+  ],
+  "sha256": "ff9ebdcc5a299f3074cb2888b86cf13d1535b2d1e5cc7fdfbe144be39430be22"
+}

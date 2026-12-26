@@ -5,7 +5,7 @@
  * Backed by ShastraDrivenProsodyEngine (v6.1).
  * - Zero external dependencies, zero path aliases, ES2020-compatible stdlib only.
  * - Exact UTF-16 `lineIndex`, `charStart`, and `charEnd` spans within `\n`-split lines.
- * - Supports 25 Samavritta meters, Upajati (including Arsha variants), 4-pada & 6-pada Anushtubh
+ * - Supports 39 Samavritta meters, 7 Ardhasamavritta meters, Upajati (including Arsha variants), 4-pada & 6-pada Anushtubh
  *   (Pathya + Vipulas + Arsha), Vedic Chandas (Nicrit/Bhurik/Virat/Svarat + Yan-Vyuha),
  *   Arya / Giti, Paninian Yati analysis, and Prose detection.
  */
@@ -23,6 +23,7 @@ import {
   scanShikshaSyllables,
   SHASTRA_ARDHASAMAVRITTA_CATALOG,
   SHASTRA_RULE_REGISTRY,
+  SHASTRA_SAMAVRITTA_CATALOG,
   ShastraDrivenProsodyEngine,
   shastraProsodyEngine,
   splitIntoShastraPadas,
@@ -152,33 +153,8 @@ interface MeterDefinition {
   pattern: string;
 }
 
-const METER_CATALOG: readonly MeterDefinition[] = [
-  { name: 'Pramanika', sanskrit: 'प्रमाणिका', syllablesPerPada: 8, pattern: 'LGLGLGLG' },
-  { name: 'Vidyunmala', sanskrit: 'विद्युन्माला', syllablesPerPada: 8, pattern: 'GGGGGGGG' },
-  { name: 'Indravajra', sanskrit: 'इन्द्रवज्रा', syllablesPerPada: 11, pattern: 'GGLGGLLGLGG' },
-  { name: 'Upendravajra', sanskrit: 'उपेन्द्रवज्रा', syllablesPerPada: 11, pattern: 'LGLGGLLGLGG' },
-  { name: 'Shalini', sanskrit: 'शालिनी', syllablesPerPada: 11, pattern: 'GGGGGLGGLGG' },
-  { name: 'Rathoddhata', sanskrit: 'रथोद्धता', syllablesPerPada: 11, pattern: 'GLGLLLGLGLG' },
-  { name: 'Svagata', sanskrit: 'स्वागता', syllablesPerPada: 11, pattern: 'GLGLLLGLLGG' },
-  { name: 'Dodhaka', sanskrit: 'दोधकम्', syllablesPerPada: 11, pattern: 'GLLGLLGLLGG' },
-  { name: 'Vamshastha', sanskrit: 'वंशस्थम्', syllablesPerPada: 12, pattern: 'LGLGGLLGLGLG' },
-  { name: 'Indravamsha', sanskrit: 'इन्द्रवंशा', syllablesPerPada: 12, pattern: 'GGLGGLLGLGLG' },
-  { name: 'Bhujangaprayata', sanskrit: 'भुजङ्गप्रयातम्', syllablesPerPada: 12, pattern: 'LGGLGGLGGLGG' },
-  { name: 'Drutavilambita', sanskrit: 'द्रुतविलम्बितम्', syllablesPerPada: 12, pattern: 'LLLGLLGLLGLG' },
-  { name: 'Totaka', sanskrit: 'तोटकम्', syllablesPerPada: 12, pattern: 'LLGLLGLLGLLG' },
-  { name: 'Sragvini', sanskrit: 'स्रग्विणी', syllablesPerPada: 12, pattern: 'GLGGLGGLGGLG' },
-  { name: 'Praharshini', sanskrit: 'प्रहर्षिणी', syllablesPerPada: 13, pattern: 'GGGLLLLGLGLGG' },
-  { name: 'Ruchira', sanskrit: 'रुचिरा', syllablesPerPada: 13, pattern: 'LGLGLLLLGLGLG' },
-  { name: 'Vasantatilaka', sanskrit: 'वसन्ततिलका', syllablesPerPada: 14, pattern: 'GGLGLLLGLLGLGG' },
-  { name: 'Malini', sanskrit: 'मालिनी', syllablesPerPada: 15, pattern: 'LLLLLLGGGLGGLGG' },
-  { name: 'Panchachamara', sanskrit: 'पञ्चचामरम्', syllablesPerPada: 16, pattern: 'LGLGLGLGLGLGLGLG' },
-  { name: 'Shikharini', sanskrit: 'शिखरिणी', syllablesPerPada: 17, pattern: 'LGGGGGLLLLLGGLLLG' },
-  { name: 'Mandakranta', sanskrit: 'मन्दाक्रान्ता', syllablesPerPada: 17, pattern: 'GGGGLLLLLGGLGGLGG' },
-  { name: 'Harini', sanskrit: 'हरिणी', syllablesPerPada: 17, pattern: 'LLLLLGGGGGLGLLGLG' },
-  { name: 'Prithvi', sanskrit: 'पृथ्वी', syllablesPerPada: 17, pattern: 'LGLLLGLGLLLGLGGLG' },
-  { name: 'Shardulavikridita', sanskrit: 'शार्दूलविक्रीडितम्', syllablesPerPada: 19, pattern: 'GGGLLGLGLLLGGGLGGLG' },
-  { name: 'Sragdhara', sanskrit: 'स्रग्धरा', syllablesPerPada: 21, pattern: 'GGGGLGGLLLLLLGGLGGLGG' },
-];
+// Single source of truth: derived directly from SHASTRA_SAMAVRITTA_CATALOG (39 Samavṛtta meters).
+const METER_CATALOG: readonly MeterDefinition[] = SHASTRA_SAMAVRITTA_CATALOG;
 
 // --- Devanagari Unicode Character Classification (Sandhi & AutoFix Helpers) ---
 

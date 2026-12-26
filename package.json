@@ -11,10 +11,12 @@
     "test": "vitest run",
     "audit:prosody": "tsx scripts/generateProsodyAuditsJson.ts",
     "audit:grammar": "tsx scripts/auditGrammar.ts",
-    "audit:all": "npm run audit:prosody && npm run audit:grammar",
+    "audit:chandas-diff": "tsx scripts/verifyChandasDifferential.ts",
+    "audit:all": "npm run audit:prosody && npm run audit:grammar && npm run audit:chandas-diff",
     "build:search-index": "tsx scripts/buildSearchIndex.ts",
     "build:panini-link": "tsx scripts/buildPaniniKnowledgeLink.ts",
     "build:dhatu-manifest": "tsx scripts/buildDhatuManifest.ts",
+    "build:chandas-catalog": "tsx scripts/buildChandasCatalog.ts",
     "panini:pipeline": "bash scripts/run_panini_pipeline.sh"
   },
   "dependencies": {

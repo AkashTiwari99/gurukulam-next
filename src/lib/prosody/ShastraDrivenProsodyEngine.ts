@@ -321,25 +321,67 @@ export const SHASTRA_ARDHASAMAVRITTA_CATALOG: readonly ArdhasamavrittaSpec[] = [
     evenLength: 11,
     evenPattern: 'LLGGLLGLGLG', // स-भ-र-ल-ग (सम पाद: ११ अक्षराणि)
   },
+  {
+    name: 'Aparavaktra',
+    sanskrit: 'अपरावक्त्रम्',
+    oddLength: 11,
+    oddPattern: 'LLLLLLGLGLG', // न-न-र-ल-ग (विषम पाद: ११ अक्षराणि)
+    evenLength: 12,
+    evenPattern: 'LLLLGLLGLGLG', // न-ज-ज-र (सम पाद: १२ अक्षराणि)
+  },
+  {
+    name: 'Vegavati',
+    sanskrit: 'वेगवती',
+    oddLength: 10,
+    oddPattern: 'LLGLLGLLGG', // स-स-स-ग (विषम पाद: १० अक्षराणि)
+    evenLength: 11,
+    evenPattern: 'GLLGLLGLLGG', // भ-भ-भ-ग-ग (सम पाद: ११ अक्षराणि)
+  },
+  {
+    name: 'Ketumati',
+    sanskrit: 'केतुमती',
+    oddLength: 10,
+    oddPattern: 'LLGLGLLLGG', // स-ज-स-ग (विषम पाद: १० अक्षराणि)
+    evenLength: 10,
+    evenPattern: 'GLLGLGLLLG', // भ-र-न-ग (सम पाद: १० अक्षराणि)
+  },
+  {
+    name: 'Harinapluta',
+    sanskrit: 'हरिणप्लुता',
+    oddLength: 11,
+    oddPattern: 'LLGLLGLLGLG', // स-स-स-ल-ग (विषम पाद: ११ अक्षराणि)
+    evenLength: 12,
+    evenPattern: 'LLLGLLGLLGLG', // न-भ-भ-र (सम पाद: १२ अक्षराणि)
+  },
 ];
 
 export const SHASTRA_SAMAVRITTA_CATALOG: readonly SamavrittaSpec[] = [
+  { name: 'Tanumadhya', sanskrit: 'तनूमध्या', syllablesPerPada: 6, pattern: 'GGLLGG' },
+  { name: 'Shashivadana', sanskrit: 'शशिवदना', syllablesPerPada: 6, pattern: 'LLLLGG' },
   { name: 'Pramanika', sanskrit: 'प्रमाणिका', syllablesPerPada: 8, pattern: 'LGLGLGLG' },
   { name: 'Vidyunmala', sanskrit: 'विद्युन्माला', syllablesPerPada: 8, pattern: 'GGGGGGGG', yatiPositions: [4] },
+  { name: 'Bhujagashishubhrita', sanskrit: 'भुजगशिशुभृता', syllablesPerPada: 9, pattern: 'LLLLLLGGG', yatiPositions: [7] },
+  { name: 'Rukmavati', sanskrit: 'रुक्मवती', syllablesPerPada: 10, pattern: 'GLLGGGLLGG' },
+  { name: 'Matta', sanskrit: 'मत्ता', syllablesPerPada: 10, pattern: 'GGGGLLLLGG', yatiPositions: [4] },
+  { name: 'Manorama', sanskrit: 'मनोरमा', syllablesPerPada: 10, pattern: 'LLLGLGLGLG' },
   { name: 'Indravajra', sanskrit: 'इन्द्रवज्रा', syllablesPerPada: 11, pattern: 'GGLGGLLGLGG' },
   { name: 'Upendravajra', sanskrit: 'उपेन्द्रवज्रा', syllablesPerPada: 11, pattern: 'LGLGGLLGLGG' },
   { name: 'Shalini', sanskrit: 'शालिनी', syllablesPerPada: 11, pattern: 'GGGGGLGGLGG', yatiPositions: [4] },
   { name: 'Rathoddhata', sanskrit: 'रथोद्धता', syllablesPerPada: 11, pattern: 'GLGLLLGLGLG' },
   { name: 'Svagata', sanskrit: 'स्वागता', syllablesPerPada: 11, pattern: 'GLGLLLGLLGG' },
   { name: 'Dodhaka', sanskrit: 'दोधकम्', syllablesPerPada: 11, pattern: 'GLLGLLGLLGG' },
+  { name: 'Sumukhi', sanskrit: 'सुमुखी', syllablesPerPada: 11, pattern: 'LLLLGLLGLLG' },
   { name: 'Vamshastha', sanskrit: 'वंशस्थम्', syllablesPerPada: 12, pattern: 'LGLGGLLGLGLG' },
   { name: 'Indravamsha', sanskrit: 'इन्द्रवंशा', syllablesPerPada: 12, pattern: 'GGLGGLLGLGLG' },
   { name: 'Bhujangaprayata', sanskrit: 'भुजङ्गप्रयातम्', syllablesPerPada: 12, pattern: 'LGGLGGLGGLGG' },
   { name: 'Drutavilambita', sanskrit: 'द्रुतविलम्बितम्', syllablesPerPada: 12, pattern: 'LLLGLLGLLGLG' },
   { name: 'Totaka', sanskrit: 'तोटकम्', syllablesPerPada: 12, pattern: 'LLGLLGLLGLLG' },
   { name: 'Sragvini', sanskrit: 'स्रग्विणी', syllablesPerPada: 12, pattern: 'GLGGLGGLGGLG' },
+  { name: 'Pramitakshara', sanskrit: 'प्रमिताक्षरा', syllablesPerPada: 12, pattern: 'LLGLGLLLGLLG' },
+  { name: 'Priyamvada', sanskrit: 'प्रियंवदा', syllablesPerPada: 12, pattern: 'LLLGLLLGLGLG' },
   { name: 'Praharshini', sanskrit: 'प्रहर्षिणी', syllablesPerPada: 13, pattern: 'GGGLLLLGLGLGG', yatiPositions: [3] },
   { name: 'Ruchira', sanskrit: 'रुचिरा', syllablesPerPada: 13, pattern: 'LGLGLLLLGLGLG', yatiPositions: [4] },
+  { name: 'Manjubhashini', sanskrit: 'मञ्जुभाषिणी', syllablesPerPada: 13, pattern: 'LLGLGLLLGLGLG', yatiPositions: [5] },
   { name: 'Vasantatilaka', sanskrit: 'वसन्ततिलका', syllablesPerPada: 14, pattern: 'GGLGLLLGLLGLGG', yatiPositions: [8] },
   { name: 'Malini', sanskrit: 'मालिनी', syllablesPerPada: 15, pattern: 'LLLLLLGGGLGGLGG', yatiPositions: [8] },
   { name: 'Panchachamara', sanskrit: 'पञ्चचामरम्', syllablesPerPada: 16, pattern: 'LGLGLGLGLGLGLGLG' },
@@ -347,14 +389,25 @@ export const SHASTRA_SAMAVRITTA_CATALOG: readonly SamavrittaSpec[] = [
   { name: 'Mandakranta', sanskrit: 'मन्दाक्रान्ता', syllablesPerPada: 17, pattern: 'GGGGLLLLLGGLGGLGG', yatiPositions: [4, 10] },
   { name: 'Harini', sanskrit: 'हरिणी', syllablesPerPada: 17, pattern: 'LLLLLGGGGGLGLLGLG', yatiPositions: [6, 10] },
   { name: 'Prithvi', sanskrit: 'पृथ्वी', syllablesPerPada: 17, pattern: 'LGLLLGLGLLLGLGGLG', yatiPositions: [8] },
+  { name: 'Vamshapatrapatita', sanskrit: 'वंशपत्रपतितम्', syllablesPerPada: 17, pattern: 'GLLGLGLLLGLLLLLLG', yatiPositions: [10] },
+  { name: 'Kusumitalatavellita', sanskrit: 'कुसुमितलतावेल्लिता', syllablesPerPada: 18, pattern: 'GGGGGLLLLLGGLGGLGG', yatiPositions: [5, 11] },
   { name: 'Shardulavikridita', sanskrit: 'शार्दूलविक्रीडितम्', syllablesPerPada: 19, pattern: 'GGGLLGLGLLLGGGLGGLG', yatiPositions: [12] },
+  { name: 'Suvadana', sanskrit: 'सुवदना', syllablesPerPada: 20, pattern: 'GGGGLGGLLLLLLGGGLLLG', yatiPositions: [7, 14] },
   { name: 'Sragdhara', sanskrit: 'स्रग्धरा', syllablesPerPada: 21, pattern: 'GGGGLGGLLLLLLGGLGGLGG', yatiPositions: [7, 14] },
+  { name: 'Mattakrida', sanskrit: 'मत्तक्रीडा', syllablesPerPada: 23, pattern: 'GGGGGGGGLLLLLLLLLLLLLLG', yatiPositions: [8, 13] },
 ];
 
 export const YATI_CAESURA_MAP: Readonly<Record<string, readonly number[]>> = {
+  Bhujagashishubhrita: [7],
+  Matta: [4],
+  Manjubhashini: [5],
+  Vamshapatrapatita: [10],
+  Kusumitalatavellita: [5, 11],
   Mandakranta: [4, 10],
   Shardulavikridita: [12],
+  Suvadana: [7, 14],
   Sragdhara: [7, 14],
+  Mattakrida: [8, 13],
   Malini: [8],
   Shikharini: [6],
   Vasantatilaka: [8],

@@ -5,9 +5,12 @@ import {
   normalizeRephaKramaDvitva,
   resolvePadaWithBacktracking,
   scanShikshaSyllables,
+  SHASTRA_ARDHASAMAVRITTA_CATALOG,
   SHASTRA_RULE_REGISTRY,
+  SHASTRA_SAMAVRITTA_CATALOG,
   ShastraDrivenProsodyEngine,
   shastraProsodyEngine,
+  YATI_CAESURA_MAP,
 } from '../ShastraDrivenProsodyEngine';
 import { analyzeShloka, detectChandas, validateUpajatiPada } from '../../chandasDetector';
 
@@ -532,5 +535,99 @@ describe('ShastraDrivenProsodyEngine v6.1', () => {
     expect(negRes.severity).toBe('ERROR');
     expect(negRes.meterName).toBe('Unknown');
     expect(detectChandas(nonMatchingBroken, { domain: 'ARSHA' }).isValid).toBe(false);
+  });
+
+  it('maintains valid, collision-free SHASTRA_SAMAVRITTA_CATALOG (39) and SHASTRA_ARDHASAMAVRITTA_CATALOG (7)', () => {
+    expect(SHASTRA_SAMAVRITTA_CATALOG).toHaveLength(39);
+    const samaPatterns = new Map<string, string>();
+    for (const meter of SHASTRA_SAMAVRITTA_CATALOG) {
+      expect(meter.pattern).toMatch(/^[LG]+$/);
+      expect(meter.pattern).toHaveLength(meter.syllablesPerPada);
+      expect(samaPatterns.get(meter.pattern), `Collision for ${meter.name}`).toBeUndefined();
+      samaPatterns.set(meter.pattern, meter.name);
+
+      if (meter.yatiPositions) {
+        let prev = 0;
+        for (const pos of meter.yatiPositions) {
+          expect(pos, `${meter.name} yati out of bounds`).toBeGreaterThan(prev);
+          expect(pos, `${meter.name} yati >= length`).toBeLessThan(meter.syllablesPerPada);
+          prev = pos;
+        }
+        if (YATI_CAESURA_MAP[meter.name]) {
+          expect(YATI_CAESURA_MAP[meter.name]).toEqual(meter.yatiPositions);
+        }
+      }
+    }
+
+    expect(SHASTRA_ARDHASAMAVRITTA_CATALOG).toHaveLength(7);
+    const ardhaPatterns = new Map<string, string>();
+    for (const meter of SHASTRA_ARDHASAMAVRITTA_CATALOG) {
+      expect(meter.oddPattern).toMatch(/^[LG]+$/);
+      expect(meter.evenPattern).toMatch(/^[LG]+$/);
+      expect(meter.oddPattern).toHaveLength(meter.oddLength);
+      expect(meter.evenPattern).toHaveLength(meter.evenLength);
+      const key = `${meter.oddPattern}|${meter.evenPattern}`;
+      expect(ardhaPatterns.get(key), `Ardhasamavritta collision for ${meter.name}`).toBeUndefined();
+      ardhaPatterns.set(key, meter.name);
+    }
+    expect(YATI_CAESURA_MAP.Mattakrida).toEqual([8, 13]);
+  });
+
+  it('recognizes newly added classical meters (incl. 6-syllable Tanumadhya without tripping prose guard) and rejects short prose', () => {
+    // Verify 6-syllable Tanumadhya (GGLLGG: त-य) is NOT misclassified as prose.
+    // भा-सा-त-नु-म-ध्या -> G(भा) G(सा) L(त) L(नु) G(म via ध्या) G(ध्या)
+    const tanumadhya =
+      'भासा तनुमध्या\n' +
+      'भासा तनुमध्या ।\n' +
+      'भासा तनुमध्या\n' +
+      'भासा तनुमध्या ॥';
+    const tanuRes = detectChandas(tanumadhya, { genre: 'CLASSICAL' });
+    expect(tanuRes.meterName).toBe('Tanumadhya');
+    expect(tanuRes.isValid).toBe(true);
+
+    // Shashivadana (LLLLGG: न-य)
+    const shashivadana =
+      'शशिवदना सा\n' +
+      'शशिवदना सा ।\n' +
+      'शशिवदना सा\n' +
+      'शशिवदना सा ॥';
+    const shashiRes = detectChandas(shashivadana, { genre: 'CLASSICAL' });
+    // Note: श(L)शि(L)व(L)द(L)ना(G)सा(G) -> LLLLGG
+    expect(shashiRes.meterName).toBe('Shashivadana');
+    expect(shashiRes.isValid).toBe(true);
+
+    // Manjubhashini (13 syl: सजसजग = LLGLGLLLGLGLG, yati [5])
+    const manjubhashini =
+      'सुजनावनाय खलदण्डनाय च\n' +
+      'पुनरेव धर्मरचनाय चासकृत् ।\n' +
+      'सुजनावनाय खलदण्डनाय च\n' +
+      'पुनरेव धर्मरचनाय चासकृत् ॥';
+    const manjuRes = detectChandas(manjubhashini, { genre: 'CLASSICAL' });
+    expect(manjuRes.meterName).toBe('Manjubhashini');
+    expect(manjuRes.isValid).toBe(true);
+
+    // Aparavaktra (odd 11: ननरलग = LLLLLLGLGLG, even 12: नजजर = LLLLGLLGLGLG)
+    // Note: Kiratarjuniyam 15.15 (proper 4-pada split)
+    const aparavaktra =
+      'अथ हिमशुचिभस्मभूषितं\n' +
+      'शिरसि विराजितमिन्दुलेखया ।\n' +
+      'स्ववपुरतिमनोहरं हरं\n' +
+      'दधतमुदीक्ष्य ननाम पाण्डवः ॥';
+    const aparaRes = detectChandas(aparavaktra, { genre: 'CLASSICAL' });
+    expect(aparaRes.meterName).toBe('Aparavaktra');
+    expect(aparaRes.isValid).toBe(true);
+
+    // Short single-line prose guard regression
+    for (const prose of [
+      'रामः गच्छति । रामस्य सह प्रणमित्वा',
+      'हरी एतौ विष्णू इमौ',
+      'रामः वनं गच्छति।',
+    ]) {
+      const pRes = detectChandas(prose);
+      expect(pRes.meterType, prose).toBe('prose');
+      expect(pRes.padas, prose).toEqual([]);
+      expect(pRes.syllablesPerPada, prose).toEqual([]);
+      expect(pRes.diagnostics, prose).toEqual([]);
+    }
   });
 });

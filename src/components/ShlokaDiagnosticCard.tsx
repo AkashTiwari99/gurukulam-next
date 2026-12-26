@@ -16,11 +16,22 @@ import React from 'react';
 import { useScript } from '@/context/ScriptContext';
 import { detectChandas, type ShlokaDiagnostic } from '@/lib/chandasDetector';
 import { formatShlokaLines, getShlokaMeterClass } from '@/lib/formatShloka';
+import {
+  buildGanaSpans,
+  classifyVedicSyllableTotal,
+  findExtendedMeterMetadata,
+  matchExtendedChandas,
+  toDevanagariNumeral,
+  type ExtendedChandasCatalog,
+  type ExtendedMeterMatch,
+  type ExtendedMeterMetadata,
+} from '@/lib/prosody/extendedChandasCatalog';
 import { getScriptFontClass, transliterate } from '@/lib/transliterate';
 
 export interface ShlokaDiagnosticCardProps {
   text: string;
   proofreadMode?: boolean;
+  extendedCatalog?: ExtendedChandasCatalog | null;
   onApplyFix?: (fix: {
     lineIndex: number;
     charStart: number;
@@ -80,6 +91,7 @@ function renderHighlightedLine(
 export function ShlokaDiagnosticCard({
   text,
   proofreadMode = false,
+  extendedCatalog = null,
   onApplyFix,
 }: ShlokaDiagnosticCardProps) {
   const { script, t } = useScript();
@@ -126,6 +138,28 @@ export function ShlokaDiagnosticCard({
 
   const diagnostics = result.diagnostics || [];
   const hasErrors = diagnostics.some((d) => d.severity === 'error');
+  const extendedMatch: ExtendedMeterMatch | null =
+    !result.isValid && result.meterType === 'unknown' && result.padas.length > 0
+      ? matchExtendedChandas(
+          result.padas.map((p) => p.pattern),
+          extendedCatalog
+        )
+      : null;
+  const meterMeta: ExtendedMeterMetadata | ExtendedMeterMatch | null =
+    extendedMatch ??
+    (result.meterType !== 'unknown'
+      ? findExtendedMeterMetadata(result.meterName, extendedCatalog)
+      : null);
+  const vedicInfo =
+    result.vedicAnalysis && extendedCatalog
+      ? classifyVedicSyllableTotal(
+          result.syllablesPerPada.reduce((acc, n) => acc + n, 0),
+          extendedCatalog
+        )
+      : null;
+  const effectiveValid = result.isValid || Boolean(extendedMatch);
+  const effectiveName = extendedMatch ? extendedMatch.primaryName : result.meterName;
+  const effectiveSanskrit = extendedMatch ? extendedMatch.sanskrit : result.meterSanskrit;
   const firstFixable = diagnostics.find((d) => Boolean(d.autoFix));
   const canApplyFix = Boolean(onApplyFix && firstFixable?.autoFix);
   const applyFixLabel = t('reader.applyFix');
@@ -134,7 +168,9 @@ export function ShlokaDiagnosticCard({
     : applyFixLabel;
 
   let diagnosticMessage = 'छन्द शुद्ध है।';
-  if (diagnostics.length > 0) {
+  if (extendedMatch) {
+    diagnosticMessage = 'छन्द शुद्ध है (विस्तृत शास्त्रीय कोश से सत्यापित)।';
+  } else if (diagnostics.length > 0) {
     diagnosticMessage = hasErrors
       ? 'छन्द दोष पाए गए। सुधारें।'
       : 'छन्द चेतावनियाँ पाई गईं। सुधारें।';
@@ -147,12 +183,12 @@ export function ShlokaDiagnosticCard({
       {/* Meter badge: name + syllables + छन्दः शुद्धम् when valid */}
       <div
         className={`shloka-meter-badge ${
-          result.isValid ? 'shloka-meter-valid' : 'shloka-meter-invalid'
+          effectiveValid ? 'shloka-meter-valid' : 'shloka-meter-invalid'
         }`}
       >
-        <span>{result.meterSanskrit ? `${result.meterName} (${result.meterSanskrit})` : result.meterName}</span>
+        <span>{effectiveSanskrit ? `${effectiveName} (${effectiveSanskrit})` : effectiveName}</span>
         {result.syllablesPerPada.length > 0 ? ` • ${result.syllablesPerPada.join(',')}` : ''}
-        {result.isValid ? ' • छन्दः शुद्धम्' : ''}
+        {effectiveValid ? ' • छन्दः शुद्धम्' : ''}
       </div>
 
       {/* Verse lines with safe JSX <mark> highlights (Devanagari only so UTF-16 offsets stay aligned) */}
@@ -191,6 +227,40 @@ export function ShlokaDiagnosticCard({
 
         {result.arshaNote && (
           <p className="diagnostic-suggestion">{result.arshaNote}</p>
+        )}
+
+        {vedicInfo?.recitationCaveat && (
+          <p className="diagnostic-suggestion">
+            {vedicInfo.labelSanskrit} ({vedicInfo.meter.source}): {vedicInfo.recitationCaveat}
+          </p>
+        )}
+
+        {meterMeta && (
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-textSecondary">
+            {meterMeta.jati && (
+              <span className="inline-flex items-center rounded border border-black/10 px-2 py-0.5 dark:border-white/10">
+                जातिः {meterMeta.jati}
+              </span>
+            )}
+            {meterMeta.gana && (
+              <span className="inline-flex items-center rounded border border-black/10 px-2 py-0.5 dark:border-white/10">
+                गणाः {meterMeta.gana}
+              </span>
+            )}
+            {meterMeta.yati && meterMeta.yati.length > 0 && (
+              <span className="inline-flex items-center rounded border border-black/10 px-2 py-0.5 dark:border-white/10">
+                यतिः {meterMeta.yati.map(toDevanagariNumeral).join(', ')}
+              </span>
+            )}
+            {meterMeta.aliases.length > 0 && (
+              <span className="inline-flex items-center rounded border border-black/10 px-2 py-0.5 dark:border-white/10">
+                पर्यायः {meterMeta.aliases.map((a) => a.sanskrit || a.name).join(', ')}
+              </span>
+            )}
+            <span className="inline-flex items-center rounded border border-black/10 px-2 py-0.5 text-textMuted dark:border-white/10">
+              {meterMeta.source}
+            </span>
+          </div>
         )}
 
         {(result.firedShastraRules?.length || result.yatiWarnings?.length) ? (
@@ -272,7 +342,89 @@ export function ShlokaDiagnosticCard({
           </button>
 
           {prastaraOpen && (
-            <div className="prastara-panel">
+            <div className="prastara-panel space-y-4">
+              {/* Aligned छन्दोविश्लेषणम् Matrix (1..N indices, Guru/Laghu contrast, yati divider, merged gaṇa row) */}
+              {result.padas.every((p) => p.syllableCount === result.padas[0]!.syllableCount) && (
+                <div className="overflow-x-auto rounded-lg border border-black/10 dark:border-white/10">
+                  <table className="w-full border-collapse text-center text-sm">
+                    <caption className="sr-only">छन्दोविश्लेषणम्: अक्षर-क्रम, लघु-गुरु, यति एवं गण</caption>
+                    <thead>
+                      <tr className="border-b border-black/10 bg-black/[0.03] text-xs text-textMuted dark:border-white/10 dark:bg-white/[0.04]">
+                        <th scope="col" className="px-2 py-1.5 text-left font-medium">पाद</th>
+                        {result.padas[0]!.syllables.map((_, colIdx) => {
+                          const pos = colIdx + 1;
+                          const isYati = Boolean(meterMeta?.yati?.includes(pos));
+                          return (
+                            <th
+                              key={`h-${colIdx}`}
+                              scope="col"
+                              className={`px-1.5 py-1.5 font-normal tabular-nums ${
+                                isYati ? 'border-r-2 border-accent/60' : ''
+                              }`}
+                            >
+                              {toDevanagariNumeral(pos)}
+                            </th>
+                          );
+                        })}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {result.padas.map((pada) => (
+                        <tr key={`row-${pada.padaIndex}`} className="border-b border-black/5 last:border-b-0 dark:border-white/5">
+                          <th scope="row" className="px-2 py-2 text-left text-xs font-medium text-textSecondary">
+                            {toDevanagariNumeral(pada.padaIndex + 1)}
+                          </th>
+                          {pada.syllables.map((syl, sIdx) => {
+                            const isYati = Boolean(meterMeta?.yati?.includes(sIdx + 1));
+                            const isGuru = syl.weight === 'G';
+                            return (
+                              <td
+                                key={`c-${pada.padaIndex}-${sIdx}`}
+                                className={`px-1.5 py-2 ${isYati ? 'border-r-2 border-accent/60' : ''}`}
+                              >
+                                <span
+                                  className={`block font-adishila text-base leading-tight ${
+                                    isGuru
+                                      ? 'font-semibold text-accent'
+                                      : 'font-normal text-textSecondary'
+                                  }`}
+                                >
+                                  {syl.text}
+                                </span>
+                                <span className="block text-[10px] text-textMuted">
+                                  {isGuru ? 'ग' : 'ल'}
+                                </span>
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                      {(() => {
+                        const spans = buildGanaSpans(
+                          meterMeta?.gana,
+                          result.padas[0]!.syllableCount
+                        );
+                        if (spans.length === 0) return null;
+                        return (
+                          <tr className="border-t border-black/10 bg-black/[0.03] text-xs font-medium text-textSecondary dark:border-white/10 dark:bg-white/[0.04]">
+                            <th scope="row" className="px-2 py-1.5 text-left font-medium">गण</th>
+                            {spans.map((g, gIdx) => (
+                              <td
+                                key={`g-${gIdx}`}
+                                colSpan={g.span}
+                                className="border-l border-black/10 px-1 py-1.5 dark:border-white/10"
+                              >
+                                {g.label}
+                              </td>
+                            ))}
+                          </tr>
+                        );
+                      })()}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
               {result.padas.map((pada) => (
                 <div key={pada.padaIndex} className="prastara-pada">
                   <div className="prastara-pada-header">
@@ -281,9 +433,9 @@ export function ShlokaDiagnosticCard({
                     </span>
                     <span className="prastara-pattern">
                       <span className="prastara-pattern-actual">{pada.pattern}</span>
-                      {pada.expectedPattern && (
+                      {(pada.expectedPattern ?? extendedMatch?.expectedPatterns[pada.padaIndex]) && (
                         <span className="prastara-pattern-expected">
-                          अपेक्षित: {pada.expectedPattern}
+                          अपेक्षित: {pada.expectedPattern ?? extendedMatch?.expectedPatterns[pada.padaIndex]}
                         </span>
                       )}
                     </span>
