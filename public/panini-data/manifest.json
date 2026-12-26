@@ -18,23 +18,23 @@
     },
     "sutras-1-4.json": {
       "path": "sutras-1-4.json",
-      "bytes": 3073718,
-      "sha256": "b742f48372b2171c1f5f83c1759d547bcf99e319f3144f3c665444c77a5d13e0"
+      "bytes": 3066834,
+      "sha256": "7fa5ddb450ce1197edcf1d5a717eea3047112d5cf44f3e88317b6028728db72e"
     },
     "sutras-5-8.json": {
       "path": "sutras-5-8.json",
-      "bytes": 3817846,
-      "sha256": "88d02ea50e5661f7548ea62d728a6744fecd21893c7004d0f4b9b18d099cea4c"
+      "bytes": 3804779,
+      "sha256": "e0636f1efdf7a7a66e40e082ef49b790ada2d0ae2edc1bb89a41cdc4deae6324"
     },
     "commentaries-1-4.json": {
       "path": "commentaries-1-4.json",
-      "bytes": 11157570,
-      "sha256": "4c5b8887b36227e3237a083571ffca7aafa9c110b4941f51c715a215cdda20c4"
+      "bytes": 11150647,
+      "sha256": "966f92fbe5556c7eede4ed9e2c90a956520f0e242b7051b3fefb0493d904c9db"
     },
     "commentaries-5-8.json": {
       "path": "commentaries-5-8.json",
-      "bytes": 9535969,
-      "sha256": "4504235304a1dfc1da567aca5d405ad0b494a55c8484fad6401f74d1c3befc27"
+      "bytes": 9527621,
+      "sha256": "961c2a037efa0c7acdf93b54ed53db896cd3326bed73bbd08e83f2a2b2b6aa6b"
     },
     "shabda-index.json": {
       "path": "shabda-index.json",
@@ -43,8 +43,8 @@
     },
     "shabda-forms.json": {
       "path": "shabda-forms.json",
-      "bytes": 14811779,
-      "sha256": "11f123af126c1ae5dc282aee6b3d7c531c3a89a301e9bf79b7e059ea49b042f4"
+      "bytes": 14811628,
+      "sha256": "48c203c336f0519a245e5ce589afb61f1854867a3b0f276e40138ae9d4921bce"
     },
     "dhatu-index.json": {
       "path": "dhatu-index.json",
@@ -73,8 +73,8 @@
     },
     "dhatu-prayogas.json": {
       "path": "dhatu-prayogas.json",
-      "bytes": 1101560,
-      "sha256": "93268354803e5a984db3ff00d7cee7aa3d470dcaa4a56a83ad9d5a899146beaa"
+      "bytes": 1101546,
+      "sha256": "ebc89647483f1358ded41128fc8cf82cb587d222af8ffa57efa749c738e3585c"
     },
     "prakriya.json": {
       "path": "prakriya.json",
@@ -103,23 +103,23 @@
     },
     "studio-reference.json": {
       "path": "studio-reference.json",
-      "bytes": 224057,
-      "sha256": "9c1be436c872074f53d7e94980191d6df3b2e52be054f9c3278c3e851572ac3f"
+      "bytes": 223973,
+      "sha256": "84c8b6fe1050b9b941cc9c456c211ab5733918ec25633666e4f421c26add5b17"
     },
     "shastra-texts.json": {
       "path": "shastra-texts.json",
-      "bytes": 2399486,
-      "sha256": "99acb2b5f7a42fe99f6b1b6b43d7912668d3f3933aebeac8c8d1c41ce29c7899"
+      "bytes": 2398497,
+      "sha256": "9a946ed894e38c329a9aa6616cc08b3cdea998f3b57ae7866d2f8a2ad1902bca"
     },
     "candrika.json": {
       "path": "candrika.json",
-      "bytes": 3932041,
-      "sha256": "e21d716e82fd631bc3fa8ae6f1f0153a0905cfd479679c94c27d4591882ddb1c"
+      "bytes": 3931800,
+      "sha256": "47a78899e57b1384e7d139f0c5d67b1e01bd18d5bd18c179fc3886a6c627ee83"
     },
     "course-sk.json": {
       "path": "course-sk.json",
-      "bytes": 1494892,
-      "sha256": "39ca921a256ca25c97155054f29174655ca7098225e50f4b6f6f87a0d0434ff4"
+      "bytes": 1491043,
+      "sha256": "a1e00bce839cd523e82b9aca572971c339e40473e99ff8dddf3ae71b92ba6c56"
     }
   }
 }

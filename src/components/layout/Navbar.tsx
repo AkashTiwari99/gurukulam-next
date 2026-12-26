@@ -52,13 +52,14 @@ export function Navbar() {
       { href: '/programs', label: t('nav.programs') },
       { href: '/campus', label: t('nav.campus') },
       { href: '/gallery', label: t('nav.gallery') },
-      { href: '/tools', label: t('nav.tools') },
       { href: '/keyboard', label: t('nav.keyboard') },
       { href: '/shodhan/', label: t('nav.shodhan') },
       { href: '/contact', label: t('nav.contact') },
     ],
     [t]
   );
+
+  const paniniNavLabel = script === 'english' ? 'Pāṇini' : transliterate('पाणिनि', script);
 
   // Close menus on route change
   React.useEffect(() => {
@@ -172,6 +173,18 @@ export function Navbar() {
               }`}
             >
               {t('nav.library')}
+            </Link>
+
+            {/* Prominent Direct Panini Grammar Link */}
+            <Link
+              href="/tools"
+              className={`px-2 py-1 2xl:px-3.5 2xl:py-1.5 rounded-full text-xs 2xl:text-sm font-semibold whitespace-nowrap transition-colors duration-150 border ${fontClass} ${
+                pathname === '/tools' || pathname.startsWith('/tools/')
+                  ? 'bg-accent text-on-accent border-accent'
+                  : 'bg-accent-soft text-accent border-accent/25 hover:bg-accent hover:text-on-accent'
+              }`}
+            >
+              {paniniNavLabel}
             </Link>
 
             {/* Direct Links */}
@@ -430,6 +443,18 @@ export function Navbar() {
                     }`}
                   >
                     {t('nav.library')}
+                  </Link>
+
+                  <Link
+                    href="/tools"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`block px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors truncate border ${fontClass} ${
+                      pathname === '/tools' || pathname.startsWith('/tools/')
+                        ? 'bg-accent text-on-accent border-accent'
+                        : 'bg-accent-soft text-accent border-accent/25 hover:bg-accent hover:text-on-accent'
+                    }`}
+                  >
+                    {script === 'english' ? 'Pāṇini Grammar Studio' : transliterate('पाणिनि व्याकरण स्टूडियो', script)}
                   </Link>
 
                   <div className="border-t border-border-subtle pt-1 mt-1 space-y-0.5">

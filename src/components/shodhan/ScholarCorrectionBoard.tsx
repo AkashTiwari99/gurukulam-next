@@ -914,7 +914,7 @@ export function ScholarCorrectionBoard() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-medium text-accent hover:bg-accent-soft transition-colors shrink-0"
               >
-                <span>समीक्षाधीन (#{pendingInfo.issueNumber})</span>
+                <span>समीक्षाधीन (अंक {pendingInfo.issueNumber})</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
             )}
@@ -1754,7 +1754,7 @@ export function ScholarCorrectionBoard() {
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 rounded-lg border border-accent/30 bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent hover:bg-accent hover:text-on-accent transition-colors"
                         >
-                          <span>समीक्षाधीन (#{pendingInfo.issueNumber})</span>
+                          <span>समीक्षाधीन (अंक {pendingInfo.issueNumber})</span>
                           <ExternalLink className="w-3 h-3" />
                         </a>
                       ) : isLocallySubmitted ? (

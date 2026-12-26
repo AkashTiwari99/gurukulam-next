@@ -58,6 +58,37 @@ export function parseDhatuCodes(rawId: string | undefined): ReadonlyArray<string
   return [...new Set(matches)];
 }
 
+const STRAY_DELIMITERS_RE = /\{\$|\$\}|\{!|!\}|\$|`|&##160;|&#160;/g;
+const HASH_MATRA_MAP: Readonly<Record<string, string>> = {
+  'आ': 'ा',
+  'इ': 'ि',
+  'ई': 'ी',
+  'उ': 'ु',
+  'ऊ': 'ू',
+  'ऋ': 'ृ',
+  'ॠ': 'ॄ',
+  'ऌ': 'ॢ',
+  'ए': 'े',
+  'ऐ': 'ै',
+  'ओ': 'ो',
+  'औ': 'ौ',
+  'ं': 'ं',
+  'ः': 'ः',
+  H: 'ः',
+};
+
+export function sanitizeDisplaySanskrit(raw: string): string {
+  if (!raw) return '';
+  return raw
+    .replace(STRAY_DELIMITERS_RE, '')
+    .replace(/\s*#(आ|इ|ई|उ|ऊ|ऋ|ॠ|ऌ|ए|ऐ|ओ|औ|ं|ः|H)/g, (_, ch: string) => HASH_MATRA_MAP[ch] ?? '')
+    .replace(/#/g, '')
+    .replace(/॥\s*\*\s*॥/g, '॥')
+    .replace(/\*\*/g, '')
+    .replace(/\t/g, ' ')
+    .replace(/[ ]{2,}/g, ' ');
+}
+
 export function parseSanskritMarkup(raw: string): ReadonlyArray<SanskritSegment> {
   if (!raw) return [];
 
@@ -67,7 +98,8 @@ export function parseSanskritMarkup(raw: string): ReadonlyArray<SanskritSegment>
   for (const match of raw.matchAll(TOKEN_RE)) {
     const idx = match.index ?? 0;
     if (idx > lastIndex) {
-      segments.push({ kind: 'text', text: raw.slice(lastIndex, idx) });
+      const cleaned = sanitizeDisplaySanskrit(raw.slice(lastIndex, idx));
+      if (cleaned) segments.push({ kind: 'text', text: cleaned });
     }
 
     const fullMatch = match[0];
@@ -83,18 +115,20 @@ export function parseSanskritMarkup(raw: string): ReadonlyArray<SanskritSegment>
     const braceCitationInner = match[17];
 
     if (anchorHref !== undefined && anchorLabel !== undefined) {
-      const cleanLabel = anchorLabel.replace(/<[^>]+>/g, '');
+      const cleanLabel = sanitizeDisplaySanskrit(anchorLabel.replace(/<[^>]+>/g, ''));
       if (isSafeExternalUrl(anchorHref)) {
         segments.push({ kind: 'link', label: cleanLabel, href: anchorHref.trim() });
       } else {
         segments.push({ kind: 'text', text: cleanLabel });
       }
     } else if (varttikaBangInner !== undefined) {
-      segments.push({ kind: 'varttika', text: varttikaBangInner.trim() });
+      segments.push({ kind: 'varttika', text: sanitizeDisplaySanskrit(varttikaBangInner.trim()) });
     } else if (backtickInner !== undefined) {
-      segments.push({ kind: 'quote', text: backtickInner.trim() });
+      segments.push({ kind: 'quote', text: sanitizeDisplaySanskrit(backtickInner.trim()) });
     } else if (tagName !== undefined && tagInner !== undefined) {
-      const cleanInner = tagInner.replace(/<\/?(?:hl|w|qt|v|x|y|b|big|a)\b[^>]*>/gi, '');
+      const cleanInner = sanitizeDisplaySanskrit(
+        tagInner.replace(/<\/?(?:hl|w|qt|v|x|y|b|big|a)\b[^>]*>/gi, ''),
+      );
       if (tagName === 'v') {
         segments.push({ kind: 'varttika', text: cleanInner });
       } else if (tagName === 'qt' || tagName === 'x' || tagName === 'y') {
@@ -103,7 +137,7 @@ export function parseSanskritMarkup(raw: string): ReadonlyArray<SanskritSegment>
         segments.push({ kind: 'highlight', text: cleanInner });
       }
     } else if (sutraQuoteInner !== undefined) {
-      segments.push({ kind: 'sutraQuote', text: sutraQuoteInner });
+      segments.push({ kind: 'sutraQuote', text: sanitizeDisplaySanskrit(sutraQuoteInner) });
     } else if (bracketInner !== undefined) {
       const sutraId = extractSutraIdFromBracket(bracketInner);
       if (sutraId !== null) {
@@ -122,7 +156,8 @@ export function parseSanskritMarkup(raw: string): ReadonlyArray<SanskritSegment>
   }
 
   if (lastIndex < raw.length) {
-    segments.push({ kind: 'text', text: raw.slice(lastIndex) });
+    const cleaned = sanitizeDisplaySanskrit(raw.slice(lastIndex));
+    if (cleaned) segments.push({ kind: 'text', text: cleaned });
   }
 
   return segments;

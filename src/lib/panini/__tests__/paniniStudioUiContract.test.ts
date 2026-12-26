@@ -263,4 +263,57 @@ describe('Panini Studio GUI & SSR contracts', () => {
     expect(citHtml).not.toContain('<a ');
     expect(citHtml).toContain('फिट्-सूत्रम्');
   });
+
+  it('strips stray dollar, hash, OCR-split matra, and backtick markers in SanskritRichText', () => {
+    const { SanskritRichText } = loadModule(
+      path.resolve(process.cwd(), 'src/components/tools/SanskritRichText.tsx'),
+    ) as {
+      readonly SanskritRichText: React.ComponentType<{
+        readonly text: string;
+        readonly formatOut: (v: string) => string;
+      }>;
+    };
+
+    const html = renderToStaticMarkup(
+      React.createElement(SanskritRichText, {
+        text: '{$ {!974 रभ!} राभस्ये$} निप#आतितम् पाठ#ए इत #इ `न बहुव्रीहौ` ॥ * ॥',
+        formatOut: (v: string) => v,
+      }),
+    );
+
+    expect(html).not.toContain('$');
+    expect(html).not.toContain('#');
+    expect(html).not.toContain('{!');
+    expect(html).not.toContain('!}');
+    expect(html).not.toContain('`');
+    expect(html).toContain('निपातितम्');
+    expect(html).toContain('पाठे');
+    expect(html).toContain('इति');
+    expect(html).toContain('974 रभ');
+  });
+
+  it('exposes Ashtadhyayi book tab inside Library Vyakarana section and all-ages controls in Panini Studio', () => {
+    const { VyakaranaGranthagaraSection } = loadModule(
+      path.resolve(process.cwd(), 'src/components/library/VyakaranaGranthagaraSection.tsx'),
+    ) as {
+      readonly VyakaranaGranthagaraSection: React.ComponentType;
+    };
+    const { PaniniStudioPanel } = loadModule(
+      path.resolve(process.cwd(), 'src/components/tools/PaniniStudioPanel.tsx'),
+    ) as {
+      readonly PaniniStudioPanel: React.ComponentType<{ readonly isActiveTab: boolean }>;
+    };
+
+    const libHtml = renderToStaticMarkup(React.createElement(VyakaranaGranthagaraSection));
+    expect(libHtml).toContain('Aṣṭādhyāyī Book (3,983 Sūtras)');
+
+    const studioHtml = renderToStaticMarkup(
+      React.createElement(PaniniStudioPanel, { isActiveTab: true }),
+    );
+    expect(studioHtml).toContain('सरल शुरुआत');
+    expect(studioHtml).toContain('बड़ा अक्षर');
+    const studioVisibleText = studioHtml.replace(/<[^>]+>/g, '');
+    expect(studioVisibleText).not.toContain('$');
+    expect(studioVisibleText).not.toContain('#');
+  });
 });

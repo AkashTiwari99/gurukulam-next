@@ -110,6 +110,20 @@ export const LIBRARY_COLLECTION: LibraryItem[] = [
     badge: 'मकरन्दसङ्ग्रहम्',
   },
 
+  {
+    id: 'panini-ashtadhyayi-studio',
+    title: 'Aṣṭādhyāyī & Pāṇini Grammar Studio',
+    sanskritTitle: 'पाणिनीय अष्टाध्यायी एवं व्याकरण स्टूडियो',
+    category: 'scripture',
+    type: 'व्याकरण शास्त्र एवं इंटरैक्टिव साधन • Book & Interactive Tool',
+    description:
+      'महर्षि पाणिनि के सम्पूर्ण ३,९८३ सूत्र, १४ माहेश्वर सूत्र, शब्दरूप, धातुरूप, सन्धि, समास और सिद्धान्तकौमुदी (९१ प्रकरण) — बच्चों से वरिष्ठ जनों तक सरल और इंटरैक्टिव रूप में सीखें।',
+    authorOrSource: 'Maharshi Pāṇini • Patañjali • Bhaṭṭoji Dīkṣita',
+    linkHref: '/tools',
+    isInteractive: true,
+    totalStats: '८ अध्याय • ३,९८३ सूत्र • २,२५९ धातु',
+    badge: 'Interactive Book & Tool',
+  },
   // 2. Downloadable & Online PDF Research Granthas (from legacy website)
   {
     id: 'pratham-shlok-mala-pdf',

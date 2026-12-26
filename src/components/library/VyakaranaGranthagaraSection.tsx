@@ -3,13 +3,14 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, BookMarked, BookOpen, GraduationCap, Library } from 'lucide-react';
+import { AshtadhyayiTreeExplorer } from '@/components/tools/AshtadhyayiTreeExplorer';
 import { LiveSutraInspector } from '@/components/tools/LiveSutraInspector';
 import { ShastraDarshanaTab } from '@/components/tools/ShastraDarshanaTab';
 import { SkCourseTab } from '@/components/tools/SkCourseTab';
 import { useTranslation } from '@/context/ScriptContext';
 import { SUPPORTED_SCRIPTS, transliterate, type Script } from '@/lib/transliterate';
 
-type ReaderView = 'shastra' | 'course';
+type ReaderView = 'shastra' | 'ashtadhyayi' | 'course';
 
 export function VyakaranaGranthagaraSection(): React.ReactElement {
   const { script } = useTranslation();
@@ -18,6 +19,7 @@ export function VyakaranaGranthagaraSection(): React.ReactElement {
     script && script !== 'english' ? script : 'devanagari',
   );
   const [inspectedSutraId, setInspectedSutraId] = React.useState<string | null>(null);
+  const [selectedTreeSutraId, setSelectedTreeSutraId] = React.useState<string>('1.1.1');
   const prevGlobalScriptRef = React.useRef(script);
 
   React.useEffect(() => {
@@ -53,7 +55,10 @@ export function VyakaranaGranthagaraSection(): React.ReactElement {
             Śāstra Granthas &amp; Siddhānta Kaumudī (शास्त्र-ग्रन्थागारः)
           </h2>
           <p className="text-xs sm:text-sm text-textSecondary">
-            Read Patañjali Mahābhāṣya (Paspaśāhnika), Bhartṛhari Vākyapadīyam, Vaiyākaraṇa-Bhūṣaṇasāra, Liṅgānuśāsanam, and Siddhānta Kaumudī 91 Prakaraṇas.
+            Read the complete Pāṇini Aṣṭādhyāyī (3,983 sūtras) like a book, Patañjali Mahābhāṣya, Bhartṛhari Vākyapadīyam, Vaiyākaraṇa-Bhūṣaṇasāra, Liṅgānuśāsanam, and Siddhānta Kaumudī 91 Prakaraṇas.
+          </p>
+          <p className="text-xs text-textMuted font-devanagari">
+            पाणिनीय अष्टाध्यायी (अध्याय १–८), सिद्धान्तकौमुदी (९१ प्रकरण) और महाभाष्य — सीधे इसी पृष्ठ पर पुस्तक की तरह अध्यायवार पढ़ें।
           </p>
         </div>
 
@@ -106,12 +111,28 @@ export function VyakaranaGranthagaraSection(): React.ReactElement {
         </button>
 
         <button
+          id="library-reader-tab-ashtadhyayi"
+          type="button"
+          role="tab"
+          aria-selected={readerView === 'ashtadhyayi'}
+          onClick={() => setReaderView('ashtadhyayi')}
+          className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-xs font-medium transition-colors min-h-[40px] ${
+            readerView === 'ashtadhyayi'
+              ? 'border-accent bg-accent text-on-accent'
+              : 'border-border-subtle bg-surface text-textSecondary hover:text-textPrimary'
+          }`}
+        >
+          <BookOpen className="w-4 h-4 stroke-[1.5]" aria-hidden="true" />
+          <span>Aṣṭādhyāyī Book (3,983 Sūtras)</span>
+        </button>
+
+        <button
           id="library-reader-tab-course"
           type="button"
           role="tab"
           aria-selected={readerView === 'course'}
           onClick={() => setReaderView('course')}
-          className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-xs font-medium transition-colors ${
+          className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-xs font-medium transition-colors min-h-[40px] ${
             readerView === 'course'
               ? 'border-accent bg-accent text-on-accent'
               : 'border-border-subtle bg-surface text-textSecondary hover:text-textPrimary'
@@ -150,6 +171,25 @@ export function VyakaranaGranthagaraSection(): React.ReactElement {
               onSelectSutra={(sid) => setInspectedSutraId(sid)}
             />
           </div>
+          {readerView === 'ashtadhyayi' && (
+            <AshtadhyayiTreeExplorer
+              formatOut={formatOut}
+              selectedSutraId={selectedTreeSutraId}
+              onSelectSutraId={(sid) => {
+                setSelectedTreeSutraId(sid);
+                setInspectedSutraId(sid);
+              }}
+              onJumpToMode={(m) => {
+                if (m === 'shastra') {
+                  setReaderView('shastra');
+                } else if (m === 'course') {
+                  setReaderView('course');
+                } else if (typeof window !== 'undefined') {
+                  window.location.assign(`/tools/?tab=studio&mode=${m}`);
+                }
+              }}
+            />
+          )}
           <div className={readerView === 'course' ? 'block' : 'hidden'}>
             <SkCourseTab
               formatOut={formatOut}

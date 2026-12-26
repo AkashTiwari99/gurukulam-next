@@ -301,6 +301,9 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
   // Sutra Explorer + Docked Live Inspector state (collapsed until a sūtra or the dock button is toggled)
   const [selectedSutraId, setSelectedSutraId] = React.useState<string>('6.1.77');
   const [sutraInspectorOpen, setSutraInspectorOpen] = React.useState<boolean>(false);
+  const [largeTextMode, setLargeTextMode] = React.useState<boolean>(false);
+  const [showFamilyGuide, setShowFamilyGuide] = React.useState<boolean>(true);
+  const [showGlossary, setShowGlossary] = React.useState<boolean>(false);
 
   // Sandhi, Samasa & Karaka state
   const [joinW1, setJoinW1] = React.useState<string>('इति');
@@ -690,7 +693,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
   }, [extData, shikshaQuery]);
 
   return (
-    <div className="space-y-4">
+    <div className={`space-y-4 ${largeTextMode ? 'text-[17px] leading-relaxed' : ''}`}>
       {/* Unified Command Bar */}
       <div className="rounded-xl border border-border-subtle bg-surface p-4 space-y-2.5">
         <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
@@ -759,6 +762,32 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                 <span>{sutraInspectorOpen ? 'Hide Sūtra Dock' : `Sūtra Dock (${selectedSutraId})`}</span>
               </button>
             )}
+            <button
+              type="button"
+              aria-pressed={largeTextMode}
+              onClick={() => setLargeTextMode((prev) => !prev)}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors ${
+                largeTextMode
+                  ? 'border-accent bg-accent text-on-accent'
+                  : 'border-border-subtle bg-canvas text-textSecondary hover:text-textPrimary hover:border-border-strong'
+              }`}
+              title="Toggle larger text for comfortable reading"
+            >
+              <span className="font-devanagari">{largeTextMode ? 'अक्षर: बड़ा' : 'बड़ा अक्षर'}</span>
+            </button>
+            <button
+              type="button"
+              aria-expanded={showFamilyGuide}
+              onClick={() => setShowFamilyGuide((prev) => !prev)}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors ${
+                showFamilyGuide
+                  ? 'border-accent bg-accent-soft text-accent'
+                  : 'border-border-subtle bg-canvas text-textSecondary hover:text-textPrimary hover:border-border-strong'
+              }`}
+            >
+              <GraduationCap className="w-3.5 h-3.5 stroke-[1.5]" aria-hidden="true" />
+              <span>{showFamilyGuide ? 'Hide Guide' : 'Simple Guide'}</span>
+            </button>
             <Link
               href="/library/#vyakarana-library"
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border-subtle bg-canvas px-3 text-xs font-medium text-textSecondary hover:text-accent hover:border-accent transition-colors"
@@ -796,6 +825,130 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
           </div>
         )}
       </div>
+
+      {/* All-Ages Friendly Quick-Start Guide (Child to Elder) */}
+      {showFamilyGuide && (
+        <section
+          aria-label="Simple starting guide for all ages"
+          className="rounded-xl border border-border-subtle bg-surface p-4 space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <h2 className="font-devanagari text-base font-medium text-textPrimary">
+                सरल शुरुआत — बच्चे, छात्र और वरिष्ठ जन सबके लिए
+              </h2>
+              <p className="text-xs text-textSecondary">
+                Pick any card below to learn step by step with clean Devanagari and zero confusing codes.
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-expanded={showGlossary}
+              onClick={() => setShowGlossary((prev) => !prev)}
+              className="rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 text-xs font-medium text-textSecondary hover:text-textPrimary hover:border-border-strong transition-colors min-h-[36px]"
+            >
+              {showGlossary ? 'सरल अर्थ छिपाएँ' : 'कठिन शब्दों के सरल अर्थ'}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {(
+              [
+                {
+                  key: 'start-pratyahara',
+                  title: 'वर्णमाला व १४ सूत्र',
+                  sub: 'Start here · Kids & beginners',
+                  desc: 'माहेश्वर सूत्रों पर क्लिक करके अक्षर समूह देखें।',
+                  target: 'pratyahara' as StudioMode,
+                },
+                {
+                  key: 'start-word',
+                  title: 'शब्द रूप सीखें',
+                  sub: 'बालक, गङ्गा, पुस्तक',
+                  desc: 'किसी भी शब्द के २४ रूप सरल तालिका में पढ़ें।',
+                  target: 'word' as StudioMode,
+                },
+                {
+                  key: 'start-dhatu',
+                  title: 'धातु और क्रिया रूप',
+                  sub: 'भवति, पठति, गच्छति',
+                  desc: 'वर्तमान, भूत, भविष्य सभी काल एक जगह।',
+                  target: 'dhatu' as StudioMode,
+                },
+                {
+                  key: 'start-sandhi',
+                  title: 'सन्धि जोड़ें और तोड़ें',
+                  sub: 'इति + अत्र = इत्यत्र',
+                  desc: 'दो शब्द जोड़कर देखें कौन-सा नियम लगा।',
+                  target: 'sandhi' as StudioMode,
+                },
+                {
+                  key: 'start-sutra',
+                  title: 'अष्टाध्यायी पुस्तक पढ़ें',
+                  sub: 'सभी ३,९८३ सूत्र क्रम से',
+                  desc: 'अध्याय १ से ८ तक किताब की तरह सरल पाठ।',
+                  target: 'sutra' as StudioMode,
+                },
+                {
+                  key: 'start-abhyasa',
+                  title: 'खेल-खेल में अभ्यास',
+                  sub: 'Daily simple quiz',
+                  desc: 'तुरन्त उत्तर और सरल व्याख्या के साथ प्रश्नोत्तरी।',
+                  target: 'abhyasa' as StudioMode,
+                },
+              ] as const
+            ).map((card) => (
+              <button
+                key={card.key}
+                type="button"
+                onClick={() => {
+                  if (card.target === 'word') {
+                    setWordQuery('बालक');
+                    setSelectedParadigm('a_p');
+                  }
+                  setMode(card.target);
+                }}
+                className={`rounded-lg border p-3 text-left transition-colors min-h-[76px] flex flex-col justify-between gap-1 ${
+                  mode === card.target
+                    ? 'border-accent bg-accent-soft'
+                    : 'border-border-subtle bg-canvas hover:border-border-strong'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-devanagari text-sm font-medium text-textPrimary">
+                    {card.title}
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 stroke-[1.5] text-textMuted shrink-0" aria-hidden="true" />
+                </div>
+                <span className="text-xs text-textSecondary font-devanagari leading-snug">
+                  {card.desc}
+                </span>
+                <span className="text-xs text-textMuted">{card.sub}</span>
+              </button>
+            ))}
+          </div>
+
+          {showGlossary && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 border-t border-border-subtle pt-3 text-xs">
+              {(
+                [
+                  ['धातु (Root)', 'क्रिया का मूल रूप — जैसे पठ् (पढ़ना), गम् (जाना)।'],
+                  ['प्रत्यय (Suffix)', 'शब्द या धातु के पीछे जुड़कर नया अर्थ बनाने वाला अंश।'],
+                  ['विभक्ति (Case)', 'वाक्य में शब्द की भूमिका — कर्ता, कर्म, करण, सम्बन्ध आदि।'],
+                  ['सन्धि (Joining)', 'दो निकट के वर्णों का मेल — जैसे विद्या + आलयः = विद्यालयः।'],
+                  ['लकार (Tense/Mood)', 'काम का समय या भाव — वर्तमान (लट्), भूत (लङ्), भविष्य (लृट्)।'],
+                  ['प्रत्याहार (Shorthand)', 'पहले और आखिरी अक्षर से पूरा वर्ण समूह बताना — जैसे अच् = सभी स्वर।'],
+                ] as const
+              ).map(([term, meaning]) => (
+                <div key={term} className="rounded-lg border border-border-subtle bg-canvas p-2.5 space-y-0.5">
+                  <div className="font-devanagari font-medium text-textPrimary">{term}</div>
+                  <div className="font-devanagari text-textSecondary leading-snug">{meaning}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Studio Sub-Navigation */}
       <div
@@ -1955,11 +2108,6 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                       {selectedDhatu.pada && (
                         <span className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5 text-xs font-devanagari text-textSecondary">
                           {PADA_LABELS[selectedDhatu.pada]}
-                        </span>
-                      )}
-                      {selectedDhatu.raw && selectedDhatu.raw !== selectedDhatu.d && (
-                        <span className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5 font-mono text-xs text-textMuted">
-                          {selectedDhatu.raw}
                         </span>
                       )}
                     </div>

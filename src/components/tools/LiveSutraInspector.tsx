@@ -4,6 +4,7 @@ import * as React from 'react';
 import { ArrowUpRight, BookOpen, Search, X } from 'lucide-react';
 import { SanskritRichText } from '@/components/tools/SanskritRichText';
 import { getSutraStructuralMeta } from '@/lib/panini/paniniReferenceData';
+import { sanitizeDisplaySanskrit } from '@/lib/panini/sanskritMarkup';
 import {
   loadCorpusExamplesForSutra,
   loadSutraCommentary,
@@ -36,8 +37,8 @@ const LANDMARK_SUTRAS: ReadonlyArray<{ readonly id: string; readonly hint: strin
 type InspectorTab = 'vritti' | 'examples' | 'bhashya';
 
 export function cleanCommentaryText(raw: string): string {
-  // Strip legacy Vedic quote-delimiter svara marks (U+0951-U+0954) in Shastra commentaries
-  return raw.replace(/[\u0951-\u0954]/g, '');
+  // Strip legacy Vedic quote-delimiter svara marks (U+0951-U+0954) and stray data delimiters
+  return sanitizeDisplaySanskrit(raw.replace(/[\u0951-\u0954]/g, ''));
 }
 
 export function LiveSutraInspector({

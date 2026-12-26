@@ -221,8 +221,8 @@ export function AbhyasaClient() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2">
           {MAHESVARA_SUTRAS.map((s) => (
             <div key={s.index} className="rounded-xl border border-border-subtle bg-canvas p-3 space-y-2">
-              <div className="flex items-center justify-between text-[11px] text-textMuted tabular-nums">
-                <span>#{s.index}</span>
+              <div className="flex items-center justify-between text-xs text-textMuted tabular-nums">
+                <span>सूत्र {s.index}</span>
                 <span className="font-devanagari">{s.itMarker}</span>
               </div>
               <div className="flex flex-wrap gap-1">
