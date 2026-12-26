@@ -68,7 +68,7 @@ describe('Pāṇinian Subanta Synthesis & Reverse Analysis Machine', () => {
     expect(inferParadigmFromStem('लेखनी')).toBe('ii_s');
     expect(inferParadigmFromStem('भानु')).toBe('u_p');
     expect(inferParadigmFromStem('वधू')).toBe('uu_s');
-    expect(inferParadigmFromStem('दातृ')).toBe('r_p_pitri');
+    expect(inferParadigmFromStem('दातृ')).toBe('r_p_datri');
     expect(inferParadigmFromStem('श्रीमत्')).toBe('matup_p');
     expect(inferParadigmFromStem('मरुत्')).toBe('t_p');
     expect(inferParadigmFromStem('आत्मन्')).toBe('an_p');

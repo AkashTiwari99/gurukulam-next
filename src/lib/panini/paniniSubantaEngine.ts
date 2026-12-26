@@ -31,6 +31,7 @@ export type SubantaParadigmId =
   | 'i_s'
   | 'i_n'
   | 'ii_s'
+  | 'ii_p'
   | 'u_p'
   | 'u_s'
   | 'u_n'
@@ -39,8 +40,13 @@ export type SubantaParadigmId =
   | 'r_p_datri'
   | 'r_s_matri'
   | 'matup_p'
+  | 'matup_n'
   | 't_p'
+  | 'j_p'
   | 'an_p'
+  | 'an_n'
+  | 'in_p'
+  | 'as_p'
   | 'as_n'
   | 'sarva_p'
   | 'sarva_s'
@@ -90,6 +96,7 @@ export const SUBANTA_PARADIGMS: ReadonlyArray<SubantaParadigmMeta> = [
   { id: 'i_s', sanskritName: 'इकारान्त स्त्रीलिङ्ग', exemplar: 'मतिवत्', linga: 'S', endingDescription: 'Ends in इ (f.)' },
   { id: 'i_n', sanskritName: 'इकारान्त नपुंसकलिङ्ग', exemplar: 'वारिवत्', linga: 'N', endingDescription: 'Ends in इ (n.)' },
   { id: 'ii_s', sanskritName: 'ईकारान्त स्त्रीलिङ्ग', exemplar: 'नदीवत्', linga: 'S', endingDescription: 'Ends in ई (f.)' },
+  { id: 'ii_p', sanskritName: 'ईकारान्त पुंल्लिङ्ग', exemplar: 'अग्रणीवत् (1.4.4)', linga: 'P', endingDescription: 'Ends in ई (m.)' },
   { id: 'u_p', sanskritName: 'उकारान्त पुंल्लिङ्ग', exemplar: 'गुरुवत्', linga: 'P', endingDescription: 'Ends in उ (m.)' },
   { id: 'u_s', sanskritName: 'उकारान्त स्त्रीलिङ्ग', exemplar: 'धेनुवत्', linga: 'S', endingDescription: 'Ends in उ (f.)' },
   { id: 'u_n', sanskritName: 'उकारान्त नपुंसकलिङ्ग', exemplar: 'मधुवत्', linga: 'N', endingDescription: 'Ends in उ (n.)' },
@@ -98,8 +105,13 @@ export const SUBANTA_PARADIGMS: ReadonlyArray<SubantaParadigmMeta> = [
   { id: 'r_p_datri', sanskritName: 'ऋकारान्त पुंल्लिङ्ग (तृच्)', exemplar: 'दातृवत्', linga: 'P', endingDescription: 'Ends in ऋ (agentive m.)' },
   { id: 'r_s_matri', sanskritName: 'ऋकारान्त स्त्रीलिङ्ग', exemplar: 'मातृवत्', linga: 'S', endingDescription: 'Ends in ऋ (f.)' },
   { id: 'matup_p', sanskritName: 'मतुप्/वतुप् पुंल्लिङ्ग', exemplar: 'भगवत्वत्', linga: 'P', endingDescription: 'Ends in मत्/वत् (m.)' },
+  { id: 'matup_n', sanskritName: 'मतुप्/वतुप् नपुंसकलिङ्ग', exemplar: 'भगवत्वत् (नपुं)', linga: 'N', endingDescription: 'Ends in मत्/वत् (n.)' },
   { id: 't_p', sanskritName: 'तकारान्त पुंल्लिङ्ग', exemplar: 'मरुत्वत्', linga: 'P', endingDescription: 'Ends in त्/द् (m.)' },
+  { id: 'j_p', sanskritName: 'जकारान्त पुंल्लिङ्ग', exemplar: 'भाज्वत् (8.2.30)', linga: 'P', endingDescription: 'Ends in ज् (m.)' },
   { id: 'an_p', sanskritName: 'नकारान्त पुंल्लिङ्ग', exemplar: 'आत्मन्वत् / राजन्वत्', linga: 'P', endingDescription: 'Ends in अन् (m.)' },
+  { id: 'an_n', sanskritName: 'नकारान्त नपुंसकलिङ्ग', exemplar: 'कर्मन्वत् (नपुं)', linga: 'N', endingDescription: 'Ends in अन् (n.)' },
+  { id: 'in_p', sanskritName: 'इनन्त पुंल्लिङ्ग', exemplar: 'योगिन्वत् / अज्ञानिन्वत्', linga: 'P', endingDescription: 'Ends in इन् (m.)' },
+  { id: 'as_p', sanskritName: 'सकारान्त पुंल्लिङ्ग', exemplar: 'अङ्गिरस्वत् (6.4.14)', linga: 'P', endingDescription: 'Ends in अस् (m.)' },
   { id: 'as_n', sanskritName: 'सकारान्त नपुंसकलिङ्ग', exemplar: 'मनस्वत्', linga: 'N', endingDescription: 'Ends in अस् (n.)' },
   { id: 'sarva_p', sanskritName: 'सर्वनाम अकारान्त पुंल्लिङ्ग', exemplar: 'सर्ववत् (1.1.27)', linga: 'P', endingDescription: 'Sarvanāma in अ (m.)' },
   { id: 'sarva_s', sanskritName: 'सर्वनाम आकारान्त स्त्रीलिङ्ग', exemplar: 'सर्वावत् (1.1.27)', linga: 'S', endingDescription: 'Sarvanāma in आ (f.)' },
@@ -915,22 +927,25 @@ function synthesizeNakarantaPullinga(stem: string): ReadonlyArray<GeneratedSuban
   const strongBase = [...beforeAn, 'आ', 'न'];
   const bhyamBase = composeDevanagari([...beforeAn, 'अ']);
 
-  const au = composeDevanagari([...strongBase, 'औ']);
-  const ahStrong = `${composeDevanagari([...strongBase, 'अ'])}${VISARGA}`;
-  const amStrong = `${composeDevanagari([...strongBase, 'अ'])}म्`;
+  const natv = (raw: string, sufLen: number): string => applyNatvaToSuffix(raw, sufLen).text;
+  const au = natv(composeDevanagari([...strongBase, 'औ']), 2);
+  const ahStrong = `${natv(composeDevanagari([...strongBase, 'अ']), 2)}${VISARGA}`;
+  const amStrong = `${natv(composeDevanagari([...strongBase, 'अ']), 2)}म्`;
 
   const dropA = shouldDropAnVowelInWeakCases(s);
   const weakSutras = dropA ? ['6.4.134'] : ['6.4.137'];
 
   const weakForm = (vowel: string): string =>
-    dropA ? appendWeakAnCase(beforeAn, vowel) : composeDevanagari([...anBase, vowel]);
+    natv(dropA ? appendWeakAnCase(beforeAn, vowel) : composeDevanagari([...anBase, vowel]), 2);
 
   const shas = `${weakForm('अ')}${VISARGA}`;
   const ta = weakForm('आ');
   const nge = weakForm('ए');
   const ohs = `${weakForm('ओ')}${VISARGA}`;
   const aam = `${weakForm('आ')}म्`;
-  const loc = dropA ? `${weakForm('इ')}-${composeDevanagari([...anBase, 'इ'])}` : weakForm('इ');
+  const loc = dropA
+    ? `${weakForm('इ')}-${natv(composeDevanagari([...anBase, 'इ']), 2)}`
+    : weakForm('इ');
 
   return [
     buildCell(0, 0, nomSg, makeSteps(s, 'सुँ', [{ stage: nomSg, sutras: ['6.4.8', '6.1.68', '8.2.7'] }])),
@@ -964,6 +979,241 @@ function synthesizeNakarantaPullinga(stem: string): ReadonlyArray<GeneratedSuban
     buildCell(7, 0, `हे ${s}`, makeSteps(s, 'सुँ (सम्बुद्धि)', [{ stage: s, sutras: ['6.1.69', '8.2.7'] }])),
     buildCell(7, 1, `हे ${au}`, makeSteps(s, 'औ', [{ stage: au, sutras: ['6.4.8'] }])),
     buildCell(7, 2, `हे ${ahStrong}`, makeSteps(s, 'जस्', [{ stage: ahStrong, sutras: ['6.4.8'] }])),
+  ];
+}
+
+function synthesizeInkarantaPullinga(stem: string): ReadonlyArray<GeneratedSubantaCell> {
+  // 6.4.13 सौ च (इन् → ईन् in nom sg) + 8.2.7 नलोपः प्रातिपदिकान्तस्य (ईन् → ई; भ्याम्/भिः/भ्यः/सु drops न्)
+  const ph = decomposeDevanagari(stem);
+  const hasInEnd = ph.length >= 2 && ph[ph.length - 1] === 'न' && ph[ph.length - 2] === 'इ';
+  const baseBeforeIn = hasInEnd ? ph.slice(0, -2) : ph;
+  const s = composeDevanagari([...baseBeforeIn, 'इ', 'न']);
+  const nomSg = composeDevanagari([...baseBeforeIn, 'ई']);
+  const iBase = composeDevanagari([...baseBeforeIn, 'इ']);
+  const inBase = `${composeDevanagari([...baseBeforeIn, 'इ', 'न'])}`;
+  const natv = (raw: string, sufLen: number): string => applyNatvaToSuffix(raw, sufLen).text;
+  const inau = natv(composeDevanagari([...baseBeforeIn, 'इ', 'न', 'औ']), 2);
+  const inah = `${natv(composeDevanagari([...baseBeforeIn, 'इ', 'न', 'अ']), 2)}${VISARGA}`;
+  const inam = `${natv(composeDevanagari([...baseBeforeIn, 'इ', 'न', 'अ']), 2)}म्`;
+  const ina = natv(composeDevanagari([...baseBeforeIn, 'इ', 'न', 'आ']), 2);
+  const ine = natv(composeDevanagari([...baseBeforeIn, 'इ', 'न', 'ए']), 2);
+  const inoh = `${natv(composeDevanagari([...baseBeforeIn, 'इ', 'न', 'ओ']), 2)}${VISARGA}`;
+  const inaam = `${natv(composeDevanagari([...baseBeforeIn, 'इ', 'न', 'आ']), 2)}म्`;
+  const ini = natv(composeDevanagari([...baseBeforeIn, 'इ', 'न', 'इ']), 2);
+  const inBhyam = `${iBase}भ्याम्`;
+  const inBhih = `${iBase}भिः`;
+  const inBhyah = `${iBase}भ्यः`;
+  const inSu = `${iBase}षु`;
+
+  return [
+    buildCell(0, 0, nomSg, makeSteps(s, 'सुँ', [{ stage: `${nomSg}न्`, sutras: ['6.4.13', '6.1.68'] }, { stage: nomSg, sutras: ['8.2.7'] }])),
+    buildCell(0, 1, inau, makeSteps(s, 'औ', [{ stage: inau, sutras: ['4.1.2'] }])),
+    buildCell(0, 2, inah, makeSteps(s, 'जस्', [{ stage: inah, sutras: ['8.2.66', '8.3.15'] }])),
+    buildCell(1, 0, inam, makeSteps(s, 'अम्', [{ stage: inam, sutras: ['4.1.2'] }])),
+    buildCell(1, 1, inau, makeSteps(s, 'औट्', [{ stage: inau, sutras: ['4.1.2'] }])),
+    buildCell(1, 2, inah, makeSteps(s, 'शस्', [{ stage: inah, sutras: ['8.2.66', '8.3.15'] }])),
+    buildCell(2, 0, ina, makeSteps(s, 'टा', [{ stage: ina, sutras: ['4.1.2'] }])),
+    buildCell(2, 1, inBhyam, makeSteps(s, 'भ्याम्', [{ stage: inBhyam, sutras: ['8.2.7'] }])),
+    buildCell(2, 2, inBhih, makeSteps(s, 'भिस्', [{ stage: inBhih, sutras: ['8.2.7', '8.2.66', '8.3.15'] }])),
+    buildCell(3, 0, ine, makeSteps(s, 'ङे', [{ stage: ine, sutras: ['4.1.2'] }])),
+    buildCell(3, 1, inBhyam, makeSteps(s, 'भ्याम्', [{ stage: inBhyam, sutras: ['8.2.7'] }])),
+    buildCell(3, 2, inBhyah, makeSteps(s, 'भ्यस्', [{ stage: inBhyah, sutras: ['8.2.7', '8.2.66', '8.3.15'] }])),
+    buildCell(4, 0, inah, makeSteps(s, 'ङसिँ', [{ stage: inah, sutras: ['8.2.66', '8.3.15'] }])),
+    buildCell(4, 1, inBhyam, makeSteps(s, 'भ्याम्', [{ stage: inBhyam, sutras: ['8.2.7'] }])),
+    buildCell(4, 2, inBhyah, makeSteps(s, 'भ्यस्', [{ stage: inBhyah, sutras: ['8.2.7', '8.2.66', '8.3.15'] }])),
+    buildCell(5, 0, inah, makeSteps(s, 'ङस्', [{ stage: inah, sutras: ['8.2.66', '8.3.15'] }])),
+    buildCell(5, 1, inoh, makeSteps(s, 'ओस्', [{ stage: inoh, sutras: ['8.2.66', '8.3.15'] }])),
+    buildCell(5, 2, inaam, makeSteps(s, 'आम्', [{ stage: inaam, sutras: ['4.1.2'] }])),
+    buildCell(6, 0, ini, makeSteps(s, 'ङि', [{ stage: ini, sutras: ['4.1.2'] }])),
+    buildCell(6, 1, inoh, makeSteps(s, 'ओस्', [{ stage: inoh, sutras: ['8.2.66', '8.3.15'] }])),
+    buildCell(6, 2, inSu, makeSteps(s, 'सुप्', [{ stage: inSu, sutras: ['8.2.7', '8.3.59'] }])),
+    buildCell(7, 0, `हे ${inBase}`, makeSteps(s, 'सुँ (सम्बुद्धि)', [{ stage: inBase, sutras: ['8.2.8'] }])),
+    buildCell(7, 1, `हे ${inau}`, makeSteps(s, 'औ', [{ stage: inau, sutras: ['4.1.2'] }])),
+    buildCell(7, 2, `हे ${inah}`, makeSteps(s, 'जस्', [{ stage: inah, sutras: ['8.2.66', '8.3.15'] }])),
+  ];
+}
+
+function synthesizeIikarantaPullinga(stem: string): ReadonlyArray<GeneratedSubantaCell> {
+  // 1.4.4 नेयङुवङ्स्थानावस्त्री (non-nadī masculine ई stems: अग्रणीः, अग्रण्यौ, अग्रण्यः)
+  const { basePhonemes, finalPhoneme } = splitStemBase(stem);
+  const rootBase = finalPhoneme === 'ई' || finalPhoneme === 'इ' ? basePhonemes : decomposeDevanagari(stem);
+  const s = joinPhonemes(rootBase, 'ई');
+  const yBase = composeDevanagari([...rootBase, 'य']);
+  const ya = composeDevanagari([...rootBase, 'य', 'आ']);
+  const ye = composeDevanagari([...rootBase, 'य', 'ए']);
+  const yau = composeDevanagari([...rootBase, 'य', 'औ']);
+  const yah = `${composeDevanagari([...rootBase, 'य', 'अ'])}${VISARGA}`;
+  const yam = `${composeDevanagari([...rootBase, 'य', 'अ'])}म्`;
+  const yoh = `${composeDevanagari([...rootBase, 'य', 'ओ'])}${VISARGA}`;
+  const yaam = `${composeDevanagari([...rootBase, 'य', 'आ'])}म्`;
+  const bhyam = `${s}भ्याम्`;
+  const bhih = `${s}भिः`;
+  const bhyah = `${s}भ्यः`;
+  const su = `${s}षु`;
+  const nomSg = `${s}${VISARGA}`;
+
+  return [
+    buildCell(0, 0, nomSg, makeSteps(s, 'सुँ', [{ stage: nomSg, sutras: ['1.4.4', '8.2.66', '8.3.15'] }])),
+    buildCell(0, 1, yau, makeSteps(s, 'औ', [{ stage: yau, sutras: ['6.1.77'] }])),
+    buildCell(0, 2, yah, makeSteps(s, 'जस्', [{ stage: yah, sutras: ['6.1.77', '8.2.66', '8.3.15'] }])),
+    buildCell(1, 0, yam, makeSteps(s, 'अम्', [{ stage: yam, sutras: ['6.1.77'] }])),
+    buildCell(1, 1, yau, makeSteps(s, 'औट्', [{ stage: yau, sutras: ['6.1.77'] }])),
+    buildCell(1, 2, yah, makeSteps(s, 'शस्', [{ stage: yah, sutras: ['6.1.77', '8.2.66', '8.3.15'] }])),
+    buildCell(2, 0, ya, makeSteps(s, 'टा', [{ stage: ya, sutras: ['6.1.77'] }])),
+    buildCell(2, 1, bhyam, makeSteps(s, 'भ्याम्', [{ stage: bhyam, sutras: ['4.1.2'] }])),
+    buildCell(2, 2, bhih, makeSteps(s, 'भिस्', [{ stage: bhih, sutras: ['8.2.66', '8.3.15'] }])),
+    buildCell(3, 0, ye, makeSteps(s, 'ङे', [{ stage: ye, sutras: ['6.1.77'] }])),
+    buildCell(3, 1, bhyam, makeSteps(s, 'भ्याम्', [{ stage: bhyam, sutras: ['4.1.2'] }])),
+    buildCell(3, 2, bhyah, makeSteps(s, 'भ्यस्', [{ stage: bhyah, sutras: ['8.2.66', '8.3.15'] }])),
+    buildCell(4, 0, yah, makeSteps(s, 'ङसिँ', [{ stage: yah, sutras: ['6.1.77', '8.2.66', '8.3.15'] }])),
+    buildCell(4, 1, bhyam, makeSteps(s, 'भ्याम्', [{ stage: bhyam, sutras: ['4.1.2'] }])),
+    buildCell(4, 2, bhyah, makeSteps(s, 'भ्यस्', [{ stage: bhyah, sutras: ['8.2.66', '8.3.15'] }])),
+    buildCell(5, 0, yah, makeSteps(s, 'ङस्', [{ stage: yah, sutras: ['6.1.77', '8.2.66', '8.3.15'] }])),
+    buildCell(5, 1, yoh, makeSteps(s, 'ओस्', [{ stage: yoh, sutras: ['6.1.77', '8.2.66', '8.3.15'] }])),
+    buildCell(5, 2, yaam, makeSteps(s, 'आम्', [{ stage: yaam, sutras: ['6.1.77'] }])),
+    buildCell(6, 0, yaam, makeSteps(s, 'ङि', [{ stage: yaam, sutras: ['7.3.116', '6.1.77'] }])),
+    buildCell(6, 1, yoh, makeSteps(s, 'ओस्', [{ stage: yoh, sutras: ['6.1.77', '8.2.66', '8.3.15'] }])),
+    buildCell(6, 2, su, makeSteps(s, 'सुप्', [{ stage: su, sutras: ['8.3.59'] }])),
+    buildCell(7, 0, `हे ${nomSg}`, makeSteps(s, 'सुँ (सम्बुद्धि)', [{ stage: `${yBase}→${nomSg}`, sutras: ['1.4.4', '8.2.66', '8.3.15'] }])),
+    buildCell(7, 1, `हे ${yau}`, makeSteps(s, 'औ', [{ stage: yau, sutras: ['6.1.77'] }])),
+    buildCell(7, 2, `हे ${yah}`, makeSteps(s, 'जस्', [{ stage: yah, sutras: ['6.1.77'] }])),
+  ];
+}
+
+function synthesizeMatupNapumsaka(stem: string): ReadonlyArray<GeneratedSubantaCell> {
+  // नपुंसकलिङ्ग मतुप्/वतुप्: अष्ठीवद्-अष्ठीवत्, अष्ठीवती, अष्ठीवन्ति (7.1.70, 7.1.72)
+  const masc = synthesizeMatupPullinga(stem);
+  const { basePhonemes, finalPhoneme } = splitStemBase(stem);
+  const rootBase = finalPhoneme === 'त' || finalPhoneme === 'द' ? basePhonemes : decomposeDevanagari(stem);
+  const tBase = composeDevanagari([...rootBase, 'त']);
+  const dBase = composeDevanagari([...rootBase, 'द']);
+  const nomSg = `${dBase}-${tBase}`;
+  const nomDu = `${composeDevanagari([...rootBase, 'त', 'ई'])}`;
+  const nomPl = `${composeDevanagari([...rootBase, 'न', 'त', 'इ'])}`;
+  const s = composeDevanagari([...rootBase, 'त']);
+  return [
+    buildCell(0, 0, nomSg, makeSteps(s, 'सुँ', [{ stage: nomSg, sutras: ['7.1.23', '8.2.39', '8.4.56'] }])),
+    buildCell(0, 1, nomDu, makeSteps(s, 'औ', [{ stage: nomDu, sutras: ['7.1.19'] }])),
+    buildCell(0, 2, nomPl, makeSteps(s, 'जस्', [{ stage: nomPl, sutras: ['7.1.20', '7.1.70', '7.1.72'] }])),
+    buildCell(1, 0, nomSg, makeSteps(s, 'अम्', [{ stage: nomSg, sutras: ['7.1.23', '8.2.39', '8.4.56'] }])),
+    buildCell(1, 1, nomDu, makeSteps(s, 'औट्', [{ stage: nomDu, sutras: ['7.1.19'] }])),
+    buildCell(1, 2, nomPl, makeSteps(s, 'शस्', [{ stage: nomPl, sutras: ['7.1.20', '7.1.70', '7.1.72'] }])),
+    ...masc.slice(6, 21),
+    buildCell(7, 0, `हे ${dBase}-हे ${tBase}`, makeSteps(s, 'सुँ (सम्बुद्धि)', [{ stage: nomSg, sutras: ['7.1.23', '8.2.39', '8.4.56'] }])),
+    buildCell(7, 1, `हे ${nomDu}`, makeSteps(s, 'औ', [{ stage: nomDu, sutras: ['7.1.19'] }])),
+    buildCell(7, 2, `हे ${nomPl}`, makeSteps(s, 'जस्', [{ stage: nomPl, sutras: ['7.1.20', '7.1.70', '7.1.72'] }])),
+  ];
+}
+
+function synthesizeJakarantaPullinga(stem: string): ReadonlyArray<GeneratedSubantaCell> {
+  // 8.2.30 चोः कुः + 8.2.39 झलां जशोऽन्ते + 8.4.56 वावसाने (अतिशक्तिभाग्-अतिशक्तिभाक्, भाजौ, भाजः, भाक्षु)
+  const { basePhonemes, finalPhoneme } = splitStemBase(stem);
+  const rootBase = finalPhoneme === 'ज' ? basePhonemes : decomposeDevanagari(stem);
+  const jBase = [...rootBase, 'ज'];
+  const s = composeDevanagari(jBase);
+  const gForm = composeDevanagari([...rootBase, 'ग']);
+  const kForm = composeDevanagari([...rootBase, 'क']);
+  const nomSg = `${gForm}-${kForm}`;
+  const au = composeDevanagari([...jBase, 'औ']);
+  const ah = `${composeDevanagari([...jBase, 'अ'])}${VISARGA}`;
+  const am = `${composeDevanagari([...jBase, 'अ'])}म्`;
+  const a = composeDevanagari([...jBase, 'आ']);
+  const e = composeDevanagari([...jBase, 'ए']);
+  const oh = `${composeDevanagari([...jBase, 'ओ'])}${VISARGA}`;
+  const aam = `${composeDevanagari([...jBase, 'आ'])}म्`;
+  const i = composeDevanagari([...jBase, 'इ']);
+  const bhyam = `${gForm}भ्याम्`;
+  const bhih = `${gForm}भिः`;
+  const bhyah = `${gForm}भ्यः`;
+  const ksu = `${kForm}षु`;
+
+  return [
+    buildCell(0, 0, nomSg, makeSteps(s, 'सुँ', [{ stage: nomSg, sutras: ['8.2.30', '8.2.39', '8.4.56'] }])),
+    buildCell(0, 1, au, makeSteps(s, 'औ', [{ stage: au, sutras: ['4.1.2'] }])),
+    buildCell(0, 2, ah, makeSteps(s, 'जस्', [{ stage: ah, sutras: ['8.2.66', '8.3.15'] }])),
+    buildCell(1, 0, am, makeSteps(s, 'अम्', [{ stage: am, sutras: ['4.1.2'] }])),
+    buildCell(1, 1, au, makeSteps(s, 'औट्', [{ stage: au, sutras: ['4.1.2'] }])),
+    buildCell(1, 2, ah, makeSteps(s, 'शस्', [{ stage: ah, sutras: ['8.2.66', '8.3.15'] }])),
+    buildCell(2, 0, a, makeSteps(s, 'टा', [{ stage: a, sutras: ['4.1.2'] }])),
+    buildCell(2, 1, bhyam, makeSteps(s, 'भ्याम्', [{ stage: bhyam, sutras: ['8.2.30', '8.2.39'] }])),
+    buildCell(2, 2, bhih, makeSteps(s, 'भिस्', [{ stage: bhih, sutras: ['8.2.30', '8.2.39', '8.2.66', '8.3.15'] }])),
+    buildCell(3, 0, e, makeSteps(s, 'ङे', [{ stage: e, sutras: ['4.1.2'] }])),
+    buildCell(3, 1, bhyam, makeSteps(s, 'भ्याम्', [{ stage: bhyam, sutras: ['8.2.30', '8.2.39'] }])),
+    buildCell(3, 2, bhyah, makeSteps(s, 'भ्यस्', [{ stage: bhyah, sutras: ['8.2.30', '8.2.39', '8.2.66', '8.3.15'] }])),
+    buildCell(4, 0, ah, makeSteps(s, 'ङसिँ', [{ stage: ah, sutras: ['8.2.66', '8.3.15'] }])),
+    buildCell(4, 1, bhyam, makeSteps(s, 'भ्याम्', [{ stage: bhyam, sutras: ['8.2.30', '8.2.39'] }])),
+    buildCell(4, 2, bhyah, makeSteps(s, 'भ्यस्', [{ stage: bhyah, sutras: ['8.2.30', '8.2.39', '8.2.66', '8.3.15'] }])),
+    buildCell(5, 0, ah, makeSteps(s, 'ङस्', [{ stage: ah, sutras: ['8.2.66', '8.3.15'] }])),
+    buildCell(5, 1, oh, makeSteps(s, 'ओस्', [{ stage: oh, sutras: ['8.2.66', '8.3.15'] }])),
+    buildCell(5, 2, aam, makeSteps(s, 'आम्', [{ stage: aam, sutras: ['4.1.2'] }])),
+    buildCell(6, 0, i, makeSteps(s, 'ङि', [{ stage: i, sutras: ['4.1.2'] }])),
+    buildCell(6, 1, oh, makeSteps(s, 'ओस्', [{ stage: oh, sutras: ['8.2.66', '8.3.15'] }])),
+    buildCell(6, 2, ksu, makeSteps(s, 'सुप्', [{ stage: ksu, sutras: ['8.2.30', '8.4.55', '8.3.59'] }])),
+    buildCell(7, 0, `हे ${gForm}-हे ${kForm}`, makeSteps(s, 'सुँ (सम्बुद्धि)', [{ stage: nomSg, sutras: ['8.2.30', '8.2.39', '8.4.56'] }])),
+    buildCell(7, 1, `हे ${au}`, makeSteps(s, 'औ', [{ stage: au, sutras: ['4.1.2'] }])),
+    buildCell(7, 2, `हे ${ah}`, makeSteps(s, 'जस्', [{ stage: ah, sutras: ['8.2.66', '8.3.15'] }])),
+  ];
+}
+
+function synthesizeNakarantaNapumsaka(stem: string): ReadonlyArray<GeneratedSubantaCell> {
+  // नपुंसकलिङ्ग अन्-अन्त: अकृष्णकर्म, अकृष्णकर्मणी-अकृष्णकर्मनी, अकृष्णकर्माणि (8.2.7, 6.4.8, 8.4.2)
+  const masc = synthesizeNakarantaPullinga(stem);
+  const ph = decomposeDevanagari(stem);
+  const endsWithAn = ph.length >= 2 && ph[ph.length - 1] === 'न' && ph[ph.length - 2] === 'अ';
+  const beforeAn = endsWithAn ? ph.slice(0, -2) : ph;
+  const anBase = [...beforeAn, 'अ', 'न'];
+  const s = composeDevanagari(anBase);
+  const natv = (raw: string, sufLen: number): string => applyNatvaToSuffix(raw, sufLen).text;
+  const nomSg = composeDevanagari([...beforeAn, 'अ']);
+  const dropA = shouldDropAnVowelInWeakCases(s);
+  const duWeak = natv(dropA ? appendWeakAnCase(beforeAn, 'ई') : composeDevanagari([...anBase, 'ई']), 2);
+  const duFull = natv(composeDevanagari([...anBase, 'ई']), 2);
+  const nomDu = dropA ? `${duWeak}-${duFull}` : duFull;
+  const nomPl = natv(composeDevanagari([...beforeAn, 'आ', 'न', 'इ']), 2);
+  return [
+    buildCell(0, 0, nomSg, makeSteps(s, 'सुँ', [{ stage: nomSg, sutras: ['7.1.23', '8.2.7'] }])),
+    buildCell(0, 1, nomDu, makeSteps(s, 'औ', [{ stage: nomDu, sutras: ['7.1.19', '8.4.2'] }])),
+    buildCell(0, 2, nomPl, makeSteps(s, 'जस्', [{ stage: nomPl, sutras: ['7.1.20', '6.4.8', '8.4.2'] }])),
+    buildCell(1, 0, nomSg, makeSteps(s, 'अम्', [{ stage: nomSg, sutras: ['7.1.23', '8.2.7'] }])),
+    buildCell(1, 1, nomDu, makeSteps(s, 'औट्', [{ stage: nomDu, sutras: ['7.1.19', '8.4.2'] }])),
+    buildCell(1, 2, nomPl, makeSteps(s, 'शस्', [{ stage: nomPl, sutras: ['7.1.20', '6.4.8', '8.4.2'] }])),
+    ...masc.slice(6, 21),
+    buildCell(7, 0, `हे ${s}-हे ${nomSg}`, makeSteps(s, 'सुँ (सम्बुद्धि)', [{ stage: nomSg, sutras: ['8.2.7', '8.2.8'] }])),
+    buildCell(7, 1, `हे ${nomDu}`, makeSteps(s, 'औ', [{ stage: nomDu, sutras: ['7.1.19', '8.4.2'] }])),
+    buildCell(7, 2, `हे ${nomPl}`, makeSteps(s, 'जस्', [{ stage: nomPl, sutras: ['7.1.20', '6.4.8', '8.4.2'] }])),
+  ];
+}
+
+function synthesizeSakarantaPullinga(stem: string): ReadonlyArray<GeneratedSubantaCell> {
+  // 6.4.14 अत्वसन्तस्य चाधातोः (अङ्गिराः, अङ्गिरसौ, अङ्गिरसः; इस्/उस्: वेधाः/विद्वस् style fallback)
+  const neut = synthesizeSakarantaNapumsaka(stem);
+  const ph = decomposeDevanagari(stem);
+  const lastPh = ph[ph.length - 1] ?? '';
+  const vowelPh = ph.length >= 2 ? (ph[ph.length - 2] ?? 'अ') : 'अ';
+  const hasSakaraEnd = lastPh === 'स' && (vowelPh === 'अ' || vowelPh === 'इ' || vowelPh === 'उ');
+  const rootBeforeVowel = hasSakaraEnd ? ph.slice(0, -2) : ph;
+  const stemVowel = hasSakaraEnd ? vowelPh : 'अ';
+  const isInUk = stemVowel === 'इ' || stemVowel === 'उ';
+  const weakCons = isInUk ? 'ष' : 'स';
+  const s = composeDevanagari([...rootBeforeVowel, stemVowel, 'स']);
+  const nomSg = stemVowel === 'अ'
+    ? `${composeDevanagari([...rootBeforeVowel, 'आ'])}${VISARGA}`
+    : `${composeDevanagari([...rootBeforeVowel, stemVowel])}${VISARGA}`;
+  const au = composeDevanagari([...rootBeforeVowel, stemVowel, weakCons, 'औ']);
+  const ah = `${composeDevanagari([...rootBeforeVowel, stemVowel, weakCons, 'अ'])}${VISARGA}`;
+  const am = `${composeDevanagari([...rootBeforeVowel, stemVowel, weakCons, 'अ'])}म्`;
+  const vocSg = `${composeDevanagari([...rootBeforeVowel, stemVowel])}${VISARGA}`;
+  return [
+    buildCell(0, 0, nomSg, makeSteps(s, 'सुँ', [{ stage: nomSg, sutras: stemVowel === 'अ' ? ['6.4.14', '8.2.66', '8.3.15'] : ['8.2.66', '8.3.15'] }])),
+    buildCell(0, 1, au, makeSteps(s, 'औ', [{ stage: au, sutras: ['4.1.2'] }])),
+    buildCell(0, 2, ah, makeSteps(s, 'जस्', [{ stage: ah, sutras: ['8.2.66', '8.3.15'] }])),
+    buildCell(1, 0, am, makeSteps(s, 'अम्', [{ stage: am, sutras: ['4.1.2'] }])),
+    buildCell(1, 1, au, makeSteps(s, 'औट्', [{ stage: au, sutras: ['4.1.2'] }])),
+    buildCell(1, 2, ah, makeSteps(s, 'शस्', [{ stage: ah, sutras: ['8.2.66', '8.3.15'] }])),
+    ...neut.slice(6, 21),
+    buildCell(7, 0, `हे ${vocSg}`, makeSteps(s, 'सुँ (सम्बुद्धि)', [{ stage: vocSg, sutras: ['8.2.66', '8.3.15'] }])),
+    buildCell(7, 1, `हे ${au}`, makeSteps(s, 'औ', [{ stage: au, sutras: ['4.1.2'] }])),
+    buildCell(7, 2, `हे ${ah}`, makeSteps(s, 'जस्', [{ stage: ah, sutras: ['8.2.66', '8.3.15'] }])),
   ];
 }
 
@@ -1151,8 +1401,13 @@ export function inferParadigmFromStem(rawStem: string): SubantaParadigmId {
   if (last === 'ई') return 'ii_s';
   if (last === 'उ') return 'u_p';
   if (last === 'ऊ') return 'uu_s';
-  if (last === 'ऋ') return 'r_p_pitri';
+  if (last === 'ऋ') {
+    const kinshipShort = new Set(['पितृ', 'भ्रातृ', 'जामातृ', 'देवृ', 'नृ']);
+    return kinshipShort.has(stem) ? 'r_p_pitri' : 'r_p_datri';
+  }
+  if (last === 'ज') return 'j_p';
   if (last === 'न' && prev === 'अ') return 'an_p';
+  if (last === 'न' && prev === 'इ') return 'in_p';
   if (last === 'स' && prev === 'अ') return 'as_n';
   if ((last === 'त' || last === 'द') && prev === 'अ') {
     const beforeA = ph[ph.length - 3] ?? '';
@@ -1225,6 +1480,9 @@ export function synthesizeSubantaParadigm(
     case 'ii_s':
       cells = synthesizeIikarantaStri(stem);
       break;
+    case 'ii_p':
+      cells = synthesizeIikarantaPullinga(stem);
+      break;
     case 'u_p':
       cells = synthesizeUkaranta(stem, 'P');
       break;
@@ -1249,11 +1507,26 @@ export function synthesizeSubantaParadigm(
     case 'matup_p':
       cells = synthesizeMatupPullinga(stem);
       break;
+    case 'matup_n':
+      cells = synthesizeMatupNapumsaka(stem);
+      break;
     case 't_p':
       cells = synthesizeTakarantaPullinga(stem);
       break;
+    case 'j_p':
+      cells = synthesizeJakarantaPullinga(stem);
+      break;
     case 'an_p':
       cells = synthesizeNakarantaPullinga(stem);
+      break;
+    case 'an_n':
+      cells = synthesizeNakarantaNapumsaka(stem);
+      break;
+    case 'in_p':
+      cells = synthesizeInkarantaPullinga(stem);
+      break;
+    case 'as_p':
+      cells = synthesizeSakarantaPullinga(stem);
       break;
     case 'as_n':
       cells = synthesizeSakarantaNapumsaka(stem);

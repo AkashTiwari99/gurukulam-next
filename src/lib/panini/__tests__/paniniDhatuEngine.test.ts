@@ -121,15 +121,15 @@ describe('paniniDhatuEngine', () => {
     // Verify clean Devanagari vowel-joining in Kartari and Nich Krdantas (zero virama+vowel or doubled-y)
     const khelKartari = synthesizeDhatuParadigm('खेल', '01', 'P', 'kartari');
     expect(khelKartari.krdantas.find((k) => k.pratyaya.startsWith('तुमुन्'))?.form).toBe('खेलितुम्');
-    expect(khelKartari.krdantas.find((k) => k.pratyaya === 'तव्यत्')?.form).toBe('खेलितव्यम्');
+    expect(khelKartari.krdantas.find((k) => k.pratyaya === 'तव्यत्')?.form).toBe('खेलितव्यः, खेलितव्या');
 
     const khelNich = synthesizeDhatuParadigm('खेल', '01', 'P', 'nich_kartari');
     expect(khelNich.krdantas.map((k) => k.form)).toEqual([
       'खेलयितुम्',
       'खेलयित्वा',
       'प्रखेलय्य',
-      'खेलयितव्यम्',
-      'खेलयनीयम्',
+      'खेलयितव्यः, खेलयितव्या',
+      'खेलयनीयः, खेलयनीया',
       'खेलितः',
       'खेलयन्',
     ]);
@@ -140,8 +140,8 @@ describe('paniniDhatuEngine', () => {
       'भवितुम्',
       'भूत्वा',
       'प्रभूय',
-      'भवितव्यम्',
-      'भवनीयम्',
+      'भवितव्यः, भवितव्या',
+      'भवनीयः, भवनीया',
       'भूतः',
       'भवन्',
     ]);
