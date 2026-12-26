@@ -2156,6 +2156,29 @@ export function detectChandas(
       ? 'आर्ष-अतिपादः (नवाक्षर विषमपाद, आदि-द्विलघु-संकोचः)'
       : undefined;
 
+  // Short single-line prose guard (no double danda: either all fragments < 6 syllables, or a single <= 8-syllable unmatched clause)
+  if (
+    match.meterType === 'unknown' &&
+    !text.includes('॥') &&
+    lines.length <= 1 &&
+    padas.length > 0 &&
+    (padas.every((p) => p.syllableCount < 6) || (padas.length === 1 && padas[0]!.syllableCount <= 8))
+  ) {
+    return {
+      meterName: 'Prose',
+      meterSanskrit: 'गद्यम्',
+      meterType: 'prose',
+      confidence: 0.85,
+      isValid: true,
+      shastraDomain: domain,
+      firedShastraRules,
+      padas: [],
+      syllablesPerPada: [],
+      recommendedLayout: 'prose',
+      diagnostics: [],
+    };
+  }
+
   return {
     meterName,
     meterSanskrit,
