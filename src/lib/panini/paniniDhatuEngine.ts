@@ -932,6 +932,17 @@ function attachConsonantEnding(stemPh: ReadonlyArray<string>, suffix: string): s
     }
     return composeDevanagari([...stemPh.slice(0, -1), 'त']);
   }
+  // 8.2.38 दधस्तथोश्च + 8.4.55 खरि च (दध् + तः → धत्तः, दध् + थः → धत्थः)
+  if (
+    last === 'ध' &&
+    stemPh.length === 3 &&
+    stemPh[0] === 'द' &&
+    stemPh[1] === 'अ' &&
+    sufPh.length >= 2 &&
+    (suffFirst === 'त' || suffFirst === 'थ')
+  ) {
+    return composeDevanagari(['ध', 'अ', 'त', ...sufPh]);
+  }
   // झषस्तथोर्धोऽधः (8.2.40): aspirated stop + त/थ (non-final) -> voiced d + ध (रुणध् + ति -> रुणद्धि)
   if (ASPIRATED_STOPS.has(last) && sufPh.length >= 2 && (suffFirst === 'त' || suffFirst === 'थ')) {
     const voicedBase = [...stemPh.slice(0, -1), SOFT_ASP_TO_D[last] ?? last];
@@ -943,10 +954,10 @@ function attachConsonantEnding(stemPh: ReadonlyArray<string>, suffix: string): s
     const retroSuffix = suffix.replace(/^त/, 'ट').replace(/^थ/, 'ठ');
     return composeDevanagari([...stemPh.slice(0, -1), 'ष', ...decomposeDevanagari(retroSuffix)]);
   }
-  // 8.2.30 चोः कुः (च्/ज् + त/थ → क्त/क्थ, e.g. रिणच्+ति → रिणक्ति; ञ्+ज् → ङ्क्: निञ्क्ते→निङ्क्ते)
+  // 8.2.30 चोः कुः (च्/ज् + त/थ → क्त/क्थ, e.g. रिणच्+ति → रिणक्ति; न्+ज् → ङ्क्: युन्क्ते→युङ्क्ते; ञ्+ज् → ङ्क्)
   if ((last === 'च' || last === 'ज') && sufPh.length >= 2 && (suffFirst === 'त' || suffFirst === 'थ')) {
     const pre = stemPh.slice(0, -1);
-    if (pre.length > 0 && pre[pre.length - 1] === 'ञ') {
+    if (pre.length > 0 && (pre[pre.length - 1] === 'ञ' || pre[pre.length - 1] === 'न')) {
       return composeDevanagari([...pre.slice(0, -1), 'ङ', 'क', ...sufPh]);
     }
     return composeDevanagari([...pre, 'क', ...sufPh]);
@@ -981,7 +992,23 @@ function attachConsonantEnding(stemPh: ReadonlyArray<string>, suffix: string): s
     const voiceless = CHAR_TO_PLAIN_VOICELESS[plain] ?? plain;
     return composeDevanagari([...stemPh.slice(0, -1), voiceless, ...sufPh]);
   }
-  return composeDevanagari([...stemPh, ...sufPh]);
+  // 6.1.101 अकः सवर्णे दीर्घः / आ + अ -> आ (e.g. या + अन्ति -> यान्ति, पा + अन्ति -> पान्ति)
+  if (last === 'आ' && suffFirst === 'अ') {
+    return composeDevanagari([...stemPh, ...sufPh.slice(1)]);
+  }
+  // 8.4.58 अनुस्वारस्य ययि परसवर्णः (युन्क् -> युङ्क्, युन्ज् -> युञ्ज्)
+  const joinedPh = [...stemPh, ...sufPh];
+  for (let i = 0; i < joinedPh.length - 1; i += 1) {
+    if (joinedPh[i] === 'न') {
+      const nxt = joinedPh[i + 1] ?? '';
+      if (nxt === 'क' || nxt === 'ख' || nxt === 'ग' || nxt === 'घ') {
+        joinedPh[i] = 'ङ';
+      } else if (nxt === 'च' || nxt === 'छ' || nxt === 'ज' || nxt === 'झ') {
+        joinedPh[i] = 'ञ';
+      }
+    }
+  }
+  return composeDevanagari(joinedPh);
 }
 
 const CHAR_TO_PLAIN_VOICELESS: Readonly<Record<string, string>> = {
@@ -1239,10 +1266,10 @@ function buildAthematicTableSet(
       prevVowelWeakBase = rootPh;
       extraSutras.push('7.2.114', '8.2.36');
     } else if (rootDisplay === 'शी' || rootDisplay === 'शीङ्') {
-      // 7.4.21 शीङः सार्वधातुके गुणः (शी → शे even in ātmanepada apit endings: शेते)
+      // 7.4.21 शीङः सार्वधातुके गुणः (शी → शे; before vowel endings 6.1.78 एचोऽयवायावः → शय्, e.g. शयाते)
       strongBase = ['श', 'ए'];
       weakBase = ['श', 'ए'];
-      prevVowelWeakBase = ['श', 'ए', 'अ', 'य'];
+      prevVowelWeakBase = ['श', 'अ', 'य'];
       extraSutras.push('7.4.21');
     } else {
       const gun = applyGunaToEndOrLaghu(rootPh, true, false);
@@ -1269,10 +1296,17 @@ function buildAthematicTableSet(
     const baseForGuna = last === 'ॠ' ? [...rootPh.slice(0, -1), 'ऋ'] : rootPh;
     strongBase = [...effAbhyasa, ...applyGunaToEndOrLaghu(baseForGuna, true, false).ph];
     weakBase =
-      last === 'आ' || rootDisplay === 'हा' || rootDisplay === 'मा'
-        ? [...effAbhyasa, ...rootPh.slice(0, -1), 'ई']
-        : [...effAbhyasa, ...rootPh];
-    prevVowelWeakBase = last === 'आ' ? [...effAbhyasa, ...rootPh.slice(0, -1)] : [...effAbhyasa, ...rootPh];
+      rootDisplay === 'दा' || rootDisplay === 'धा'
+        ? [...effAbhyasa, ...rootPh.slice(0, -1)]
+        : last === 'आ' || rootDisplay === 'हा' || rootDisplay === 'मा'
+          ? [...effAbhyasa, ...rootPh.slice(0, -1), 'ई']
+          : [...effAbhyasa, ...rootPh];
+    prevVowelWeakBase =
+      last === 'आ'
+        ? [...effAbhyasa, ...rootPh.slice(0, -1)]
+        : last === 'उ'
+          ? [...effAbhyasa, ...rootPh.slice(0, -1), 'व']
+          : [...effAbhyasa, ...rootPh];
     extraSutras.push('6.1.10');
   } else if (gana.code === '05') {
     strongBase = [...rootPh, 'न', 'ओ'];

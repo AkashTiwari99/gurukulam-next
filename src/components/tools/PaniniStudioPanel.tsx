@@ -499,10 +499,12 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
   // Fetch Dhatu search results
   React.useEffect(() => {
     let active = true;
-    void searchDhatuIndex(dhatuQuery, dhatuGana, 25).then((hits) => {
+    void searchDhatuIndex(dhatuQuery, dhatuGana, 80).then((hits) => {
       if (!active) return;
       setDhatuHits(hits);
-      if (hits.length > 0 && (!selectedDhatu || !hits.some((h) => h.c === selectedDhatu.c))) {
+      if (hits.length === 0) {
+        setSelectedDhatu(null);
+      } else if (!selectedDhatu || !hits.some((h) => h.c === selectedDhatu.c)) {
         setSelectedDhatu(hits[0]!);
       }
     });
@@ -1662,10 +1664,15 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                       key={lesson.code}
                       type="button"
                       onClick={() => {
+                        // Clear stale query (e.g. "भू" from 01 Bhvādi) so the newly selected Gaṇa loads its own roots.
+                        setDhatuQuery('');
                         setDhatuGana(lesson.code);
                         setSynthGana(lesson.code);
                         setSynthRoot(lesson.sampleRoots[0]!.root);
                         setSynthPada(lesson.sampleRoots[0]!.pada);
+                        setSynthVoice('kartari');
+                        setSelectedLakaraIdx(0);
+                        setSynthLakaraIdx(0);
                         setInspectedDhatuCell(null);
                       }}
                       className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors tabular-nums ${
@@ -1728,7 +1735,11 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                   <h3 className="text-sm font-medium text-textPrimary">
                     Dhātupāṭha Index
                   </h3>
-                  <span className="text-xs text-textMuted tabular-nums">2,259 roots</span>
+                  <span className="text-xs text-textMuted tabular-nums">
+                    {dhatuGana === 'ALL' && !dhatuQuery.trim()
+                      ? '2,259 roots'
+                      : `${dhatuHits.length}${dhatuHits.length >= 80 ? '+' : ''} shown`}
+                  </span>
                 </div>
                 <input
                   id="studio-dhatu-filter"
@@ -1745,7 +1756,20 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                   name="studio-dhatu-gana-filter"
                   aria-label="Filter by Gana"
                   value={dhatuGana}
-                  onChange={(e) => setDhatuGana(e.target.value)}
+                  onChange={(e) => {
+                    const nextGana = e.target.value;
+                    setDhatuQuery('');
+                    setDhatuGana(nextGana);
+                    if (nextGana !== 'ALL') {
+                      const lesson = DHATU_GANA_CURRICULUM.find((g) => g.code === nextGana);
+                      if (lesson) {
+                        setSynthGana(lesson.code);
+                        setSynthRoot(lesson.sampleRoots[0]!.root);
+                        setSynthPada(lesson.sampleRoots[0]!.pada);
+                      }
+                    }
+                    setInspectedDhatuCell(null);
+                  }}
                   className="h-9 w-full rounded-lg border border-border-subtle bg-canvas px-3 text-xs text-textPrimary focus:border-accent focus:outline-none"
                 >
                   {GANA_NAMES.map((g) => (
@@ -1757,18 +1781,27 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
 
                 {dhatuHits.length === 0 ? (
                   <div className="rounded-lg border border-border-subtle bg-canvas p-3 space-y-2 text-xs text-textSecondary">
-                    <p>No Dhātupāṭha root matched &ldquo;{dhatuQuery}&rdquo;.</p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSynthRoot(dhatuQuery.trim() || 'पठ्');
-                        setDhatuSynthOpen(true);
-                        setInspectedDhatuCell(null);
-                      }}
-                      className="rounded-md border border-border-subtle bg-surface px-2.5 py-1 font-medium text-accent hover:border-accent transition-colors"
-                    >
-                      Synthesize &ldquo;{dhatuQuery.trim()}&rdquo; in Sūtra Synthesizer
-                    </button>
+                    <p>No Dhātupāṭha root matched &ldquo;{dhatuQuery}&rdquo; in this Gaṇa.</p>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setDhatuQuery('')}
+                        className="rounded-md border border-border-subtle bg-surface px-2.5 py-1 font-medium text-textPrimary hover:border-accent transition-colors"
+                      >
+                        Show all roots in Gaṇa
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSynthRoot(dhatuQuery.trim() || activeGanaLesson.sampleRoots[0]!.root);
+                          setDhatuSynthOpen(true);
+                          setInspectedDhatuCell(null);
+                        }}
+                        className="rounded-md border border-border-subtle bg-surface px-2.5 py-1 font-medium text-accent hover:border-accent transition-colors"
+                      >
+                        Synthesize &ldquo;{dhatuQuery.trim()}&rdquo;
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <ul className="max-h-96 overflow-y-auto divide-y divide-border-subtle rounded-lg border border-border-subtle bg-canvas">
@@ -1823,7 +1856,7 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                     </div>
 
                     {/* Controls for custom root, Gana, Pada, Voice */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
                       <label htmlFor="studio-synth-root" className="space-y-1 text-xs">
                         <span className="font-medium text-textMuted">Custom Dhātu (Devanagari / IAST)</span>
                         <input
@@ -2105,14 +2138,22 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
                       <span className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5 text-xs text-accent">
                         {(GANA_NAMES.find((g) => g.code === selectedDhatu.g)?.name ?? selectedDhatu.g).replace(/^\d+\s+/, '')}
                       </span>
-                      {selectedDhatu.pada && (
+                      {(dhatuVoiceForms || selectedDhatu.pada) && (
                         <span className="rounded-md border border-border-subtle bg-canvas px-2 py-0.5 text-xs font-devanagari text-textSecondary">
-                          {PADA_LABELS[selectedDhatu.pada]}
+                          {dhatuVoiceForms && dhatuVoiceForms.p.length > 0 && dhatuVoiceForms.a.length === 0
+                            ? PADA_LABELS.P
+                            : dhatuVoiceForms && dhatuVoiceForms.a.length > 0 && dhatuVoiceForms.p.length === 0
+                              ? PADA_LABELS.A
+                              : dhatuVoiceForms && dhatuVoiceForms.p.length > 0 && dhatuVoiceForms.a.length > 0
+                                ? PADA_LABELS.U
+                                : selectedDhatu.pada
+                                  ? PADA_LABELS[selectedDhatu.pada]
+                                  : ''}
                         </span>
                       )}
                     </div>
                     <p className="text-xs text-textSecondary">
-                      <span className="font-medium text-textPrimary">Dhātupāṭha Artha:</span> {selectedDhatu.an} ({selectedDhatu.a})
+                      <span className="font-medium text-textPrimary">Dhātupāṭha Artha:</span> {selectedDhatu.an}
                     </p>
                     {selectedDhatu.mw && (
                       <p className="text-xs text-textSecondary">

@@ -40,6 +40,8 @@ export function Navbar() {
   const aboutLinks = React.useMemo(
     () => [
       { href: '/about', label: t('nav.aboutGurukulam'), desc: t('nav.aboutDesc') },
+      { href: '/campus', label: t('nav.campus'), desc: 'Gurukul campus & serene surroundings' },
+      { href: '/gallery', label: t('nav.gallery'), desc: 'Events, classes & heritage photos' },
       { href: '/vision-mission', label: t('nav.visionMission'), desc: t('nav.visionMissionDesc') },
       { href: '/sanatan-dharma', label: t('nav.sanatanDharma'), desc: t('nav.sanatanDharmaDesc') },
       { href: '/team', label: t('nav.faculty'), desc: t('nav.facultyDesc') },
@@ -50,8 +52,6 @@ export function Navbar() {
   const directNavLinks = React.useMemo(
     () => [
       { href: '/programs', label: t('nav.programs') },
-      { href: '/campus', label: t('nav.campus') },
-      { href: '/gallery', label: t('nav.gallery') },
       { href: '/keyboard', label: t('nav.keyboard') },
       { href: '/shodhan/', label: t('nav.shodhan') },
       { href: '/contact', label: t('nav.contact') },
@@ -133,30 +133,30 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full border-b border-border-subtle bg-canvas/85 backdrop-blur-md transition-colors duration-200">
-        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-4 2xl:px-8 h-16 flex items-center justify-between gap-2 min-w-0">
+      <header className="sticky top-0 z-40 w-full border-b border-border-subtle bg-canvas/90 backdrop-blur-md transition-colors duration-200">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-6 2xl:px-8 h-[74px] flex items-center justify-between gap-3 min-w-0">
           {/* Logo & Brand */}
-          <Link href="/" className="flex items-center space-x-2 sm:space-x-2.5 group min-h-[44px] min-w-0">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-accent text-on-accent flex items-center justify-center font-bold text-[10px] whitespace-nowrap shadow-subtle group-hover:scale-105 transition-transform duration-200 flex-shrink-0">
+          <Link href="/" className="flex items-center space-x-2.5 group min-h-[44px] min-w-0">
+            <div className="w-10 h-10 rounded-full bg-accent text-on-accent flex items-center justify-center font-extrabold text-[11px] whitespace-nowrap shadow-subtle group-hover:scale-105 transition-transform duration-200 flex-shrink-0">
               GURU
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="font-bold text-base sm:text-lg leading-tight tracking-tight text-textPrimary group-hover:text-accent transition-colors truncate">
+              <span className="font-extrabold text-lg sm:text-xl leading-tight tracking-tight text-textPrimary group-hover:text-accent transition-colors truncate">
                 Gurukulam
               </span>
-              <span className={`hidden sm:block xl:hidden 2xl:block text-[10px] text-textMuted tracking-wider font-medium line-clamp-1 ${fontClass}`}>
+              <span className={`hidden sm:block xl:hidden 2xl:block text-xs text-textMuted font-medium line-clamp-1 ${fontClass}`}>
                 {t('nav.tagline')}
               </span>
             </div>
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden xl:flex items-center space-x-0.5 2xl:space-x-1 min-w-0" aria-label="Desktop navigation">
+          <nav className="hidden xl:flex items-center space-x-1 2xl:space-x-1.5 min-w-0" aria-label="Desktop navigation">
             <Link
               href="/"
-              className={`px-1.5 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-xs 2xl:text-sm font-medium whitespace-nowrap transition-all duration-150 ${fontClass} ${
+              className={`px-2.5 py-2 2xl:px-3.5 2xl:py-2 rounded-full text-sm 2xl:text-[15px] font-semibold whitespace-nowrap transition-colors duration-150 ${fontClass} ${
                 pathname === '/'
-                  ? 'bg-accent-soft text-accent font-semibold'
+                  ? 'bg-accent-soft text-accent font-bold'
                   : 'text-textSecondary hover:text-textPrimary hover:bg-subtle'
               }`}
             >
@@ -166,9 +166,9 @@ export function Navbar() {
             {/* Direct Library Link */}
             <Link
               href="/library"
-              className={`px-1.5 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-xs 2xl:text-sm font-medium whitespace-nowrap transition-all duration-150 ${fontClass} ${
+              className={`px-2.5 py-2 2xl:px-3.5 2xl:py-2 rounded-full text-sm 2xl:text-[15px] font-semibold whitespace-nowrap transition-colors duration-150 ${fontClass} ${
                 isLibraryActive
-                  ? 'bg-accent-soft text-accent font-semibold'
+                  ? 'bg-accent-soft text-accent font-bold'
                   : 'text-textSecondary hover:text-textPrimary hover:bg-subtle'
               }`}
             >
@@ -178,10 +178,10 @@ export function Navbar() {
             {/* Prominent Direct Panini Grammar Link */}
             <Link
               href="/tools"
-              className={`px-2 py-1 2xl:px-3.5 2xl:py-1.5 rounded-full text-xs 2xl:text-sm font-semibold whitespace-nowrap transition-colors duration-150 border ${fontClass} ${
+              className={`px-3 py-2 2xl:px-4 2xl:py-2 rounded-full text-sm 2xl:text-[15px] font-bold whitespace-nowrap transition-colors duration-150 border ${fontClass} ${
                 pathname === '/tools' || pathname.startsWith('/tools/')
                   ? 'bg-accent text-on-accent border-accent'
-                  : 'bg-accent-soft text-accent border-accent/25 hover:bg-accent hover:text-on-accent'
+                  : 'bg-accent-soft text-accent border-accent/30 hover:bg-accent hover:text-on-accent'
               }`}
             >
               {paniniNavLabel}
@@ -197,9 +197,9 @@ export function Navbar() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`px-1.5 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-xs 2xl:text-sm font-medium whitespace-nowrap transition-all duration-150 ${fontClass} ${
+                  className={`px-2.5 py-2 2xl:px-3.5 2xl:py-2 rounded-full text-sm 2xl:text-[15px] font-semibold whitespace-nowrap transition-colors duration-150 ${fontClass} ${
                     isActive
-                      ? 'bg-accent-soft text-accent font-semibold'
+                      ? 'bg-accent-soft text-accent font-bold'
                       : 'text-textSecondary hover:text-textPrimary hover:bg-subtle'
                   }`}
                 >
@@ -218,9 +218,9 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={() => setWorkbenchOpen((o) => !o)}
-                className={`px-1.5 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-xs 2xl:text-sm font-medium whitespace-nowrap flex items-center space-x-1 transition-all duration-150 ${
+                className={`px-2.5 py-2 2xl:px-3.5 2xl:py-2 rounded-full text-sm 2xl:text-[15px] font-semibold whitespace-nowrap flex items-center space-x-1 transition-colors duration-150 ${
                   ['/pad', '/abhyasa'].some((p) => pathname.startsWith(p))
-                    ? 'bg-accent-soft text-accent font-semibold'
+                    ? 'bg-accent-soft text-accent font-bold'
                     : 'text-textSecondary hover:text-textPrimary hover:bg-subtle'
                 }`}
                 aria-expanded={workbenchOpen}
@@ -228,7 +228,7 @@ export function Navbar() {
               >
                 <span>Workbench</span>
                 <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                  className={`w-4 h-4 transition-transform duration-150 ${
                     workbenchOpen ? 'rotate-180 text-accent' : ''
                   }`}
                 />
@@ -266,9 +266,9 @@ export function Navbar() {
               <Link
                 href="/about"
                 onClick={() => setAboutDropdownOpen(false)}
-                className={`px-1.5 py-1 2xl:px-3 2xl:py-1.5 rounded-full text-xs 2xl:text-sm font-medium whitespace-nowrap flex items-center space-x-1 transition-all duration-150 ${fontClass} ${
+                className={`px-2.5 py-2 2xl:px-3.5 2xl:py-2 rounded-full text-sm 2xl:text-[15px] font-semibold whitespace-nowrap flex items-center space-x-1 transition-colors duration-150 ${fontClass} ${
                   isAboutActive
-                    ? 'bg-accent-soft text-accent font-semibold'
+                    ? 'bg-accent-soft text-accent font-bold'
                     : 'text-textSecondary hover:text-textPrimary hover:bg-subtle'
                 }`}
                 aria-expanded={aboutDropdownOpen}
@@ -276,7 +276,7 @@ export function Navbar() {
               >
                 <span>{t('nav.about')}</span>
                 <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                  className={`w-4 h-4 transition-transform duration-150 ${
                     aboutDropdownOpen ? 'rotate-180 text-accent' : ''
                   }`}
                 />
@@ -315,15 +315,15 @@ export function Navbar() {
               onClick={() => setSearchOpen(true)}
               aria-label="Search shlokas (Ctrl+K)"
               title="Search shlokas (Ctrl+K or /)"
-              className="p-1.5 rounded-xl text-textSecondary hover:text-textPrimary hover:bg-subtle transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center"
+              className="p-2 rounded-xl text-textSecondary hover:text-textPrimary hover:bg-subtle transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
             >
-              <Search className="w-4 h-4" />
+              <Search className="w-[18px] h-[18px]" />
             </button>
             <button
               type="button"
               onClick={toggleMode}
               title="Switch Student / Researcher mode"
-              className="hidden md:inline-flex items-center rounded-lg border border-border-subtle bg-surface px-2 py-1 text-[11px] font-medium text-textSecondary hover:text-textPrimary hover:border-accent transition-colors whitespace-nowrap"
+              className="hidden md:inline-flex items-center rounded-lg border border-border-subtle bg-surface px-2.5 py-1.5 text-xs sm:text-[13px] font-semibold text-textSecondary hover:text-textPrimary hover:border-accent transition-colors whitespace-nowrap min-h-[40px]"
             >
               {mode === 'student' ? 'Student' : 'Researcher'}
             </button>
@@ -426,8 +426,8 @@ export function Navbar() {
                   <Link
                     href="/"
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`block px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-colors truncate ${fontClass} ${
-                      pathname === '/' ? 'bg-accent-soft text-accent font-semibold' : 'text-textPrimary hover:bg-subtle'
+                    className={`block px-3.5 py-2.5 rounded-xl text-[15px] font-semibold transition-colors truncate ${fontClass} ${
+                      pathname === '/' ? 'bg-accent-soft text-accent font-bold' : 'text-textPrimary hover:bg-subtle'
                     }`}
                   >
                     {t('nav.home')}
@@ -436,9 +436,9 @@ export function Navbar() {
                   <Link
                     href="/library"
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`block px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-colors truncate ${fontClass} ${
+                    className={`block px-3.5 py-2.5 rounded-xl text-[15px] font-semibold transition-colors truncate ${fontClass} ${
                       isLibraryActive
-                        ? 'bg-accent-soft text-accent font-semibold'
+                        ? 'bg-accent-soft text-accent font-bold'
                         : 'text-textPrimary hover:bg-subtle'
                     }`}
                   >
@@ -448,10 +448,10 @@ export function Navbar() {
                   <Link
                     href="/tools"
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`block px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors truncate border ${fontClass} ${
+                    className={`block px-3.5 py-2.5 rounded-xl text-[15px] font-bold transition-colors truncate border ${fontClass} ${
                       pathname === '/tools' || pathname.startsWith('/tools/')
                         ? 'bg-accent text-on-accent border-accent'
-                        : 'bg-accent-soft text-accent border-accent/25 hover:bg-accent hover:text-on-accent'
+                        : 'bg-accent-soft text-accent border-accent/30 hover:bg-accent hover:text-on-accent'
                     }`}
                   >
                     {script === 'english' ? 'Pāṇini Grammar Studio' : transliterate('पाणिनि व्याकरण स्टूडियो', script)}
@@ -481,9 +481,9 @@ export function Navbar() {
                         key={link.href}
                         href={link.href}
                         onClick={() => setMobileMenuOpen(false)}
-                        className={`block px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-colors truncate ${fontClass} ${
+                        className={`block px-3.5 py-2.5 rounded-xl text-[15px] font-semibold transition-colors truncate ${fontClass} ${
                           isActive
-                            ? 'bg-accent-soft text-accent font-semibold'
+                            ? 'bg-accent-soft text-accent font-bold'
                             : 'text-textPrimary hover:bg-subtle'
                         }`}
                       >

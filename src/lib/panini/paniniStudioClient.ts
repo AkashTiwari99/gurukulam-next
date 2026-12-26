@@ -436,32 +436,41 @@ export async function loadPrakriyaForWord(
 export async function searchDhatuIndex(
   rawQuery: string,
   ganaFilter = 'ALL',
-  limit = 30,
+  limit = 60,
 ): Promise<ReadonlyArray<StudioDhatuIndexItem>> {
   const index = await fetchVerifiedShard<ReadonlyArray<StudioDhatuIndexItem>>('dhatu-index.json');
   if (!index) return [];
 
   const qRaw = rawQuery.trim();
   const qDev = normalizePhoneticInput(qRaw);
+  const qDevBare = qDev.replace(/्+$/g, '');
   const qLower = qRaw.toLowerCase();
-  const matches: StudioDhatuIndexItem[] = [];
+  const exact: StudioDhatuIndexItem[] = [];
+  const partial: StudioDhatuIndexItem[] = [];
 
   for (const item of index) {
     if (ganaFilter !== 'ALL' && item.g !== ganaFilter) continue;
     if (qRaw.length === 0) {
-      matches.push(item);
+      exact.push(item);
+      if (exact.length >= limit) break;
+      continue;
+    }
+    const dnBare = item.dn.replace(/्+$/g, '');
+    if (item.c === qRaw || item.dn === qDev || (qDevBare.length > 0 && dnBare === qDevBare)) {
+      exact.push(item);
     } else if (
       item.c.startsWith(qRaw) ||
       item.dn.includes(qDev) ||
+      (qDevBare.length > 0 && item.dn.includes(qDevBare)) ||
       item.an.includes(qDev) ||
+      (qDevBare.length > 0 && item.an.includes(qDevBare)) ||
       item.d.toLowerCase().includes(qLower) ||
       item.mw.toLowerCase().includes(qLower)
     ) {
-      matches.push(item);
+      partial.push(item);
     }
-    if (matches.length >= limit) break;
   }
-  return matches;
+  return [...exact, ...partial].slice(0, limit);
 }
 
 export async function loadDhatuForms(code: string): Promise<{
