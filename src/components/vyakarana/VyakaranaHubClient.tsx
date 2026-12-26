@@ -26,6 +26,7 @@ import { ShastraDarshanaTab } from '@/components/tools/ShastraDarshanaTab';
 import { SkCourseTab } from '@/components/tools/SkCourseTab';
 import { useTranslation } from '@/context/ScriptContext';
 import { useWorkbench } from '@/context/WorkbenchContext';
+import { detectChandas } from '@/lib/chandasDetector';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { formatShlokaLines } from '@/lib/formatShloka';
 import { applyDefectSuggestion } from '@/lib/grammar/sandhiAutoSuggester';
@@ -52,7 +53,7 @@ import {
   type WorkspaceSnapshot,
 } from '@/lib/userStore/localWorkspace';
 
-type VyakaranaTabId = 'studio' | 'granthas' | 'audit' | 'srs' | 'keyboard' | 'script';
+type VyakaranaTabId = 'studio' | 'granthas' | 'audit' | 'chandas' | 'srs' | 'keyboard' | 'script';
 type GranthaView = 'shastra' | 'course';
 type VyakaranaDefectItem = Extract<UnifiedShodhanDefect, { domain: 'VYAKARANA' }>;
 
@@ -66,13 +67,29 @@ interface TabItem {
 const HUB_TABS: ReadonlyArray<TabItem> = [
   { id: 'studio', label: 'Pāṇini Studio', devLabel: 'पाणिनि स्टूडियो', icon: BookOpen },
   { id: 'granthas', label: 'Śāstra & Kaumudī', devLabel: 'शास्त्र-ग्रन्थागार', icon: BookMarked },
-  { id: 'audit', label: 'Rule Teacher & Audit', devLabel: 'नियम-शिक्षक व छन्द', icon: CheckCircle2 },
+  { id: 'audit', label: 'Rule Teacher & Grammar', devLabel: 'नियम-शिक्षक व व्याकरण', icon: CheckCircle2 },
+  { id: 'chandas', label: 'Chandas (Verse Only)', devLabel: 'छन्द (पद्यमात्रम्)', icon: GraduationCap },
   { id: 'srs', label: 'SM-2 Flashcards', devLabel: 'स्मृति-अभ्यास', icon: Layers },
   { id: 'keyboard', label: 'Vedic Keyboard', devLabel: 'वैदिक कीबोर्ड', icon: Keyboard },
   { id: 'script', label: 'Script Converter', devLabel: 'लिपि परिवर्तन', icon: Languages },
 ];
 
 const AUDIT_SAMPLES: ReadonlyArray<{ readonly label: string; readonly text: string }> = [
+  {
+    label: 'Sandhi & Kāraka',
+    text: 'रामः गच्छति । रामस्य सह प्रणमित्वा',
+  },
+  {
+    label: 'Pragṛhya Hiatus',
+    text: 'हरी एतौ विष्णू इमौ',
+  },
+  {
+    label: 'Prose Sentence',
+    text: 'रामः वनं गच्छति । सीता लक्ष्मणश्च अनुगच्छतः ।',
+  },
+];
+
+const CHANDAS_VERSE_SAMPLES: ReadonlyArray<{ readonly label: string; readonly text: string }> = [
   {
     label: 'Anuṣṭubh (Śuddha)',
     text: 'तपःस्वाध्यायनिरतं तपस्वी वाग्विदां वरम्।\nनारदं परिपप्रच्छ वाल्मीकिर्मुनिपुङ्गवम्॥',
@@ -82,12 +99,8 @@ const AUDIT_SAMPLES: ReadonlyArray<{ readonly label: string; readonly text: stri
     text: 'धर्मक्षेत्रे कुरुक्षेत्रे समवेता युयुत्सवः ।\nमामकाः पाण्डवाश्चैव किमकुर्वत सञ्जय ॥',
   },
   {
-    label: 'Sandhi & Kāraka',
-    text: 'रामः गच्छति । रामस्य सह प्रणमित्वा',
-  },
-  {
-    label: 'Pragṛhya Hiatus',
-    text: 'हरी एतौ विष्णू इमौ',
+    label: 'Indravajrā / Upajāti',
+    text: 'अर्थो हि कन्या परकीय एव तामद्य सम्प्रेष्य परिग्रहीतुः।\nजातो ममायं विशदः प्रकामं प्रत्यर्पितन्यास इवान्तरात्मा॥',
   },
 ];
 
@@ -108,6 +121,7 @@ function isVyakaranaTabId(val: string | null): val is VyakaranaTabId {
     val === 'studio' ||
     val === 'granthas' ||
     val === 'audit' ||
+    val === 'chandas' ||
     val === 'srs' ||
     val === 'keyboard' ||
     val === 'script'
@@ -128,11 +142,14 @@ export function VyakaranaHubClient(): React.ReactElement {
     script && script !== 'english' ? script : 'devanagari',
   );
 
-  // Unified Rule Teacher + Chandas + Vyakarana Audit state
+  // Rule Teacher + Grammar Audit state (prose & sentence grammar — NO Chandas)
   const [auditText, setAuditText] = React.useState<string>(AUDIT_SAMPLES[0]!.text);
   const [rtW1, setRtW1] = React.useState<string>('विद्या');
   const [rtW2, setRtW2] = React.useState<string>('आलयः');
   const [rtInternal, setRtInternal] = React.useState<boolean>(false);
+
+  // Separate Verse-only (पद्यमात्रम्) Chandas & Prastāra state
+  const [chandasText, setChandasText] = React.useState<string>(CHANDAS_VERSE_SAMPLES[0]!.text);
 
   // SM-2 SRS Flashcards state
   const [workspace, setWorkspace] = React.useState<WorkspaceSnapshot | null>(null);
@@ -152,6 +169,7 @@ export function VyakaranaHubClient(): React.ReactElement {
     studio: null,
     granthas: null,
     audit: null,
+    chandas: null,
     srs: null,
     keyboard: null,
     script: null,
@@ -242,13 +260,32 @@ export function VyakaranaHubClient(): React.ReactElement {
     charEnd: number;
     replacement: string;
   }): void => {
-    const lines = formatShlokaLines(auditText);
+    const lines = formatShlokaLines(chandasText);
     const targetLine = lines[fix.lineIndex];
     if (targetLine === undefined) return;
     lines[fix.lineIndex] =
       targetLine.slice(0, fix.charStart) + fix.replacement + targetLine.slice(fix.charEnd);
-    setAuditText(lines.join('\n'));
+    setChandasText(lines.join('\n'));
   };
+
+  // Chandas applies strictly to verse (पद्य / श्लोक), never to prose (गद्य).
+  const chandasEvaluation = React.useMemo(() => {
+    if (activeTab !== 'chandas') return null;
+    const trimmed = chandasText.trim();
+    if (!trimmed) return { kind: 'empty' as const };
+    const lines = formatShlokaLines(trimmed);
+    const detected = detectChandas(lines.join('\n'));
+    const totalSyllables = detected.syllablesPerPada.reduce((sum, n) => sum + n, 0);
+    const looksLikeProse =
+      detected.meterType === 'prose' ||
+      (detected.meterType === 'unknown' &&
+        !trimmed.includes('॥') &&
+        lines.length <= 1 &&
+        totalSyllables < 20);
+    return looksLikeProse
+      ? { kind: 'prose' as const }
+      : { kind: 'verse' as const };
+  }, [activeTab, chandasText]);
 
   const handleApplyGrammarSuggestion = (defect: VyakaranaDefectItem): void => {
     if (defect.suggestedText === undefined) return;
@@ -587,15 +624,15 @@ export function VyakaranaHubClient(): React.ReactElement {
             )}
           </div>
 
-          {/* Verse / Sentence Input for Chandas + Grammar Audit + Shabdabodha */}
+          {/* Sentence / Prose Input for Grammar Audit + Shabdabodha (NO Chandas) */}
           <div className="rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="space-y-1">
                 <h2 className="text-xl font-bold text-textPrimary">
-                  Unified Chandas, Sandhi &amp; Śābdabodha Audit
+                  Sandhi, Kāraka &amp; Śābdabodha Audit (गद्य एवं वाक्य परीक्षा)
                 </h2>
                 <p className="text-sm text-textSecondary">
-                  One single analyzer for Pingala meter scan, Paninian Sandhi/Kāraka defects, and word-role breakdown.
+                  Checks Paninian Sandhi, Kāraka, and word-role breakdown only. For verse meter (पद्य छन्द), use the dedicated Chandas tab.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -615,34 +652,21 @@ export function VyakaranaHubClient(): React.ReactElement {
             <textarea
               id="vyakarana-audit-input"
               rows={3}
-              aria-label="Sanskrit verse or prose input"
+              aria-label="Sanskrit sentence input for grammar audit"
               value={auditText}
               onChange={(e) => setAuditText(e.target.value)}
-              placeholder="देवनागरी श्लोकः वा वाक्यम्"
+              placeholder="देवनागरी वाक्यम् (गद्य)"
               className="w-full rounded-xl border border-border-subtle bg-canvas p-4 font-adishila text-xl leading-relaxed text-textPrimary focus:border-accent focus:outline-none"
             />
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-            <div className="rounded-2xl border border-border-subtle bg-surface p-5 space-y-3">
-              <h3 className="text-lg font-bold text-textPrimary">Chandas &amp; Prastāra Scan</h3>
-              <ShlokaDiagnosticCard
-                text={auditText}
-                proofreadMode
-                onApplyFix={handleApplyChandasFix}
-              />
-            </div>
-
-            <div className="space-y-4">
-              <UnifiedDefectPanel
-                verseId="vyakarana-audit"
-                draftText={auditText}
-                prosodyDefects={[]}
-                initialGrammarDefects={[]}
-                onApplySuggestion={handleApplyGrammarSuggestion}
-              />
-            </div>
-          </div>
+          <UnifiedDefectPanel
+            verseId="vyakarana-audit"
+            draftText={auditText}
+            prosodyDefects={[]}
+            initialGrammarDefects={[]}
+            onApplySuggestion={handleApplyGrammarSuggestion}
+          />
 
           {shabdabodha && (
             <div className="rounded-2xl border border-border-subtle bg-surface p-5 space-y-3">
@@ -669,7 +693,82 @@ export function VyakaranaHubClient(): React.ReactElement {
           )}
         </section>
 
-        {/* Tab 4: SM-2 Spaced Repetition Flashcards (Pratyāhāra lives canonically in Pāṇini Studio) */}
+        {/* Tab 4: Strictly Verse-Only (पद्यमात्रम्) Chandas & Prastāra Scan */}
+        <section
+          role="tabpanel"
+          id="vyakarana-panel-chandas"
+          aria-labelledby="vyakarana-tab-chandas"
+          hidden={activeTab !== 'chandas'}
+          className="space-y-6"
+        >
+          <div className="rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1">
+                <h2 className="text-xl font-bold text-textPrimary">
+                  Chandas &amp; Prastāra Scan (केवल पद्य / श्लोक)
+                </h2>
+                <p className="text-sm text-textSecondary">
+                  छन्द केवल पद्य (श्लोक) पर लागू होता है — गद्य पर नहीं। Paste a Sanskrit śloka (verse) to check Pingala meter, laghu-guru pattern, and yati.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {CHANDAS_VERSE_SAMPLES.map((sample) => (
+                  <button
+                    key={sample.label}
+                    type="button"
+                    onClick={() => setChandasText(sample.text)}
+                    className="rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 text-xs sm:text-sm font-semibold text-textSecondary hover:text-textPrimary hover:border-border-strong transition-colors"
+                  >
+                    {sample.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <textarea
+              id="vyakarana-chandas-input"
+              rows={3}
+              aria-label="Sanskrit verse (shloka) input for Chandas scan"
+              value={chandasText}
+              onChange={(e) => setChandasText(e.target.value)}
+              placeholder="देवनागरी श्लोकः (पद्यमात्रम्)"
+              className="w-full rounded-xl border border-border-subtle bg-canvas p-4 font-adishila text-xl leading-relaxed text-textPrimary focus:border-accent focus:outline-none"
+            />
+          </div>
+
+          <div className="rounded-2xl border border-border-subtle bg-surface p-5 space-y-3">
+            {chandasEvaluation?.kind === 'prose' ? (
+              <div className="space-y-3 rounded-xl border border-border-subtle bg-canvas p-5">
+                <p className="text-base font-bold text-textPrimary">
+                  गद्यम् — छन्द प्रवर्तित नहीं
+                </p>
+                <p className="text-sm text-textSecondary leading-relaxed">
+                  छन्द केवल पद्य (श्लोक) पर लागू होता है — गद्य पर नहीं। यह पाठ गद्य (साधारण वाक्य) प्रतीत होता है। सन्धि व कारक जाँच के लिए{' '}
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('audit')}
+                    className="font-bold text-accent hover:underline"
+                  >
+                    नियम-शिक्षक व व्याकरण
+                  </button>{' '}
+                  टैब खोलें।
+                </p>
+              </div>
+            ) : chandasEvaluation?.kind === 'empty' ? (
+              <p className="text-sm text-textMuted">
+                छन्द जाँचने के लिए कोई संस्कृत श्लोक (पद्य) लिखें या ऊपर से उदाहरण चुनें।
+              </p>
+            ) : (
+              <ShlokaDiagnosticCard
+                text={chandasText}
+                proofreadMode
+                onApplyFix={handleApplyChandasFix}
+              />
+            )}
+          </div>
+        </section>
+
+        {/* Tab 5: SM-2 Spaced Repetition Flashcards (Pratyāhāra lives canonically in Pāṇini Studio) */}
         <section
           role="tabpanel"
           id="vyakarana-panel-srs"

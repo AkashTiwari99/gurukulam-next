@@ -204,7 +204,7 @@ describe('Panini Studio GUI & SSR contracts', () => {
     expect(html).not.toContain('text-[10px]');
   });
 
-  it('renders VyakaranaHubClient with all 6 unified tabs and exclusive Library back-link', () => {
+  it('renders VyakaranaHubClient with all 7 unified tabs and strictly separated verse-only Chandas', () => {
     const { WorkbenchProvider } = loadModule(
       path.resolve(process.cwd(), 'src/context/WorkbenchContext.tsx'),
     ) as {
@@ -224,7 +224,9 @@ describe('Panini Studio GUI & SSR contracts', () => {
     expect(html).toContain('href="/library"');
     expect(html).toContain('पाणिनि स्टूडियो');
     expect(html).toContain('शास्त्र-ग्रन्थागार');
-    expect(html).toContain('नियम-शिक्षक व छन्द');
+    expect(html).toContain('नियम-शिक्षक व व्याकरण');
+    expect(html).toContain('छन्द (पद्यमात्रम्)');
+    expect(html).toContain('छन्द केवल पद्य (श्लोक) पर लागू होता है — गद्य पर नहीं।');
     expect(html).toContain('स्मृति-अभ्यास');
     expect(html).toContain('वैदिक कीबोर्ड');
     expect(html).toContain('लिपि परिवर्तन');

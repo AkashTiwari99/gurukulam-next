@@ -107,13 +107,16 @@ export function ShlokaDiagnosticCard({
   const result = detectChandas(lines.join('\n'));
   const meterClass = getShlokaMeterClass(lines);
 
-  // Prose bypass: render <p> tags, no .shloka-line, no marks
+  // Prose bypass: render <p> tags, no .shloka-line, no marks (Chandas applies strictly to verse/padya)
   if (result.meterType === 'prose') {
     return (
       <div className={`shloka-container proofread-mode prose ${fontClass}`}>
         <div className="shloka-meter-badge shloka-meter-invalid">
           {result.meterName} • गद्यम्
         </div>
+        <p className="text-xs text-textMuted">
+          छन्द केवल पद्य (श्लोक) पर लागू होता है — गद्य पर नहीं।
+        </p>
         {displayLines.map((line, i) => (
           <p key={i}>{line}</p>
         ))}
@@ -136,7 +139,7 @@ export function ShlokaDiagnosticCard({
       ? 'छन्द दोष पाए गए। सुधारें।'
       : 'छन्द चेतावनियाँ पाई गईं। सुधारें।';
   } else if (!result.isValid) {
-    diagnosticMessage = 'छन्दः अपरिचितम् — छन्द का सत्यापन नहीं हो सका।';
+    diagnosticMessage = 'छन्दः अपरिचितम् — छन्द केवल पद्य (श्लोक) पर लागू होता है, गद्य पर नहीं।';
   }
 
   return (
