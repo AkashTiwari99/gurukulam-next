@@ -21,21 +21,9 @@ export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [mobileAboutOpen, setMobileAboutOpen] = React.useState(false);
   const [aboutDropdownOpen, setAboutDropdownOpen] = React.useState(false);
-  const [workbenchOpen, setWorkbenchOpen] = React.useState(false);
   const [searchOpen, setSearchOpen] = React.useState(false);
 
   const aboutRef = React.useRef<HTMLDivElement>(null);
-  const workbenchRef = React.useRef<HTMLDivElement>(null);
-
-  const workbenchLinks = React.useMemo(
-    () => [
-      { href: '/pad', label: 'Reading pad & rule teacher', desc: 'Pure Paninian rules: why sutras fire or get blocked' },
-      { href: '/abhyasa', label: 'Abhyasa SRS & pratyaharas', desc: 'Zero-login flashcards & 14 Maheshvara Sutras' },
-      { href: '/tools', label: 'Panini Studio', desc: 'Subanta, dhatu, sandhi, samasa, taddhita, shabdabodha' },
-      { href: '/shodhan/', label: 'Shodhan review', desc: 'Scholar proofreading & GitHub PR flywheel' },
-    ],
-    []
-  );
 
   const aboutLinks = React.useMemo(
     () => [
@@ -52,20 +40,15 @@ export function Navbar() {
   const directNavLinks = React.useMemo(
     () => [
       { href: '/programs', label: t('nav.programs') },
-      { href: '/keyboard', label: t('nav.keyboard') },
-      { href: '/shodhan/', label: t('nav.shodhan') },
       { href: '/contact', label: t('nav.contact') },
     ],
     [t]
   );
 
-  const paniniNavLabel = script === 'english' ? 'Pāṇini' : transliterate('पाणिनि', script);
-
   // Close menus on route change
   React.useEffect(() => {
     setMobileMenuOpen(false);
     setAboutDropdownOpen(false);
-    setWorkbenchOpen(false);
   }, [pathname]);
 
   // Lock body scroll when mobile menu is open
@@ -85,7 +68,6 @@ export function Navbar() {
       if (e.key === 'Escape') {
         setMobileMenuOpen(false);
         setAboutDropdownOpen(false);
-        setWorkbenchOpen(false);
         setSearchOpen(false);
         return;
       }
@@ -108,9 +90,6 @@ export function Navbar() {
     const handleClickOutside = (e: MouseEvent) => {
       if (aboutRef.current && !aboutRef.current.contains(e.target as Node)) {
         setAboutDropdownOpen(false);
-      }
-      if (workbenchRef.current && !workbenchRef.current.contains(e.target as Node)) {
-        setWorkbenchOpen(false);
       }
     };
     const handleResize = () => {
@@ -166,7 +145,7 @@ export function Navbar() {
             {/* Direct Library Link */}
             <Link
               href="/library"
-              className={`px-2.5 py-2 2xl:px-3.5 2xl:py-2 rounded-full text-sm 2xl:text-[15px] font-semibold whitespace-nowrap transition-colors duration-150 ${fontClass} ${
+              className={`px-3 py-2 2xl:px-4 2xl:py-2 rounded-full text-sm 2xl:text-[15px] font-semibold whitespace-nowrap transition-colors duration-150 ${fontClass} ${
                 isLibraryActive
                   ? 'bg-accent-soft text-accent font-bold'
                   : 'text-textSecondary hover:text-textPrimary hover:bg-subtle'
@@ -175,29 +154,14 @@ export function Navbar() {
               {t('nav.library')}
             </Link>
 
-            {/* Prominent Direct Panini Grammar Link */}
-            <Link
-              href="/tools"
-              className={`px-3 py-2 2xl:px-4 2xl:py-2 rounded-full text-sm 2xl:text-[15px] font-bold whitespace-nowrap transition-colors duration-150 border ${fontClass} ${
-                pathname === '/tools' || pathname.startsWith('/tools/')
-                  ? 'bg-accent text-on-accent border-accent'
-                  : 'bg-accent-soft text-accent border-accent/30 hover:bg-accent hover:text-on-accent'
-              }`}
-            >
-              {paniniNavLabel}
-            </Link>
-
             {/* Direct Links */}
             {directNavLinks.map((link) => {
-              const isActive =
-                link.href === '/shodhan/'
-                  ? pathname.startsWith('/shodhan')
-                  : pathname === link.href;
+              const isActive = pathname === link.href;
               return (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`px-2.5 py-2 2xl:px-3.5 2xl:py-2 rounded-full text-sm 2xl:text-[15px] font-semibold whitespace-nowrap transition-colors duration-150 ${fontClass} ${
+                  className={`px-3 py-2 2xl:px-4 2xl:py-2 rounded-full text-sm 2xl:text-[15px] font-semibold whitespace-nowrap transition-colors duration-150 ${fontClass} ${
                     isActive
                       ? 'bg-accent-soft text-accent font-bold'
                       : 'text-textSecondary hover:text-textPrimary hover:bg-subtle'
@@ -207,48 +171,6 @@ export function Navbar() {
                 </Link>
               );
             })}
-
-            {/* Workbench Dropdown */}
-            <div
-              ref={workbenchRef}
-              className="relative"
-              onMouseEnter={() => setWorkbenchOpen(true)}
-              onMouseLeave={() => setWorkbenchOpen(false)}
-            >
-              <button
-                type="button"
-                onClick={() => setWorkbenchOpen((o) => !o)}
-                className={`px-2.5 py-2 2xl:px-3.5 2xl:py-2 rounded-full text-sm 2xl:text-[15px] font-semibold whitespace-nowrap flex items-center space-x-1 transition-colors duration-150 ${
-                  ['/pad', '/abhyasa'].some((p) => pathname.startsWith(p))
-                    ? 'bg-accent-soft text-accent font-bold'
-                    : 'text-textSecondary hover:text-textPrimary hover:bg-subtle'
-                }`}
-                aria-expanded={workbenchOpen}
-                aria-haspopup="true"
-              >
-                <span>Workbench</span>
-                <ChevronDown
-                  className={`w-4 h-4 transition-transform duration-150 ${
-                    workbenchOpen ? 'rotate-180 text-accent' : ''
-                  }`}
-                />
-              </button>
-              {workbenchOpen && (
-                <div className="absolute right-0 mt-1 w-72 rounded-2xl bg-surface border border-border-subtle shadow-elevated p-2 space-y-1 z-50">
-                  {workbenchLinks.map((wb) => (
-                    <Link
-                      key={wb.href}
-                      href={wb.href}
-                      onClick={() => setWorkbenchOpen(false)}
-                      className="block px-3 py-2 rounded-xl hover:bg-subtle transition-colors"
-                    >
-                      <div className="text-sm font-medium text-textPrimary">{wb.label}</div>
-                      <div className="text-[11px] text-textMuted leading-tight mt-0.5">{wb.desc}</div>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
 
             {/* About Dropdown */}
             <div
@@ -445,37 +367,8 @@ export function Navbar() {
                     {t('nav.library')}
                   </Link>
 
-                  <Link
-                    href="/tools"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`block px-3.5 py-2.5 rounded-xl text-[15px] font-bold transition-colors truncate border ${fontClass} ${
-                      pathname === '/tools' || pathname.startsWith('/tools/')
-                        ? 'bg-accent text-on-accent border-accent'
-                        : 'bg-accent-soft text-accent border-accent/30 hover:bg-accent hover:text-on-accent'
-                    }`}
-                  >
-                    {script === 'english' ? 'Pāṇini Grammar Studio' : transliterate('पाणिनि व्याकरण स्टूडियो', script)}
-                  </Link>
-
-                  <div className="border-t border-border-subtle pt-1 mt-1 space-y-0.5">
-                    <div className="px-2 py-1 text-[10px] font-semibold text-textMuted">Workbench</div>
-                    {workbenchLinks.map((wb) => (
-                      <Link
-                        key={wb.href}
-                        href={wb.href}
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="block px-3 py-1.5 rounded-xl text-xs font-medium text-textPrimary hover:bg-subtle truncate"
-                      >
-                        {wb.label}
-                      </Link>
-                    ))}
-                  </div>
-
                   {directNavLinks.map((link) => {
-                    const isActive =
-                      link.href === '/shodhan/'
-                        ? pathname.startsWith('/shodhan')
-                        : pathname === link.href;
+                    const isActive = pathname === link.href;
                     return (
                       <Link
                         key={link.href}

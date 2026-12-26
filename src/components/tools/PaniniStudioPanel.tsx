@@ -251,7 +251,13 @@ function isStudioMode(value: string | null): value is StudioMode {
   );
 }
 
-export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boolean }) {
+export function PaniniStudioPanel({
+  isActiveTab,
+  onOpenGranthas,
+}: {
+  readonly isActiveTab: boolean;
+  readonly onOpenGranthas?: () => void;
+}) {
   const [mode, setMode] = React.useState<StudioMode>('word');
   const [smartQuery, setSmartQuery] = React.useState<string>('रामाभ्याम्');
   const [outputScript, setOutputScript] = React.useState<Script>('devanagari');
@@ -790,13 +796,24 @@ export function PaniniStudioPanel({ isActiveTab }: { readonly isActiveTab: boole
               <GraduationCap className="w-3.5 h-3.5 stroke-[1.5]" aria-hidden="true" />
               <span>{showFamilyGuide ? 'Hide Guide' : 'Simple Guide'}</span>
             </button>
-            <Link
-              href="/library/#vyakarana-library"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border-subtle bg-canvas px-3 text-xs font-medium text-textSecondary hover:text-accent hover:border-accent transition-colors"
-            >
-              <Library className="w-3.5 h-3.5 stroke-[1.5]" aria-hidden="true" />
-              <span>Śāstra &amp; Kaumudī Library</span>
-            </Link>
+            {onOpenGranthas ? (
+              <button
+                type="button"
+                onClick={onOpenGranthas}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border-subtle bg-canvas px-3 text-xs font-medium text-textSecondary hover:text-accent hover:border-accent transition-colors"
+              >
+                <Library className="w-3.5 h-3.5 stroke-[1.5]" aria-hidden="true" />
+                <span>Śāstra &amp; Kaumudī Library</span>
+              </button>
+            ) : (
+              <Link
+                href="/vyakarana/?tab=granthas"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border-subtle bg-canvas px-3 text-xs font-medium text-textSecondary hover:text-accent hover:border-accent transition-colors"
+              >
+                <Library className="w-3.5 h-3.5 stroke-[1.5]" aria-hidden="true" />
+                <span>Śāstra &amp; Kaumudī Library</span>
+              </Link>
+            )}
           </div>
         </div>
 

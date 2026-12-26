@@ -204,24 +204,34 @@ describe('Panini Studio GUI & SSR contracts', () => {
     expect(html).not.toContain('text-[10px]');
   });
 
-  it('renders VyakaranaGranthagaraSection cleanly without duplicate script labels or unmounted pane loss', () => {
-    const { VyakaranaGranthagaraSection } = loadModule(
-      path.resolve(process.cwd(), 'src/components/library/VyakaranaGranthagaraSection.tsx'),
+  it('renders VyakaranaHubClient with all 6 unified tabs and exclusive Library back-link', () => {
+    const { WorkbenchProvider } = loadModule(
+      path.resolve(process.cwd(), 'src/context/WorkbenchContext.tsx'),
     ) as {
-      readonly VyakaranaGranthagaraSection: React.ComponentType;
+      readonly WorkbenchProvider: React.ComponentType<{ readonly children?: React.ReactNode }>;
+    };
+    const { VyakaranaHubClient } = loadModule(
+      path.resolve(process.cwd(), 'src/components/vyakarana/VyakaranaHubClient.tsx'),
+    ) as {
+      readonly VyakaranaHubClient: React.ComponentType;
     };
 
-    const html = renderToStaticMarkup(React.createElement(VyakaranaGranthagaraSection));
+    const html = renderToStaticMarkup(
+      React.createElement(WorkbenchProvider, null, React.createElement(VyakaranaHubClient)),
+    );
 
-    expect(html).toContain('Śāstra Granthas &amp; Siddhānta Kaumudī');
-    expect(html).toContain('Śāstra &amp; Darśana Granthas');
-    expect(html).toContain('Siddhānta Kaumudī Course (91 Prakaraṇas)');
-    expect(html).toContain('Mahābhāṣya (Paspaśāhnika)');
-    expect(html).toContain('Vākyapadīyam + Svopajña');
-    expect(html).not.toContain('IAST (Roman) (IAST)');
-    expect(html).not.toContain('Prakaraṇa #');
-    expect(html).not.toContain('SK Prakaraṇas');
-    expect(html).not.toContain('Śāk. #');
+    expect(html).toContain('Back to Library');
+    expect(html).toContain('href="/library"');
+    expect(html).toContain('पाणिनि स्टूडियो');
+    expect(html).toContain('शास्त्र-ग्रन्थागार');
+    expect(html).toContain('नियम-शिक्षक व छन्द');
+    expect(html).toContain('स्मृति-अभ्यास');
+    expect(html).toContain('वैदिक कीबोर्ड');
+    expect(html).toContain('लिपि परिवर्तन');
+    expect(html).not.toContain('href="/tools');
+    expect(html).not.toContain('href="/pad');
+    expect(html).not.toContain('href="/abhyasa');
+    expect(html).not.toContain('href="/keyboard');
   });
 
   it('cleans stray Tattvabodhini svara quote marks and repairs halantyam 1.3.1 SK course ref to 1.3.3', () => {
@@ -292,20 +302,12 @@ describe('Panini Studio GUI & SSR contracts', () => {
     expect(html).toContain('974 रभ');
   });
 
-  it('exposes Ashtadhyayi book tab inside Library Vyakarana section and all-ages controls in Panini Studio', () => {
-    const { VyakaranaGranthagaraSection } = loadModule(
-      path.resolve(process.cwd(), 'src/components/library/VyakaranaGranthagaraSection.tsx'),
-    ) as {
-      readonly VyakaranaGranthagaraSection: React.ComponentType;
-    };
+  it('exposes all-ages controls in Panini Studio without stray dollar or hash text', () => {
     const { PaniniStudioPanel } = loadModule(
       path.resolve(process.cwd(), 'src/components/tools/PaniniStudioPanel.tsx'),
     ) as {
       readonly PaniniStudioPanel: React.ComponentType<{ readonly isActiveTab: boolean }>;
     };
-
-    const libHtml = renderToStaticMarkup(React.createElement(VyakaranaGranthagaraSection));
-    expect(libHtml).toContain('Aṣṭādhyāyī Book (3,983 Sūtras)');
 
     const studioHtml = renderToStaticMarkup(
       React.createElement(PaniniStudioPanel, { isActiveTab: true }),

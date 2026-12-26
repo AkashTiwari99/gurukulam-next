@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Compass, BookOpen, Home, Keyboard, Phone, Sparkles } from 'lucide-react';
+import { Compass, BookOpen, Home, Phone, Sparkles } from 'lucide-react';
 
 export default function NotFound() {
   return (
@@ -63,15 +63,15 @@ export default function NotFound() {
           </Link>
 
           <Link
-            href="/keyboard"
+            href="/"
             className="p-3.5 rounded-2xl border border-border-subtle bg-subtle/50 hover:bg-accent-soft hover:border-accent flex items-center space-x-3 transition-colors group min-h-[44px]"
           >
             <div className="w-8 h-8 rounded-xl bg-surface flex items-center justify-center text-accent group-hover:scale-105 transition-transform">
-              <Keyboard className="w-4 h-4" />
+              <Home className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-xs font-bold text-textPrimary">Vedic Keyboard</p>
-              <p className="text-[11px] text-textMuted">Vedic Devanagari typing</p>
+              <p className="text-xs font-bold text-textPrimary">गृहम् (Home)</p>
+              <p className="text-[11px] text-textMuted">Return to homepage</p>
             </div>
           </Link>
         </div>

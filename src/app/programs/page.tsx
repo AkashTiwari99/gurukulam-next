@@ -40,8 +40,8 @@ const PROGRAMS = [
       'Direct Sanskrit conversation (Sambhāṣaṇam)',
       'Reading foundational verses from classical Subhashitas',
     ],
-    linkText: 'Virtual Keyboard Tool',
-    linkHref: '/keyboard',
+    linkText: 'Digital Library',
+    linkHref: '/library',
   },
   {
     id: 'yoga-meditation',

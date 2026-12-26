@@ -37,31 +37,29 @@ export function HomePageClient() {
           {/* Action Buttons */}
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <Link
-              href="/tools"
-              className="px-7 py-3 rounded-full bg-accent hover:bg-accent-hover text-on-accent text-sm font-semibold transition-colors shadow-subtle flex items-center space-x-2 min-h-[44px]"
+              href="/about"
+              className="px-7 py-3 rounded-full bg-accent hover:bg-accent-hover text-on-accent text-sm font-bold transition-colors shadow-subtle flex items-center space-x-2 min-h-[44px]"
             >
-              <span className={fontClass}>
-                {script === 'english' ? 'Explore Pāṇini Grammar' : transliterate('पाणिनि व्याकरण सीखें', script)}
-              </span>
+              <span className={fontClass}>{t('home.btnAbout')}</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
-              href="/library/#vyakarana-library"
-              className={`px-6 py-3 rounded-full border border-border-subtle bg-surface hover:bg-subtle text-textPrimary text-sm font-semibold transition-colors shadow-subtle min-h-[44px] flex items-center ${fontClass}`}
+              href="/library"
+              className={`px-6 py-3 rounded-full border border-border-subtle bg-surface hover:bg-subtle text-textPrimary text-sm font-bold transition-colors shadow-subtle min-h-[44px] flex items-center ${fontClass}`}
             >
-              {script === 'english' ? 'Aṣṭādhyāyī Book & Library' : transliterate('अष्टाध्यायी व ग्रन्थालय', script)}
-            </Link>
-            <Link
-              href="/about"
-              className={`px-6 py-3 rounded-full border border-border-subtle bg-surface hover:bg-subtle text-textSecondary hover:text-textPrimary text-sm font-medium transition-colors min-h-[44px] flex items-center ${fontClass}`}
-            >
-              {t('home.btnAbout')}
+              {t('nav.library')}
             </Link>
             <Link
               href="/campus"
-              className={`px-6 py-3 rounded-full border border-border-subtle bg-surface hover:bg-subtle text-textSecondary hover:text-textPrimary text-sm font-medium transition-colors min-h-[44px] flex items-center ${fontClass}`}
+              className={`px-6 py-3 rounded-full border border-border-subtle bg-surface hover:bg-subtle text-textSecondary hover:text-textPrimary text-sm font-semibold transition-colors min-h-[44px] flex items-center ${fontClass}`}
             >
               {t('home.btnCampus')}
+            </Link>
+            <Link
+              href="/programs"
+              className={`px-6 py-3 rounded-full border border-border-subtle bg-surface hover:bg-subtle text-textSecondary hover:text-textPrimary text-sm font-semibold transition-colors min-h-[44px] flex items-center ${fontClass}`}
+            >
+              {t('home.btnPrograms')}
             </Link>
           </div>
 

@@ -1,0 +1,895 @@
+'use client';
+
+import * as React from 'react';
+import Link from 'next/link';
+import {
+  ArrowLeft,
+  BookMarked,
+  BookOpen,
+  Check,
+  CheckCircle2,
+  Copy,
+  Download,
+  GraduationCap,
+  Keyboard,
+  Languages,
+  Layers,
+  RotateCcw,
+  Upload,
+} from 'lucide-react';
+import { VedicKeyboard } from '@/components/keyboard/VedicKeyboard';
+import { ShlokaDiagnosticCard } from '@/components/ShlokaDiagnosticCard';
+import { UnifiedDefectPanel } from '@/components/shodhan/UnifiedDefectPanel';
+import { LiveSutraInspector } from '@/components/tools/LiveSutraInspector';
+import { PaniniStudioPanel } from '@/components/tools/PaniniStudioPanel';
+import { ShastraDarshanaTab } from '@/components/tools/ShastraDarshanaTab';
+import { SkCourseTab } from '@/components/tools/SkCourseTab';
+import { useTranslation } from '@/context/ScriptContext';
+import { useWorkbench } from '@/context/WorkbenchContext';
+import { copyTextToClipboard } from '@/lib/clipboard';
+import { formatShlokaLines } from '@/lib/formatShloka';
+import { applyDefectSuggestion } from '@/lib/grammar/sandhiAutoSuggester';
+import type { UnifiedShodhanDefect } from '@/lib/grammar/vyakaranaTypes';
+import { traceSandhiWithCompetition } from '@/lib/panini/paniniRuleCore';
+import {
+  analyzeSanskritSentence,
+  detectShabdaAlankara,
+} from '@/lib/panini/paniniShabdabodhaEngine';
+import {
+  SUPPORTED_SCRIPTS,
+  getScriptFontClass,
+  transliterate,
+  type Script,
+} from '@/lib/transliterate';
+import {
+  exportAsMarkdown,
+  importWorkspaceJson,
+  loadWorkspace,
+  reviewSrsCard,
+  saveSrsCard,
+  triggerFileDownload,
+  type SrsCard,
+  type WorkspaceSnapshot,
+} from '@/lib/userStore/localWorkspace';
+
+type VyakaranaTabId = 'studio' | 'granthas' | 'audit' | 'srs' | 'keyboard' | 'script';
+type GranthaView = 'shastra' | 'course';
+type VyakaranaDefectItem = Extract<UnifiedShodhanDefect, { domain: 'VYAKARANA' }>;
+
+interface TabItem {
+  readonly id: VyakaranaTabId;
+  readonly label: string;
+  readonly devLabel: string;
+  readonly icon: React.ComponentType<{ readonly className?: string }>;
+}
+
+const HUB_TABS: ReadonlyArray<TabItem> = [
+  { id: 'studio', label: 'Pāṇini Studio', devLabel: 'पाणिनि स्टूडियो', icon: BookOpen },
+  { id: 'granthas', label: 'Śāstra & Kaumudī', devLabel: 'शास्त्र-ग्रन्थागार', icon: BookMarked },
+  { id: 'audit', label: 'Rule Teacher & Audit', devLabel: 'नियम-शिक्षक व छन्द', icon: CheckCircle2 },
+  { id: 'srs', label: 'SM-2 Flashcards', devLabel: 'स्मृति-अभ्यास', icon: Layers },
+  { id: 'keyboard', label: 'Vedic Keyboard', devLabel: 'वैदिक कीबोर्ड', icon: Keyboard },
+  { id: 'script', label: 'Script Converter', devLabel: 'लिपि परिवर्तन', icon: Languages },
+];
+
+const AUDIT_SAMPLES: ReadonlyArray<{ readonly label: string; readonly text: string }> = [
+  {
+    label: 'Anuṣṭubh (Śuddha)',
+    text: 'तपःस्वाध्यायनिरतं तपस्वी वाग्विदां वरम्।\nनारदं परिपप्रच्छ वाल्मीकिर्मुनिपुङ्गवम्॥',
+  },
+  {
+    label: 'Gītā 1.1',
+    text: 'धर्मक्षेत्रे कुरुक्षेत्रे समवेता युयुत्सवः ।\nमामकाः पाण्डवाश्चैव किमकुर्वत सञ्जय ॥',
+  },
+  {
+    label: 'Sandhi & Kāraka',
+    text: 'रामः गच्छति । रामस्य सह प्रणमित्वा',
+  },
+  {
+    label: 'Pragṛhya Hiatus',
+    text: 'हरी एतौ विष्णू इमौ',
+  },
+];
+
+const RULE_TEACHER_PRESETS: ReadonlyArray<readonly [string, string, boolean]> = [
+  ['विद्या', 'आलयः', false],
+  ['हरे', 'अव', false],
+  ['ने', 'अनम्', true],
+  ['पौ', 'अकः', true],
+  ['सत्', 'आनन्दः', false],
+];
+
+const TRANSLITERATE_TARGETS = SUPPORTED_SCRIPTS.filter(
+  (s) => s.id !== 'devanagari' && s.id !== 'english',
+);
+
+function isVyakaranaTabId(val: string | null): val is VyakaranaTabId {
+  return (
+    val === 'studio' ||
+    val === 'granthas' ||
+    val === 'audit' ||
+    val === 'srs' ||
+    val === 'keyboard' ||
+    val === 'script'
+  );
+}
+
+export function VyakaranaHubClient(): React.ReactElement {
+  const { script } = useTranslation();
+  const { mode } = useWorkbench();
+
+  const [activeTab, setActiveTab] = React.useState<VyakaranaTabId>('studio');
+  const [hydrated, setHydrated] = React.useState<boolean>(false);
+
+  // Granthas state (Mahābhāṣya / Vākyapadīyam / SK Course)
+  const [granthaView, setGranthaView] = React.useState<GranthaView>('shastra');
+  const [inspectedSutraId, setInspectedSutraId] = React.useState<string | null>(null);
+  const [readerScript, setReaderScript] = React.useState<Script>(() =>
+    script && script !== 'english' ? script : 'devanagari',
+  );
+
+  // Unified Rule Teacher + Chandas + Vyakarana Audit state
+  const [auditText, setAuditText] = React.useState<string>(AUDIT_SAMPLES[0]!.text);
+  const [rtW1, setRtW1] = React.useState<string>('विद्या');
+  const [rtW2, setRtW2] = React.useState<string>('आलयः');
+  const [rtInternal, setRtInternal] = React.useState<boolean>(false);
+
+  // SM-2 SRS Flashcards state
+  const [workspace, setWorkspace] = React.useState<WorkspaceSnapshot | null>(null);
+  const [cardIdx, setCardIdx] = React.useState<number>(0);
+  const [flipped, setFlipped] = React.useState<boolean>(false);
+  const [importError, setImportError] = React.useState<string | null>(null);
+
+  // Transliterator state
+  const [transSource, setTransSource] = React.useState<string>(
+    'सत्यमेव जयते नानृतम् • धर्मो रक्षति रक्षितः',
+  );
+  const [targetScript, setTargetScript] = React.useState<Script>('iast');
+  const [copiedTrans, setCopiedTrans] = React.useState<boolean>(false);
+  const copyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const tabRefs = React.useRef<Record<VyakaranaTabId, HTMLButtonElement | null>>({
+    studio: null,
+    granthas: null,
+    audit: null,
+    srs: null,
+    keyboard: null,
+    script: null,
+  });
+
+  React.useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const urlTab = params.get('tab');
+      if (isVyakaranaTabId(urlTab)) {
+        setActiveTab(urlTab);
+      }
+      setHydrated(true);
+    }
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  React.useEffect(() => {
+    if (!hydrated || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    params.set('tab', activeTab);
+    if (activeTab !== 'studio') {
+      params.delete('mode');
+      params.delete('q');
+      params.delete('id');
+    }
+    window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
+  }, [hydrated, activeTab]);
+
+  React.useEffect(() => {
+    if (activeTab === 'srs' && !workspace) {
+      void loadWorkspace().then(setWorkspace);
+    }
+  }, [activeTab, workspace]);
+
+  React.useEffect(() => {
+    if (script && script !== 'english') {
+      setReaderScript(script);
+    }
+  }, [script]);
+
+  const formatOut = React.useCallback(
+    (value: string): string =>
+      readerScript === 'devanagari' || readerScript === 'english'
+        ? value
+        : transliterate(value, readerScript),
+    [readerScript],
+  );
+
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>): void => {
+    const idx = HUB_TABS.findIndex((t) => t.id === activeTab);
+    if (idx < 0) return;
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % HUB_TABS.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + HUB_TABS.length) % HUB_TABS.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = HUB_TABS.length - 1;
+    if (nextIdx === null) return;
+    e.preventDefault();
+    const next = HUB_TABS[nextIdx];
+    if (!next) return;
+    setActiveTab(next.id);
+    tabRefs.current[next.id]?.focus();
+  };
+
+  // Unified Rule Teacher + Shabdabodha calculations (only computed on active audit tab)
+  const competition = React.useMemo(
+    () =>
+      activeTab === 'audit' && rtW1.trim() && rtW2.trim()
+        ? traceSandhiWithCompetition(rtW1, rtW2, { internalSamasa: rtInternal })
+        : null,
+    [activeTab, rtW1, rtW2, rtInternal],
+  );
+  const shabdabodha = React.useMemo(
+    () => (activeTab === 'audit' && auditText.trim() ? analyzeSanskritSentence(auditText) : null),
+    [activeTab, auditText],
+  );
+  const alankaras = React.useMemo(
+    () => (activeTab === 'audit' && auditText.trim() ? detectShabdaAlankara(auditText) : []),
+    [activeTab, auditText],
+  );
+
+  const handleApplyChandasFix = (fix: {
+    lineIndex: number;
+    charStart: number;
+    charEnd: number;
+    replacement: string;
+  }): void => {
+    const lines = formatShlokaLines(auditText);
+    const targetLine = lines[fix.lineIndex];
+    if (targetLine === undefined) return;
+    lines[fix.lineIndex] =
+      targetLine.slice(0, fix.charStart) + fix.replacement + targetLine.slice(fix.charEnd);
+    setAuditText(lines.join('\n'));
+  };
+
+  const handleApplyGrammarSuggestion = (defect: VyakaranaDefectItem): void => {
+    if (defect.suggestedText === undefined) return;
+    setAuditText(
+      applyDefectSuggestion(auditText, defect.span, defect.matchedText, defect.suggestedText),
+    );
+  };
+
+  // SRS handlers
+  const cards = workspace?.srsCards ?? [];
+  const activeCard: SrsCard | undefined = cards[cardIdx];
+
+  const handleGrade = async (quality: 0 | 3 | 4 | 5): Promise<void> => {
+    if (!activeCard || !workspace) return;
+    const updated = reviewSrsCard(activeCard, quality);
+    await saveSrsCard(updated);
+    const nextCards = workspace.srsCards.map((c) => (c.id === updated.id ? updated : c));
+    setWorkspace({ ...workspace, srsCards: nextCards });
+    setFlipped(false);
+    setCardIdx((i) => (i + 1) % nextCards.length);
+  };
+
+  const handleImport = (e: React.ChangeEvent<HTMLInputElement>): void => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setImportError(null);
+    void file
+      .text()
+      .then((raw) => importWorkspaceJson(raw))
+      .then((snap) => {
+        setWorkspace(snap);
+        setCardIdx(0);
+        setFlipped(false);
+      })
+      .catch((err: unknown) => {
+        setImportError(err instanceof Error ? err.message : 'Invalid workspace JSON file.');
+      });
+  };
+
+  const transliteratedOutput = React.useMemo(
+    () => transliterate(transSource, targetScript),
+    [transSource, targetScript],
+  );
+
+  const handleCopyTrans = (): void => {
+    void copyTextToClipboard(transliteratedOutput).then((ok) => {
+      if (!ok) return;
+      setCopiedTrans(true);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopiedTrans(false), 1800);
+    });
+  };
+
+  return (
+    <main className="min-h-screen bg-canvas py-6 sm:py-8 px-4 sm:px-6 lg:px-8 text-[15px] sm:text-base">
+      <div className="max-w-[1440px] mx-auto space-y-6">
+        {/* Header with exclusive Library back-link */}
+        <header className="space-y-4 border-b border-border-subtle pb-5">
+          <Link
+            href="/library"
+            className="inline-flex items-center gap-2 rounded-lg border border-border-subtle bg-surface px-3.5 py-2 text-sm font-semibold text-textSecondary hover:text-accent hover:border-accent transition-colors min-h-[40px]"
+          >
+            <ArrowLeft className="w-4 h-4 stroke-[1.75]" aria-hidden="true" />
+            <span>Back to Library (ग्रन्थालय)</span>
+          </Link>
+
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="space-y-1.5">
+              <h1 className="text-3xl sm:text-4xl font-extrabold text-textPrimary tracking-tight leading-tight">
+                पाणिनीय व्याकरणम् एवं शास्त्र केन्द्र
+              </h1>
+              <p className="text-sm sm:text-base text-textSecondary max-w-3xl leading-relaxed">
+                Every Sanskrit &amp; Pāṇinian engine in one unified workspace: Aṣṭādhyāyī, 10-Gaṇa Dhātupāṭha, Subanta, Sandhi, Mahābhāṣya, Siddhānta Kaumudī, Rule Teacher, Chandas, SM-2 Flashcards, Vedic Keyboard, and Script Converter.
+              </p>
+            </div>
+          </div>
+        </header>
+
+        {/* Single-row unified tablist */}
+        <div
+          role="tablist"
+          aria-label="Vyākaraṇa Workspace"
+          onKeyDown={handleTabKeyDown}
+          className="flex items-center gap-1.5 overflow-x-auto border-b border-border-subtle pb-px"
+        >
+          {HUB_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const isSelected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                ref={(el) => {
+                  tabRefs.current[tab.id] = el;
+                }}
+                id={`vyakarana-tab-${tab.id}`}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                tabIndex={isSelected ? 0 : -1}
+                onClick={() => setActiveTab(tab.id)}
+                className={`relative flex-none inline-flex items-center gap-2 rounded-t-xl px-4 py-3 text-sm sm:text-[15px] font-bold transition-colors whitespace-nowrap min-h-[48px] ${
+                  isSelected
+                    ? 'text-accent bg-surface border border-b-0 border-border-subtle'
+                    : 'text-textMuted hover:text-textPrimary'
+                }`}
+              >
+                <Icon className="w-[18px] h-[18px] stroke-[1.75]" aria-hidden="true" />
+                <span>{script === 'english' ? tab.label : tab.devLabel}</span>
+                {isSelected && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 bottom-0 h-[3px] bg-accent"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Tab 1: Unified Pāṇini Knowledge Studio (includes Aṣṭādhyāyī Tree, Pratyāhāra, Subanta, Dhātu, Sandhi, Drills) */}
+        <section
+          role="tabpanel"
+          id="vyakarana-panel-studio"
+          aria-labelledby="vyakarana-tab-studio"
+          hidden={activeTab !== 'studio'}
+        >
+          <PaniniStudioPanel
+            isActiveTab={activeTab === 'studio'}
+            onOpenGranthas={() => setActiveTab('granthas')}
+          />
+        </section>
+
+        {/* Tab 2: Classical Śāstras & Siddhānta Kaumudī Course */}
+        <section
+          role="tabpanel"
+          id="vyakarana-panel-granthas"
+          aria-labelledby="vyakarana-tab-granthas"
+          hidden={activeTab !== 'granthas'}
+          className="space-y-6"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border-subtle bg-surface p-4 sm:p-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setGranthaView('shastra')}
+                className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold transition-colors min-h-[44px] ${
+                  granthaView === 'shastra'
+                    ? 'border-accent bg-accent text-on-accent'
+                    : 'border-border-subtle bg-canvas text-textSecondary hover:text-textPrimary'
+                }`}
+              >
+                <BookMarked className="w-4 h-4 stroke-[1.75]" aria-hidden="true" />
+                <span>Mahābhāṣya, Vākyapadīyam &amp; Śāstras</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setGranthaView('course')}
+                className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold transition-colors min-h-[44px] ${
+                  granthaView === 'course'
+                    ? 'border-accent bg-accent text-on-accent'
+                    : 'border-border-subtle bg-canvas text-textSecondary hover:text-textPrimary'
+                }`}
+              >
+                <GraduationCap className="w-4 h-4 stroke-[1.75]" aria-hidden="true" />
+                <span>Siddhānta Kaumudī (91 Prakaraṇas)</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <label htmlFor="vyakarana-reader-script" className="text-sm font-medium text-textMuted">
+                Script
+              </label>
+              <select
+                id="vyakarana-reader-script"
+                name="vyakarana-reader-script"
+                value={readerScript}
+                onChange={(e) => setReaderScript(e.target.value as Script)}
+                className="h-10 rounded-xl border border-border-subtle bg-canvas px-3 text-sm text-textPrimary focus:border-accent focus:outline-none"
+              >
+                {SUPPORTED_SCRIPTS.filter((s) => s.id !== 'english').map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.nativeLabel && !s.label.toLowerCase().includes(s.nativeLabel.toLowerCase())
+                      ? `${s.label} (${s.nativeLabel})`
+                      : s.label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => setInspectedSutraId((prev) => (prev ? null : '1.1.1'))}
+                className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3.5 text-sm font-semibold transition-colors ${
+                  inspectedSutraId
+                    ? 'border-accent bg-accent-soft text-accent'
+                    : 'border-border-subtle bg-canvas text-textSecondary hover:text-textPrimary'
+                }`}
+              >
+                <BookOpen className="w-4 h-4 stroke-[1.75]" aria-hidden="true" />
+                <span>{inspectedSutraId ? `Hide Dock (${inspectedSutraId})` : 'Inspect Sūtra'}</span>
+              </button>
+            </div>
+          </div>
+
+          <div
+            className={
+              inspectedSutraId
+                ? 'grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start'
+                : ''
+            }
+          >
+            <div className="min-w-0">
+              {granthaView === 'shastra' ? (
+                <ShastraDarshanaTab
+                  formatOut={formatOut}
+                  onSelectSutra={(sid) => setInspectedSutraId(sid)}
+                />
+              ) : (
+                <SkCourseTab
+                  formatOut={formatOut}
+                  onOpenSutra={(sid) => setInspectedSutraId(sid)}
+                />
+              )}
+            </div>
+            {inspectedSutraId && (
+              <div className="xl:sticky xl:top-24 xl:max-h-[calc(100vh-7rem)] xl:overflow-y-auto min-w-0">
+                <LiveSutraInspector
+                  sutraId={inspectedSutraId}
+                  formatOut={formatOut}
+                  onSelectSutra={(sid) => setInspectedSutraId(sid)}
+                  onClose={() => setInspectedSutraId(null)}
+                />
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Tab 3: Merged Canonical Rule Teacher, Chandas & Grammar Audit */}
+        <section
+          role="tabpanel"
+          id="vyakarana-panel-audit"
+          aria-labelledby="vyakarana-tab-audit"
+          hidden={activeTab !== 'audit'}
+          className="space-y-6"
+        >
+          {/* Rule Teacher: Why this sutra fired vs blocked */}
+          <div className="rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1">
+                <h2 className="text-xl font-bold text-textPrimary">
+                  Rule Teacher: Why This Sūtra Fired (and Which Were Blocked)
+                </h2>
+                <p className="text-sm text-textSecondary">
+                  Deterministic competition trace showing apavāda / utsarga priority and visibility zones.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {RULE_TEACHER_PRESETS.map(([a, b, intl]) => (
+                  <button
+                    key={`${a}-${b}`}
+                    type="button"
+                    onClick={() => {
+                      setRtW1(a);
+                      setRtW2(b);
+                      setRtInternal(intl);
+                    }}
+                    className="rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 text-sm font-semibold font-adishila text-textSecondary hover:border-accent hover:text-textPrimary"
+                  >
+                    {a} + {b}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <input
+                id="vyakarana-rt-w1"
+                type="text"
+                aria-label="First word for rule trace"
+                value={rtW1}
+                onChange={(e) => setRtW1(e.target.value)}
+                className="h-11 w-36 rounded-xl border border-border-subtle bg-canvas px-3.5 text-lg font-adishila text-textPrimary focus:border-accent focus:outline-none"
+              />
+              <span className="text-base font-bold text-textMuted">+</span>
+              <input
+                id="vyakarana-rt-w2"
+                type="text"
+                aria-label="Second word for rule trace"
+                value={rtW2}
+                onChange={(e) => setRtW2(e.target.value)}
+                className="h-11 w-36 rounded-xl border border-border-subtle bg-canvas px-3.5 text-lg font-adishila text-textPrimary focus:border-accent focus:outline-none"
+              />
+              <label className="inline-flex items-center gap-2 text-sm font-medium text-textSecondary">
+                <input
+                  type="checkbox"
+                  checked={rtInternal}
+                  onChange={(e) => setRtInternal(e.target.checked)}
+                />
+                <span>Intra-pada</span>
+              </label>
+              {competition && (
+                <span className="ml-auto text-2xl font-bold font-adishila text-accent">
+                  → {competition.outputDisplay}
+                </span>
+              )}
+            </div>
+
+            {competition && (
+              <div className="rounded-xl border border-border-subtle bg-canvas p-4 space-y-2.5 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold text-status-success">
+                    FIRED: {competition.firedRule.sutraId} — {competition.firedRule.sutraDev}
+                  </span>
+                  <span className="rounded-md bg-subtle px-2.5 py-1 text-xs font-semibold text-textMuted">
+                    {competition.firedRule.visibilityZone}
+                  </span>
+                </div>
+                {mode === 'researcher' && (
+                  <p className="font-mono text-xs text-textMuted">
+                    SLP1: {competition.inputSlp1} → {competition.outputSlp1} · anuvṛtti: [{competition.firedRule.anuvritti.join(', ')}]
+                  </p>
+                )}
+                <p className="text-textSecondary">{competition.teachingSummaryEn}</p>
+                <p className="text-textPrimary font-adishila text-base">{competition.teachingSummaryHi}</p>
+                {competition.blockedRules.length > 0 && (
+                  <div className="border-t border-border-subtle pt-3 space-y-1.5">
+                    <p className="text-xs font-bold text-textMuted">Blocked competing rules</p>
+                    {competition.blockedRules.map((b) => (
+                      <div key={b.rule.sutraId} className="text-sm text-textSecondary">
+                        <span className="font-mono font-bold text-status-danger">{b.rule.sutraId}</span>{' '}
+                        ({b.reason}) — {b.explanation}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Verse / Sentence Input for Chandas + Grammar Audit + Shabdabodha */}
+          <div className="rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1">
+                <h2 className="text-xl font-bold text-textPrimary">
+                  Unified Chandas, Sandhi &amp; Śābdabodha Audit
+                </h2>
+                <p className="text-sm text-textSecondary">
+                  One single analyzer for Pingala meter scan, Paninian Sandhi/Kāraka defects, and word-role breakdown.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {AUDIT_SAMPLES.map((sample) => (
+                  <button
+                    key={sample.label}
+                    type="button"
+                    onClick={() => setAuditText(sample.text)}
+                    className="rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 text-xs sm:text-sm font-semibold text-textSecondary hover:text-textPrimary hover:border-border-strong transition-colors"
+                  >
+                    {sample.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <textarea
+              id="vyakarana-audit-input"
+              rows={3}
+              aria-label="Sanskrit verse or prose input"
+              value={auditText}
+              onChange={(e) => setAuditText(e.target.value)}
+              placeholder="देवनागरी श्लोकः वा वाक्यम्"
+              className="w-full rounded-xl border border-border-subtle bg-canvas p-4 font-adishila text-xl leading-relaxed text-textPrimary focus:border-accent focus:outline-none"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <div className="rounded-2xl border border-border-subtle bg-surface p-5 space-y-3">
+              <h3 className="text-lg font-bold text-textPrimary">Chandas &amp; Prastāra Scan</h3>
+              <ShlokaDiagnosticCard
+                text={auditText}
+                proofreadMode
+                onApplyFix={handleApplyChandasFix}
+              />
+            </div>
+
+            <div className="space-y-4">
+              <UnifiedDefectPanel
+                verseId="vyakarana-audit"
+                draftText={auditText}
+                prosodyDefects={[]}
+                initialGrammarDefects={[]}
+                onApplySuggestion={handleApplyGrammarSuggestion}
+              />
+            </div>
+          </div>
+
+          {shabdabodha && (
+            <div className="rounded-2xl border border-border-subtle bg-surface p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-lg font-bold text-textPrimary">Śābdabodha &amp; Kāraka Roles</h3>
+                {alankaras.length > 0 && (
+                  <span className="rounded-lg bg-accent-soft px-3 py-1 text-xs font-bold text-accent">
+                    Alaṅkāra: {alankaras.map((a) => `${a.type} (${a.english})`).join(', ')}
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                {shabdabodha.words.slice(0, 16).map((tok, i) => (
+                  <div
+                    key={`${tok.surface}-${i}`}
+                    className="rounded-xl border border-border-subtle bg-canvas px-3.5 py-2"
+                  >
+                    <div className="font-adishila text-lg font-bold text-textPrimary">{tok.surface}</div>
+                    <div className="text-xs text-textMuted">{tok.pos} · {tok.karakaRole}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* Tab 4: SM-2 Spaced Repetition Flashcards (Pratyāhāra lives canonically in Pāṇini Studio) */}
+        <section
+          role="tabpanel"
+          id="vyakarana-panel-srs"
+          aria-labelledby="vyakarana-tab-srs"
+          hidden={activeTab !== 'srs'}
+          className="space-y-6"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6">
+            <div className="space-y-1">
+              <h2 className="text-xl font-bold text-textPrimary">
+                SM-2 Spaced Repetition Flashcards (स्मृति-अभ्यास)
+              </h2>
+              <p className="text-sm text-textSecondary">
+                Zero-login local IndexedDB deck with portable JSON &amp; Markdown backups. For the 14 Māheśvara Sūtras &amp; live Pratyāhāra Lab, open Pāṇini Studio.
+              </p>
+            </div>
+            {workspace && (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    triggerFileDownload(
+                      'gurukulam-workspace.json',
+                      JSON.stringify(workspace, null, 2),
+                      'application/json',
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-canvas px-3.5 py-2 text-sm font-semibold text-textPrimary hover:border-accent min-h-[40px]"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Export JSON</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    triggerFileDownload(
+                      'gurukulam-notes.md',
+                      exportAsMarkdown(workspace),
+                      'text/markdown',
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-canvas px-3.5 py-2 text-sm font-semibold text-textPrimary hover:border-accent min-h-[40px]"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Export Markdown</span>
+                </button>
+                <label className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-canvas px-3.5 py-2 text-sm font-semibold text-textPrimary hover:border-accent cursor-pointer min-h-[40px]">
+                  <Upload className="w-4 h-4" />
+                  <span>Import JSON</span>
+                  <input type="file" accept="application/json" onChange={handleImport} className="sr-only" />
+                </label>
+              </div>
+            )}
+          </div>
+
+          {importError && (
+            <p role="alert" className="rounded-xl border border-status-danger/30 bg-status-danger/10 px-4 py-3 text-sm text-status-danger">
+              Import failed: {importError}
+            </p>
+          )}
+
+          <div className="rounded-2xl border border-border-subtle bg-surface p-6 space-y-5">
+            <div className="flex items-center justify-between text-sm text-textMuted tabular-nums">
+              <span>Card {cards.length ? cardIdx + 1 : 0} of {cards.length}</span>
+              {activeCard && (
+                <span className="rounded-lg bg-subtle px-3 py-1 font-semibold text-textSecondary">
+                  {activeCard.tag} · interval {activeCard.intervalDays}d
+                </span>
+              )}
+            </div>
+
+            {activeCard && (
+              <div className="space-y-4">
+                <div className="min-h-36 rounded-xl border border-border-subtle bg-canvas p-6 flex flex-col justify-center gap-4">
+                  <p className="text-2xl font-bold text-textPrimary font-adishila leading-relaxed">
+                    {activeCard.front}
+                  </p>
+                  {flipped && (
+                    <p className="text-xl text-textSecondary border-t border-border-subtle pt-4 font-adishila leading-relaxed">
+                      {activeCard.back}
+                    </p>
+                  )}
+                </div>
+                {!flipped ? (
+                  <button
+                    type="button"
+                    onClick={() => setFlipped(true)}
+                    className="rounded-xl bg-accent px-6 py-3 text-base font-bold text-on-accent hover:bg-accent-hover min-h-[48px]"
+                  >
+                    Show Answer
+                  </button>
+                ) : (
+                  <div className="flex flex-wrap gap-2.5">
+                    {(
+                      [
+                        [0, 'Again (1d)'],
+                        [3, 'Hard'],
+                        [4, 'Good'],
+                        [5, 'Easy'],
+                      ] as const
+                    ).map(([q, label]) => (
+                      <button
+                        key={q}
+                        type="button"
+                        onClick={() => void handleGrade(q)}
+                        className="rounded-xl border border-border-subtle bg-canvas px-5 py-2.5 text-sm font-bold text-textPrimary hover:border-accent min-h-[44px]"
+                      >
+                        {label}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setFlipped(false)}
+                      className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-medium text-textMuted hover:text-textPrimary min-h-[44px]"
+                    >
+                      <RotateCcw className="w-4 h-4" />
+                      <span>Hide</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Tab 5: Single Canonical Vedic Keyboard */}
+        <section
+          role="tabpanel"
+          id="vyakarana-panel-keyboard"
+          aria-labelledby="vyakarana-tab-keyboard"
+          hidden={activeTab !== 'keyboard'}
+          className="space-y-4"
+        >
+          <div className="rounded-2xl border border-border-subtle bg-surface p-5 space-y-1">
+            <h2 className="text-xl font-bold text-textPrimary">
+              Vedic Devanagari Virtual Keyboard
+            </h2>
+            <p className="text-sm text-textSecondary">
+              Vowels, matra toggle, consonants, Rigvedic svaras, Samavedic notations, and Siddhanta/Adishila fonts.
+            </p>
+          </div>
+          <VedicKeyboard />
+        </section>
+
+        {/* Tab 6: Single Canonical Multi-Script Transliterator */}
+        <section
+          role="tabpanel"
+          id="vyakarana-panel-script"
+          aria-labelledby="vyakarana-tab-script"
+          hidden={activeTab !== 'script'}
+          className="space-y-4"
+        >
+          <div className="rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1">
+                <h2 className="text-xl font-bold text-textPrimary">
+                  Multi-Script Transliterator
+                </h2>
+                <p className="text-sm text-textSecondary">
+                  Convert Devanagari instantly into IAST, Telugu, Kannada, Gujarati, Bengali, or Malayalam.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {TRANSLITERATE_TARGETS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setTargetScript(opt.id)}
+                    className={`rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors min-h-[40px] ${
+                      targetScript === opt.id
+                        ? 'bg-accent text-on-accent'
+                        : 'border border-border-subtle bg-canvas text-textSecondary hover:text-textPrimary'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="space-y-2">
+                <label htmlFor="vyakarana-trans-source" className="text-sm font-semibold text-textMuted">
+                  Devanagari Input
+                </label>
+                <textarea
+                  id="vyakarana-trans-source"
+                  value={transSource}
+                  onChange={(e) => setTransSource(e.target.value)}
+                  rows={5}
+                  className="w-full rounded-xl border border-border-subtle bg-canvas p-4 font-adishila text-xl text-textPrimary focus:border-accent focus:outline-none"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold text-textMuted">
+                    Output ({SUPPORTED_SCRIPTS.find((s) => s.id === targetScript)?.label ?? targetScript})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCopyTrans}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 text-sm font-semibold text-textSecondary hover:text-textPrimary transition-colors"
+                  >
+                    {copiedTrans ? <Check className="w-4 h-4 text-accent" /> : <Copy className="w-4 h-4 text-textMuted" />}
+                    <span>{copiedTrans ? 'Copied' : 'Copy'}</span>
+                  </button>
+                </div>
+                <div
+                  className={`min-h-36 rounded-xl border border-border-subtle bg-canvas p-4 text-xl text-textPrimary whitespace-pre-wrap leading-relaxed ${getScriptFontClass(
+                    targetScript,
+                  )}`}
+                >
+                  {transliteratedOutput || '—'}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}

@@ -18,7 +18,6 @@ import { useTranslation } from '@/context/ScriptContext';
 import { getScriptFontClass, transliterate } from '@/lib/transliterate';
 import { getAssetPath } from '@/lib/assets';
 import { useBookmarks } from '@/lib/bookmarks';
-import { VyakaranaGranthagaraSection } from '@/components/library/VyakaranaGranthagaraSection';
 
 export interface LibraryItem {
   id: string;
@@ -112,17 +111,17 @@ export const LIBRARY_COLLECTION: LibraryItem[] = [
 
   {
     id: 'panini-ashtadhyayi-studio',
-    title: 'Aṣṭādhyāyī & Pāṇini Grammar Studio',
-    sanskritTitle: 'पाणिनीय अष्टाध्यायी एवं व्याकरण स्टूडियो',
+    title: 'Pāṇinian Vyākaraṇa & Aṣṭādhyāyī',
+    sanskritTitle: 'पाणिनीय व्याकरणम् एवं अष्टाध्यायी',
     category: 'scripture',
-    type: 'व्याकरण शास्त्र एवं इंटरैक्टिव साधन • Book & Interactive Tool',
+    type: 'सम्पूर्ण व्याकरण केन्द्र • Complete Unified Hub',
     description:
-      'महर्षि पाणिनि के सम्पूर्ण ३,९८३ सूत्र, १४ माहेश्वर सूत्र, शब्दरूप, धातुरूप, सन्धि, समास और सिद्धान्तकौमुदी (९१ प्रकरण) — बच्चों से वरिष्ठ जनों तक सरल और इंटरैक्टिव रूप में सीखें।',
+      'महर्षि पाणिनि के ३,९८३ सूत्र, १०-गण धातु, शब्दरूप, सन्धि, समास, महाभाष्य, सिद्धान्तकौमुदी (९१ प्रकरण), नियम-शिक्षक, छन्द, स्मृति-कार्ड, वैदिक कीबोर्ड व लिपि परिवर्तन — सब एक ही जगह।',
     authorOrSource: 'Maharshi Pāṇini • Patañjali • Bhaṭṭoji Dīkṣita',
-    linkHref: '/tools',
+    linkHref: '/vyakarana/',
     isInteractive: true,
     totalStats: '८ अध्याय • ३,९८३ सूत्र • २,२५९ धातु',
-    badge: 'Interactive Book & Tool',
+    badge: 'Vyākaraṇa Hub',
   },
   // 2. Downloadable & Online PDF Research Granthas (from legacy website)
   {
@@ -224,7 +223,7 @@ export function LibraryHub() {
   const { sortedItems: savedBookmarks, lastRead, remove: removeBookmark, clearAll: clearBookmarks } = useBookmarks();
 
   const [searchQuery, setSearchQuery] = React.useState('');
-  const [activeCategory, setActiveCategory] = React.useState<'all' | 'scripture' | 'vyakarana' | 'pdf'>('all');
+  const [activeCategory, setActiveCategory] = React.useState<'all' | 'scripture' | 'pdf'>('all');
   const [selectedPdf, setSelectedPdf] = React.useState<LibraryItem | null>(null);
   const [bookmarksOpen, setBookmarksOpen] = React.useState(false);
 
@@ -329,17 +328,6 @@ export function LibraryHub() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveCategory('vyakarana')}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${fontClass} ${
-                activeCategory === 'vyakarana'
-                  ? 'bg-accent text-on-accent shadow-subtle'
-                  : 'bg-subtle text-textSecondary hover:text-textPrimary'
-              }`}
-            >
-              Śāstra &amp; Vyākaraṇa (5)
-            </button>
-            <button
-              type="button"
               onClick={() => setActiveCategory('pdf')}
               className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${fontClass} ${
                 activeCategory === 'pdf'
@@ -352,7 +340,7 @@ export function LibraryHub() {
           </div>
         </div>
 
-        {searchQuery && activeCategory !== 'vyakarana' && (
+        {searchQuery && (
           <p className="text-xs text-textMuted pt-1">
             खोज परिणाम: <span className="font-semibold text-textPrimary">{filteredItems.length}</span> ग्रन्थ मिले
           </p>
@@ -498,7 +486,7 @@ export function LibraryHub() {
                   </p>
                 </div>
 
-                <div className="mt-8 pt-4 border-t border-border-subtle flex items-center justify-between">
+                <div className="mt-8 pt-4 border-t border-border-subtle flex flex-wrap items-center justify-between gap-2">
                   <Link
                     href={item.linkHref}
                     className={`inline-flex items-center space-x-1 px-4 py-2 rounded-full bg-accent hover:bg-accent-hover text-on-accent text-xs font-semibold transition-colors shadow-subtle min-h-[36px] ${fontClass}`}
@@ -604,11 +592,6 @@ export function LibraryHub() {
           </div>
         </section>
       )}
-
-      {/* Section 2: Vyākaraṇa & Śāstra Granthāgāra (Mahābhāṣya, Vākyapadīya, Siddhānta Kaumudī) */}
-      <div className={activeCategory === 'all' || activeCategory === 'vyakarana' ? 'block' : 'hidden'}>
-        <VyakaranaGranthagaraSection />
-      </div>
 
       {/* Interactive PDF Reader Modal */}
       {selectedPdf && (
