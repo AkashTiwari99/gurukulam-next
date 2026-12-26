@@ -629,5 +629,19 @@ describe('ShastraDrivenProsodyEngine v6.1', () => {
       expect(pRes.syllablesPerPada, prose).toEqual([]);
       expect(pRes.diagnostics, prose).toEqual([]);
     }
+
+    // Flat single-line 6-pada Upajāti (RAM_k06_S020_V025) must split at [11,11,...] not [8,14,...]
+    const flatUpajati =
+      'न मोक्ष्यसे रावण राघवस्य सुरैः सहेन्द्रैरपि मूढ गुप्तः । अन्तर्हितः सूर्यपथं गतोऽपि तथैव पातालमनुप्रविष्टः । गिरीशपादाम्बुजसंगतो वा हतोऽसि रामेण सहानुजस्त्वम् ॥ 6.20.25 ॥';
+    const flatUpaRes = detectChandas(flatUpajati, { domain: 'ARSHA' });
+    expect(flatUpaRes.meterName).toContain('Upajati');
+    expect(flatUpaRes.syllablesPerPada).toEqual([11, 11, 11, 11, 11, 11]);
+
+    // Flat single-line multi-shloka Anuṣṭubh joined with internal ॥ (1.3.31-32)
+    const flatMultiAnushtubh =
+      'अभिज्ञानप्रदानं च सीतायाश्चापि भाषणम् । राक्षसीतर्जनं चैव त्रिजटास्वप्नदर्शनम् ॥ 1.3.31 ॥ मणिप्रदानं सीताया वृक्षभङ्गं तथैव च । राक्षसीविद्रवं चैव किंकराणां निबर्हणम् ॥ 1.3.32 ॥';
+    const flatAnuRes = detectChandas(flatMultiAnushtubh, { domain: 'ARSHA' });
+    expect(flatAnuRes.meterType).toBe('anushtubh');
+    expect(flatAnuRes.syllablesPerPada).toEqual([8, 8, 8, 8, 8, 8, 8, 8]);
   });
 });

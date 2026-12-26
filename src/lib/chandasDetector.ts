@@ -764,18 +764,50 @@ function splitIntoPadas(
           ...splitOddHemistichIntoTwo(lines, h2, target2, true, domain),
         ];
       }
-    } else if (internalDandas.length === 2) {
-      const d1 = internalDandas[0];
-      const d2 = internalDandas[1];
-      const c1 = ls.filter((sp) => sp.charEnd <= d1);
-      const c2 = ls.filter((sp) => sp.charStart > d1 && sp.charEnd <= d2);
-      const c3 = ls.filter((sp) => sp.charStart > d2);
-      if (c1.length > 0 && c2.length > 0 && c3.length > 0) {
-        return [
-          ...splitOddHemistichIntoTwo(lines, c1, 8, false, domain),
-          ...splitOddHemistichIntoTwo(lines, c2, 8, false, domain),
-          ...splitOddHemistichIntoTwo(lines, c3, 8, false, domain),
-        ];
+    } else if (internalDandas.length >= 2) {
+      // Check multi-shloka single-line corpus entry separated by internal । and/or ॥
+      const allBoundaries = [...internalDandas];
+      for (let i = 0; i < lineStr.length; i++) {
+        if (lineStr[i] === '॥' && i < lastSylEnd) allBoundaries.push(i);
+      }
+      const uniquePoints = [...new Set(allBoundaries)].sort((a, b) => a - b);
+      if (uniquePoints.length >= 3) {
+        const chunks: SyllableSpan[][] = [];
+        let prev = -1;
+        for (const pos of uniquePoints) {
+          const seg = ls.filter((sp) => sp.charStart > prev && sp.charEnd <= pos);
+          if (seg.length > 0) chunks.push(seg);
+          prev = pos;
+        }
+        const tail = ls.filter((sp) => sp.charStart > prev);
+        if (tail.length > 0) chunks.push(tail);
+        if (chunks.length >= 4 && chunks.every((c) => c.length >= 14 && c.length <= 18)) {
+          return chunks.flatMap((c, idx) =>
+            splitOddHemistichIntoTwo(lines, c, 8, idx % 2 === 1, domain)
+          );
+        }
+      }
+      if (internalDandas.length === 2) {
+        const d1 = internalDandas[0];
+        const d2 = internalDandas[1];
+        const c1 = ls.filter((sp) => sp.charEnd <= d1);
+        const c2 = ls.filter((sp) => sp.charStart > d1 && sp.charEnd <= d2);
+        const c3 = ls.filter((sp) => sp.charStart > d2);
+        if (c1.length > 0 && c2.length > 0 && c3.length > 0) {
+          const halfTarget = (seg: SyllableSpan[]): number =>
+            seg.length >= 21 && seg.length <= 23
+              ? 11
+              : seg.length >= 23 && seg.length <= 25
+                ? 12
+                : seg.length >= 15 && seg.length <= 17
+                  ? 8
+                  : Math.round(seg.length / 2);
+          return [
+            ...splitOddHemistichIntoTwo(lines, c1, halfTarget(c1), false, domain),
+            ...splitOddHemistichIntoTwo(lines, c2, halfTarget(c2), false, domain),
+            ...splitOddHemistichIntoTwo(lines, c3, halfTarget(c3), false, domain),
+          ];
+        }
       }
     }
 

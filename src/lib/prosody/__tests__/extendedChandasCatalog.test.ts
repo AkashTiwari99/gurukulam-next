@@ -12,6 +12,7 @@ import {
   type ExtendedChandasCatalog,
 } from '../extendedChandasCatalog';
 import {
+  scanShikshaSyllables,
   SHASTRA_ARDHASAMAVRITTA_CATALOG,
   SHASTRA_SAMAVRITTA_CATALOG,
 } from '../ShastraDrivenProsodyEngine';
@@ -203,5 +204,26 @@ describe('extendedChandasCatalog (Phase 1 clean-room shard)', () => {
     const barvai12 = 'GGGGG' + 'LL'; // 12 ending L
     const barvai7 = 'GGG' + 'L'; // 7 ending L
     expect(matchExtendedChandas([barvai12, barvai7, barvai12, barvai7])?.primaryName).toBe('Barvai');
+
+    // Real attested Hindi fixtures through scanShikshaSyllables -> matchExtendedChandas
+    const scanPat = (line: string) =>
+      scanShikshaSyllables(line)
+        .syllables.map((s) => s.weight)
+        .join('');
+    const tulsidasDoha = [
+      'श्रीगुरु चरन सरोज रज',
+      'निज मनु मुकुरु सुधारि',
+      'बरनउँ रघुबर बिमल जसु',
+      'जो दायकु फल चारि',
+    ].map(scanPat);
+    expect(matchExtendedChandas(tulsidasDoha)?.primaryName).toBe('Doha');
+
+    const tulsidasSoratha = [
+      'जो सुमिरत सिधि होइ',
+      'गननायक करिबर बदन',
+      'करउ अनुग्रह सोइ',
+      'बुद्धि रासि सुभ गुन सदन',
+    ].map(scanPat);
+    expect(matchExtendedChandas(tulsidasSoratha)?.primaryName).toBe('Soratha');
   });
 });
