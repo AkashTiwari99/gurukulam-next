@@ -486,7 +486,13 @@ export function AshtadhyayiTreeExplorer({
                                               ) : activeTab === 'vritti' ? (
                                                 <div className="space-y-3">
                                                   {rich.detail?.e && (
-                                                    <p className="text-textPrimary leading-relaxed">{rich.detail.e}</p>
+                                                    <p className="text-textPrimary leading-relaxed">
+                                                      <SanskritRichText
+                                                        text={rich.detail.e}
+                                                        formatOut={formatOut}
+                                                        onSelectSutra={jumpInsideTree}
+                                                      />
+                                                    </p>
                                                   )}
                                                   {rich.detail?.k && (
                                                     <div className="rounded-md border border-border-subtle bg-surface p-3 space-y-1">

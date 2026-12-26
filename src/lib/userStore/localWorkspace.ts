@@ -307,14 +307,124 @@ export async function saveSrsCard(card: SrsCard): Promise<void> {
   }
 }
 
+function isSafeRoute(route: string): boolean {
+  const trimmed = route.trim();
+  return (
+    trimmed.startsWith('/') ||
+    /^https?:\/\//i.test(trimmed)
+  );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+const VALID_ENTITY_KINDS: ReadonlySet<string> = new Set(['sutra', 'dhatu', 'verse', 'kosha', 'note']);
+const VALID_SRS_TAGS: ReadonlySet<string> = new Set(['sandhi', 'sutra', 'dhatu', 'chandas', 'subanta']);
+
 export async function importWorkspaceJson(raw: string): Promise<WorkspaceSnapshot> {
-  const parsed = JSON.parse(raw) as Partial<WorkspaceSnapshot>;
+  if (raw.length > 5 * 1024 * 1024) {
+    throw new Error('Workspace file exceeds 5 MB safety limit.');
+  }
+  const parsed: unknown = JSON.parse(raw);
+  if (!isRecord(parsed)) {
+    throw new Error('Workspace JSON must be an object.');
+  }
+
+  const bookmarks: WorkspaceBookmark[] = [];
+  if (Array.isArray(parsed.bookmarks)) {
+    for (const item of parsed.bookmarks) {
+      if (
+        isRecord(item) &&
+        typeof item.id === 'string' &&
+        item.id.length > 0 &&
+        typeof item.kind === 'string' &&
+        VALID_ENTITY_KINDS.has(item.kind) &&
+        typeof item.title === 'string' &&
+        typeof item.ref === 'string' &&
+        typeof item.route === 'string' &&
+        isSafeRoute(item.route) &&
+        typeof item.createdAt === 'string'
+      ) {
+        bookmarks.push({
+          id: item.id.slice(0, 160),
+          kind: item.kind as EntityKind,
+          title: item.title.slice(0, 300),
+          ref: item.ref.slice(0, 160),
+          route: item.route.trim().slice(0, 500),
+          ...(typeof item.note === 'string' ? { note: item.note.slice(0, 4000) } : {}),
+          createdAt: item.createdAt,
+        });
+      }
+    }
+  }
+
+  const notes: StudyNote[] = [];
+  if (Array.isArray(parsed.notes)) {
+    for (const item of parsed.notes) {
+      if (
+        isRecord(item) &&
+        typeof item.id === 'string' &&
+        item.id.length > 0 &&
+        typeof item.entityRef === 'string' &&
+        typeof item.title === 'string' &&
+        typeof item.body === 'string' &&
+        typeof item.updatedAt === 'string'
+      ) {
+        notes.push({
+          id: item.id.slice(0, 160),
+          entityRef: item.entityRef.slice(0, 160),
+          title: item.title.slice(0, 300),
+          body: item.body.slice(0, 20000),
+          updatedAt: item.updatedAt,
+        });
+      }
+    }
+  }
+
+  const srsCards: SrsCard[] = [];
+  if (Array.isArray(parsed.srsCards)) {
+    for (const item of parsed.srsCards) {
+      if (
+        isRecord(item) &&
+        typeof item.id === 'string' &&
+        item.id.length > 0 &&
+        typeof item.front === 'string' &&
+        typeof item.back === 'string' &&
+        typeof item.tag === 'string' &&
+        VALID_SRS_TAGS.has(item.tag) &&
+        typeof item.intervalDays === 'number' &&
+        Number.isFinite(item.intervalDays) &&
+        item.intervalDays >= 0 &&
+        typeof item.easeFactor === 'number' &&
+        Number.isFinite(item.easeFactor) &&
+        item.easeFactor >= 1.3 &&
+        item.easeFactor <= 5 &&
+        typeof item.repetitions === 'number' &&
+        Number.isInteger(item.repetitions) &&
+        item.repetitions >= 0 &&
+        typeof item.dueAt === 'string'
+      ) {
+        srsCards.push({
+          id: item.id.slice(0, 160),
+          front: item.front.slice(0, 1000),
+          back: item.back.slice(0, 2000),
+          tag: item.tag as SrsCard['tag'],
+          intervalDays: Math.min(36500, item.intervalDays),
+          easeFactor: item.easeFactor,
+          repetitions: Math.min(10000, item.repetitions),
+          dueAt: item.dueAt,
+        });
+      }
+    }
+  }
+
   const snap: WorkspaceSnapshot = {
     version: '1.0',
     exportedAt: new Date().toISOString(),
-    bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [],
-    notes: Array.isArray(parsed.notes) ? parsed.notes : [],
-    srsCards: Array.isArray(parsed.srsCards) ? parsed.srsCards : [...DEFAULT_SRS_DECK],
+    bookmarks,
+    notes,
+    srsCards: srsCards.length > 0 ? srsCards : [...DEFAULT_SRS_DECK],
   };
   for (const b of snap.bookmarks) await putItem(STORE_BOOKMARKS, b);
   for (const n of snap.notes) await putItem(STORE_NOTES, n);

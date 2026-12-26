@@ -219,7 +219,13 @@ export function LiveSutraInspector({
       ) : activeTab === 'vritti' ? (
         <div className="space-y-2.5 text-xs max-h-[65vh] overflow-y-auto pr-1">
           {detail.e && (
-            <p className="text-textPrimary leading-relaxed">{detail.e}</p>
+            <p className="text-textPrimary leading-relaxed">
+              <SanskritRichText
+                text={detail.e}
+                formatOut={formatOut}
+                onSelectSutra={onSelectSutra}
+              />
+            </p>
           )}
           {detail.k && (
             <div className="rounded-lg border border-border-subtle bg-canvas p-3 space-y-1">

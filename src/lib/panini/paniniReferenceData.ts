@@ -258,9 +258,9 @@ export const PANINI_FUNDAMENTALS_TREE: ReadonlyArray<FundamentalsTreeBranch> = [
         sanskritLabel: 'अइउण् … हल् (१४ सूत्राणि)',
         summary: 'Orders all Sanskrit vowels, semivowels, nasals, voiced/voiceless stops, and sibilants so any natural phonological class becomes a contiguous span.',
         techniquePoints: [
-          '1–4 (अच्): Vowels arranged simple -> guṇa -> vṛddhi.',
+          '1–4 (अच्): Vowels arranged simple → guṇa → vṛddhi.',
           '5–6 (यण्): Semivowels ह य व र ल; two ण् markers (अइउण् vs लण्) disambiguated per tradition.',
-          '7–14 (हल्): Nasal stops -> voiced aspirates -> voiced unaspirates -> voiceless -> spirants.',
+          '7–14 (हल्): Nasal stops → voiced aspirates → voiced unaspirates → voiceless → spirants.',
         ],
         keySutras: ['1.1.71', '1.1.69', '8.4.68'],
         targetMode: 'pratyahara',
@@ -362,8 +362,8 @@ export const PANINI_FUNDAMENTALS_TREE: ReadonlyArray<FundamentalsTreeBranch> = [
         sanskritLabel: 'संहितायां सन्धिप्रक्रिया',
         summary: 'Computes vowel (यण्, गुण, वृद्धि, दीर्घ, पूर्वरूप), consonant (श्चुत्व, ष्टुत्व, जश्त्व, अनुनासिक, णत्व), and visarga transformations with step-by-step sūtras.',
         techniquePoints: [
-          'यण् 6.1.77 (इ/उ/ऋ + असवर्ण अच् -> य्/व्/र्) & अयादि 6.1.78 (ए/ऐ/ओ/औ -> अय्/आय्/अव्/आव्).',
-          'णत्व 8.4.2 turns न -> ण across अट्-कु-पु-आङ्-नुम् interveners after र/ष.',
+          'यण् 6.1.77 (इ/उ/ऋ + असवर्ण अच् → य्/व्/र्) & अयादि 6.1.78 (ए/ऐ/ओ/औ → अय्/आय्/अव्/आव्).',
+          'णत्व 8.4.2 turns न → ण across अट्-कु-पु-आङ्-नुम् interveners after र/ष.',
         ],
         keySutras: ['6.1.77', '6.1.87', '6.1.88', '6.1.101', '8.4.40', '8.4.2'],
         targetMode: 'sandhi',
@@ -435,7 +435,7 @@ export const PANINI_FUNDAMENTALS_TREE: ReadonlyArray<FundamentalsTreeBranch> = [
         sanskritLabel: 'सिद्धान्तकौमुदी-पाठ्यक्रमः लिङ्गानुशासनम्',
         summary: 'Bhaṭṭoji Dīkṣita’s thematic rearrangement of all ~3,983 sūtras into step-by-step prakaraṇas with Bālamanoramā commentary, plus 189 gender rules.',
         techniquePoints: [
-          'Topic-by-topic learning path from संज्ञा -> परिभाषा -> सन्धि -> सुबन्त -> तिङन्त -> कृदन्त -> समास.',
+          'Topic-by-topic learning path from संज्ञा → परिभाषा → सन्धि → सुबन्त → तिङन्त → कृदन्त → समास.',
           'All 6,481 Kaumudī sūtra-topic cross-references indexed with clickable links.',
         ],
         keySutras: ['1.1.1', '2.1.1', '4.1.3'],

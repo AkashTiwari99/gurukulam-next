@@ -4,6 +4,7 @@ import {
   DEFAULT_SRS_DECK,
   exportAsBibtex,
   exportAsTeiXml,
+  importWorkspaceJson,
   reviewSrsCard,
 } from '@/lib/userStore/localWorkspace';
 
@@ -33,5 +34,35 @@ describe('localWorkspace SM-2 SRS & scholarly exporters', () => {
     const xml = exportAsTeiXml('Ramayana <1.1.1>', '1.1.1', 'धर्मः & सत्यम्');
     expect(xml).toContain('&lt;1.1.1&gt;');
     expect(xml).toContain('धर्मः &amp; सत्यम्');
+  });
+
+  it('validates imported workspace JSON and strips unsafe routes or invalid cards', async () => {
+    await expect(importWorkspaceJson('null')).rejects.toThrow('Workspace JSON must be an object.');
+    const snap = await importWorkspaceJson(
+      JSON.stringify({
+        bookmarks: [
+          {
+            id: 'xss',
+            kind: 'sutra',
+            title: 'Bad',
+            ref: '1.1.1',
+            route: 'javascript:alert(1)',
+            createdAt: '2026-01-01T00:00:00Z',
+          },
+          {
+            id: 'ok',
+            kind: 'sutra',
+            title: 'Good',
+            ref: '1.1.1',
+            route: '/tools/?mode=sutra',
+            createdAt: '2026-01-01T00:00:00Z',
+          },
+        ],
+        srsCards: [{ id: 'bad-card', easeFactor: -999 }],
+      }),
+    );
+    expect(snap.bookmarks).toHaveLength(1);
+    expect(snap.bookmarks[0]?.id).toBe('ok');
+    expect(snap.srsCards).toHaveLength(DEFAULT_SRS_DECK.length);
   });
 });
