@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T18:15:11.388Z",
+  "generatedAt": "2026-12-26T18:07:36.313Z",
   "summary": {
     "filesScanned": 650,
     "totalVerses": 23982,
@@ -7864,7 +7864,7 @@
       "textField": "text",
       "displayRef": "1.19.22",
       "domain": "ARSHA",
-      "meterName": "Unknown",
+      "meterName": "Aparavaktra (अपरावक्त्रम्)",
       "severity": "ERROR",
       "rawText": "इति हृदयमनोविदारणं मुनिवचनं तदतीव शुश्रुवान् ।\nनरपतिरभवन्महान्महात्मा व्यथितमनाः प्रचचाल चासनात् ॥ 1.19.22 ॥",
       "padas": [
@@ -7873,7 +7873,7 @@
         "नरपतिरभवन्महान्महात्मा",
         "व्यथितमनाः प्रचचाल चासनात्"
       ],
-      "explanation": "छन्दः 'Unknown' (अक्षर-संख्या: [11, 12, 12, 12]) में पाद 1, 2, 3, 4 असङ्गत है।",
+      "explanation": "छन्दः 'Aparavaktra' (अक्षर-संख्या: [11, 12, 12, 12]) में पाद 3 असङ्गत है।",
       "firedShastraRules": [
         {
           "ruleId": "SHIKSHA_MATRA_KALA",
