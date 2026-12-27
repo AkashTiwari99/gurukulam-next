@@ -103,7 +103,7 @@ b,
 
 :root,
 [data-theme="light"] {
-  /* Surfaces — Warm Ivory Parchment (Advaita Sharada-inspired, zero glare) */
+  /* Surfaces — Warm Ivory Parchment (zero glare) */
   --bg-canvas: #FAF7F2;
   --bg-surface: #FFFFFF;
   --bg-subtle: #F0EAE0;
@@ -114,7 +114,7 @@ b,
   --text-secondary: #4E4338;
   --text-muted: #635547;
 
-  /* Accent — Deep Sringeri Maroon-Bronze (WCAG AAA >=8.5:1 on all light surfaces) */
+  /* Accent — Deep Maroon-Bronze (WCAG AAA >=8.5:1 on all light surfaces) */
   --accent-primary: #7A1F1F;
   --accent-hover: #5E1414;
   --accent-soft: rgba(122, 31, 31, 0.09);
@@ -347,7 +347,7 @@ button, [role="button"], a, input, select, textarea {
   line-height: 2.15;
 }
 
-/* Scholarly reading-layer utilities (Advaita Sharada-inspired print hierarchy) */
+/* Scholarly reading-layer utilities */
 .sanskrit-prose {
   font-size: clamp(1.05rem, 0.4vw + 0.98rem, 1.25rem);
   line-height: 2.0;
