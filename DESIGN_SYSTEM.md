@@ -14,25 +14,28 @@ No separate token transformation pipeline (e.g., Style Dictionary) is used; Tail
 
 ### Color Themes (`:root` / `[data-theme="*"]`)
 
-| Token | Tailwind Class | Light (`Warm Starlight`) | Dark (`Warm Charcoal`) | Bhojpatra (`Parchment`) |
+| Token | Tailwind Class | Light (`Warm Ivory`) | Dark (`Warm Espresso`) | Bhojpatra (`Parchment`) |
 | --- | --- | --- | --- | --- |
-| `--bg-canvas` | `bg-canvas` | `#FAF9F6` | `#111110` | `#F4EEDD` |
-| `--bg-surface` | `bg-surface` | `#FFFFFF` | `#1A1918` | `#FAF6ED` |
-| `--bg-subtle` | `bg-subtle` | `#F2EFE9` | `#242220` | `#EAE2CE` |
-| `--bg-glass` | `bg-glass` | `rgba(250,249,246,0.85)` | `rgba(17,17,16,0.85)` | `rgba(244,238,221,0.88)` |
-| `--text-primary` | `text-textPrimary` | `#1C1B19` | `#F3EFEA` | `#2B2118` |
-| `--text-secondary` | `text-textSecondary` | `#57534E` | `#B5AFA6` | `#5C4D3F` |
-| `--text-muted` | `text-textMuted` | `#78716C` | `#8C867E` | `#857261` |
-| `--accent-primary` | `bg-accent` / `text-accent` | `#8C5E32` | `#D4A373` | `#944B1E` |
-| `--accent-hover` | `hover:bg-accent-hover` | `#734B26` | `#E2B88C` | `#7A3B14` |
-| `--accent-soft` | `bg-accent-soft` | `rgba(140,94,50,0.10)` | `rgba(212,163,115,0.14)` | `rgba(148,75,30,0.12)` |
-| `--text-on-accent` | `text-on-accent` | `#FAF9F6` | `#111110` | `#FAF6ED` |
-| `--border-subtle` | `border-border-subtle` | `rgba(28,27,25,0.08)` | `rgba(243,239,234,0.09)` | `rgba(43,33,24,0.08)` |
-| `--border-strong` | `border-border-strong` | `rgba(28,27,25,0.16)` | `rgba(243,239,234,0.18)` | `rgba(43,33,24,0.16)` |
-| `--status-success` | `text-status-success` | `#2E6F40` | `#6BBF82` | `#2E6B38` |
-| `--status-warning` | `text-status-warning` | `#9A6318` | `#E3A952` | `#945B14` |
-| `--status-danger` | `text-status-danger` | `#B43B32` | `#E87A72` | `#A83329` |
-| `--status-info` | `text-status-info` | `#2F5D8A` | `#7BAAD6` | `#2A5A82` |
+| `--bg-canvas` | `bg-canvas` | `#FAF7F2` | `#14110E` | `#F4EEDD` |
+| `--bg-surface` | `bg-surface` | `#FFFFFF` | `#1D1915` | `#FAF6ED` |
+| `--bg-subtle` | `bg-subtle` | `#F0EAE0` | `#27221C` | `#EAE2CE` |
+| `--bg-glass` | `bg-glass` | `rgba(250,247,242,0.88)` | `rgba(20,17,14,0.88)` | `rgba(244,238,221,0.90)` |
+| `--text-primary` | `text-textPrimary` | `#211A14` | `#EFE7DB` | `#2B2118` |
+| `--text-secondary` | `text-textSecondary` | `#4E4338` | `#C2B6A7` | `#514132` |
+| `--text-muted` | `text-textMuted` | `#635547` | `#A19384` | `#655240` |
+| `--accent-primary` | `bg-accent` / `text-accent` | `#7A1F1F` | `#E0A26B` | `#7A3216` |
+| `--accent-hover` | `hover:bg-accent-hover` | `#5E1414` | `#ECC095` | `#5E240E` |
+| `--accent-soft` | `bg-accent-soft` | `rgba(122,31,31,0.09)` | `rgba(224,162,107,0.14)` | `rgba(122,50,22,0.11)` |
+| `--ink-quote` | `text-inkQuote` | `#825300` | `#E0B45A` | `#754900` |
+| `--ink-lemma` | `text-inkLemma` | `#213D82` | `#95B0EC` | `#1F3B7A` |
+| `--ink-tika-rule` | `border-inkTika` / `text-inkTika` | `#00695C` | `#4DB6AC` | `#00695C` |
+| `--text-on-accent` | `text-on-accent` | `#FAF7F2` | `#14110E` | `#FAF6ED` |
+| `--border-subtle` | `border-border-subtle` | `rgba(33,26,20,0.10)` | `rgba(239,231,219,0.11)` | `rgba(43,33,24,0.10)` |
+| `--border-strong` | `border-border-strong` | `rgba(33,26,20,0.20)` | `rgba(239,231,219,0.22)` | `rgba(43,33,24,0.20)` |
+| `--status-success` | `text-status-success` | `#245F36` | `#6BBF82` | `#245C30` |
+| `--status-warning` | `text-status-warning` | `#8A520E` | `#E3A952` | `#804C0E` |
+| `--status-danger` | `text-status-danger` | `#A62F28` | `#E87A72` | `#9B2A22` |
+| `--status-info` | `text-status-info` | `#213D82` | `#8BB4E3` | `#1F3B7A` |
 
 ### Typography
 

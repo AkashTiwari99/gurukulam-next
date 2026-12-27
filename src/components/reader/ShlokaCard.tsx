@@ -248,7 +248,7 @@ export function ShlokaCard({
           <button
             type="button"
             onClick={() => setShowVyakhya(!showVyakhya)}
-            className="flex items-center justify-between w-full text-left py-2 text-sm font-medium text-accent hover:text-accent-hover transition-colors min-h-[44px]"
+            className="flex items-center justify-between w-full text-left py-2 text-sm sm:text-base font-semibold text-inkTika hover:text-accent transition-colors min-h-[44px]"
           >
             <span className="flex items-center space-x-2">
               <BookOpen className="w-4 h-4 flex-shrink-0" />
@@ -262,7 +262,7 @@ export function ShlokaCard({
           </button>
 
           {showVyakhya && (
-            <div className={`mt-3 p-4 sm:p-5 rounded-2xl bg-subtle/60 border border-border-subtle ${fontClass} text-sm sm:text-base leading-relaxed text-textSecondary animate-fadeIn`}>
+            <div className={`mt-3 p-4 sm:p-5 rounded-xl bg-subtle/50 border border-border-subtle border-l-[3px] border-l-inkTika ${fontClass} text-base sm:text-[17px] leading-[2] text-textPrimary animate-fadeIn`}>
               <p className="whitespace-pre-line">{transliterate(verse.vyakhya.text, script)}</p>
             </div>
           )}

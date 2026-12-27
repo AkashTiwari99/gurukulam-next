@@ -17,6 +17,9 @@ const config: Config = {
         textPrimary: 'var(--text-primary)',
         textSecondary: 'var(--text-secondary)',
         textMuted: 'var(--text-muted)',
+        inkQuote: 'var(--ink-quote)',
+        inkLemma: 'var(--ink-lemma)',
+        inkTika: 'var(--ink-tika-rule)',
         'on-accent': 'var(--text-on-accent)',
         accent: {
           DEFAULT: 'var(--accent-primary)',

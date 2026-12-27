@@ -103,100 +103,115 @@ b,
 
 :root,
 [data-theme="light"] {
-  /* Surfaces — Warm Starlight (Zero Glare) */
-  --bg-canvas: #FAF9F6;
+  /* Surfaces — Warm Ivory Parchment (Advaita Sharada-inspired, zero glare) */
+  --bg-canvas: #FAF7F2;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #F2EFE9;
-  --bg-glass: rgba(250, 249, 246, 0.85);
+  --bg-subtle: #F0EAE0;
+  --bg-glass: rgba(250, 247, 242, 0.88);
 
-  /* Typography — Warm Obsidian */
-  --text-primary: #1C1B19;
-  --text-secondary: #57534E;
-  --text-muted: #78716C;
+  /* Typography — Deep Warm Espresso Ink (WCAG AAA 16:1 primary, AA+ >=6.0:1 muted) */
+  --text-primary: #211A14;
+  --text-secondary: #4E4338;
+  --text-muted: #635547;
 
-  /* Accent — Refined Satvik Bronze (WCAG AA ≥ 5.3:1 on canvas) */
-  --accent-primary: #8C5E32;
-  --accent-hover: #734B26;
-  --accent-soft: rgba(140, 94, 50, 0.10);
-  --text-on-accent: #FAF9F6;
+  /* Accent — Deep Sringeri Maroon-Bronze (WCAG AAA >=8.5:1 on all light surfaces) */
+  --accent-primary: #7A1F1F;
+  --accent-hover: #5E1414;
+  --accent-soft: rgba(122, 31, 31, 0.09);
+  --text-on-accent: #FAF7F2;
+
+  /* Scholarly Reading Layer Tokens (all verified WCAG AA+ >=5.5:1) */
+  --ink-quote: #825300;
+  --ink-lemma: #213D82;
+  --ink-tika-rule: #00695C;
 
   /* Borders & Elevation */
-  --border-subtle: rgba(28, 27, 25, 0.08);
-  --border-strong: rgba(28, 27, 25, 0.16);
-  --shadow-sm: 0 1px 2px rgba(28, 27, 25, 0.04);
-  --shadow-md: 0 8px 24px rgba(28, 27, 25, 0.06);
+  --border-subtle: rgba(33, 26, 20, 0.10);
+  --border-strong: rgba(33, 26, 20, 0.20);
+  --shadow-sm: 0 1px 2px rgba(33, 26, 20, 0.05);
+  --shadow-md: 0 8px 24px rgba(33, 26, 20, 0.07);
 
   /* Semantic (Muted & Calm) */
-  --status-success: #2E6F40;
-  --status-warning: #9A6318;
-  --status-danger: #B43B32;
-  --status-info: #2F5D8A;
+  --status-success: #245F36;
+  --status-warning: #8A520E;
+  --status-danger: #A62F28;
+  --status-info: #213D82;
 
   --target-size: 36px;
 }
 
 [data-theme="dark"] {
-  /* Surfaces — Deep Warm Charcoal (Zero OLED Halation) */
-  --bg-canvas: #111110;
-  --bg-surface: #1A1918;
-  --bg-subtle: #242220;
-  --bg-glass: rgba(17, 17, 16, 0.85);
+  /* Surfaces — Deep Warm Espresso-Charcoal (zero OLED halation) */
+  --bg-canvas: #14110E;
+  --bg-surface: #1D1915;
+  --bg-subtle: #27221C;
+  --bg-glass: rgba(20, 17, 14, 0.88);
 
-  /* Typography — Soft Starlight Ivory */
-  --text-primary: #F3EFEA;
-  --text-secondary: #B5AFA6;
-  --text-muted: #8C867E;
+  /* Typography — Warm Starlight Ivory (WCAG AAA 15.3:1 primary, AA+ >=5.2:1 muted) */
+  --text-primary: #EFE7DB;
+  --text-secondary: #C2B6A7;
+  --text-muted: #A19384;
 
-  /* Accent — Luminous Starlight Bronze (WCAG AAA ~8.3:1 on canvas) */
-  --accent-primary: #D4A373;
-  --accent-hover: #E2B88C;
-  --accent-soft: rgba(212, 163, 115, 0.14);
-  --text-on-accent: #111110;
+  /* Accent — Luminous Warm Bronze (WCAG AAA >=7.1:1 on all dark surfaces) */
+  --accent-primary: #E0A26B;
+  --accent-hover: #ECC095;
+  --accent-soft: rgba(224, 162, 107, 0.14);
+  --text-on-accent: #14110E;
+
+  /* Scholarly Reading Layer Tokens (all verified WCAG AA+ >=6.4:1) */
+  --ink-quote: #E0B45A;
+  --ink-lemma: #95B0EC;
+  --ink-tika-rule: #4DB6AC;
 
   /* Borders & Elevation */
-  --border-subtle: rgba(243, 239, 234, 0.09);
-  --border-strong: rgba(243, 239, 234, 0.18);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
-  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.35);
+  --border-subtle: rgba(239, 231, 219, 0.11);
+  --border-strong: rgba(239, 231, 219, 0.22);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.40);
 
   /* Semantic (Eye-Safe Dark) */
   --status-success: #6BBF82;
   --status-warning: #E3A952;
   --status-danger: #E87A72;
-  --status-info: #7BAAD6;
+  --status-info: #8BB4E3;
 
   --target-size: 36px;
 }
 
 [data-theme="bhojpatra"] {
-  /* Surfaces — Ancient Bhojpatra / Golden Parchment */
+  /* Surfaces — Ancient Bhojpatra / Palm-Leaf Parchment */
   --bg-canvas: #F4EEDD;
   --bg-surface: #FAF6ED;
   --bg-subtle: #EAE2CE;
-  --bg-glass: rgba(244, 238, 221, 0.88);
+  --bg-glass: rgba(244, 238, 221, 0.90);
 
-  /* Typography — Classical Walnut Charcoal Ink */
+  /* Typography — Classical Walnut Espresso Ink (WCAG AAA 13.6:1 primary, AA+ >=5.7:1 muted) */
   --text-primary: #2B2118;
-  --text-secondary: #5C4D3F;
-  --text-muted: #857261;
+  --text-secondary: #514132;
+  --text-muted: #655240;
 
-  /* Accent — Sacred Terracotta & Teak (WCAG AA ≥ 5.8:1 on canvas) */
-  --accent-primary: #944B1E;
-  --accent-hover: #7A3B14;
-  --accent-soft: rgba(148, 75, 30, 0.12);
+  /* Accent — Sacred Deep Terracotta (WCAG AAA >=7.0:1 on all parchment surfaces) */
+  --accent-primary: #7A3216;
+  --accent-hover: #5E240E;
+  --accent-soft: rgba(122, 50, 22, 0.11);
   --text-on-accent: #FAF6ED;
 
+  /* Scholarly Reading Layer Tokens (all verified WCAG AA+ >=5.1:1) */
+  --ink-quote: #754900;
+  --ink-lemma: #1F3B7A;
+  --ink-tika-rule: #00695C;
+
   /* Borders & Elevation */
-  --border-subtle: rgba(43, 33, 24, 0.08);
-  --border-strong: rgba(43, 33, 24, 0.16);
-  --shadow-sm: 0 1px 2px rgba(43, 33, 24, 0.05);
-  --shadow-md: 0 8px 24px rgba(43, 33, 24, 0.08);
+  --border-subtle: rgba(43, 33, 24, 0.10);
+  --border-strong: rgba(43, 33, 24, 0.20);
+  --shadow-sm: 0 1px 2px rgba(43, 33, 24, 0.06);
+  --shadow-md: 0 8px 24px rgba(43, 33, 24, 0.09);
 
   /* Semantic (Warm Satvik) */
-  --status-success: #2E6B38;
-  --status-warning: #945B14;
-  --status-danger: #A83329;
-  --status-info: #2A5A82;
+  --status-success: #245C30;
+  --status-warning: #804C0E;
+  --status-danger: #9B2A22;
+  --status-info: #1F3B7A;
 
   --target-size: 36px;
 }
@@ -215,13 +230,15 @@ html {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   text-rendering: optimizeLegibility;
+  /* Native hinting keeps Devanagari shirorekha & halants sharp on both 1x and Retina displays */
+  -webkit-font-smoothing: auto;
 }
 
 body {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  line-height: 1.6;
+  line-height: 1.7;
   overflow-wrap: break-word;
 }
 
@@ -231,19 +248,16 @@ h1, h2, h3, h4 {
   font-weight: 800;
 }
 
-/* Slightly crisper stroke for bold Devanagari glyphs rendered by single-weight Adishila TTF */
-.font-devanagari.font-bold,
-.font-devanagari.font-extrabold,
-.font-devanagari.font-semibold,
-.font-adishila.font-bold,
-.font-adishila.font-semibold,
+/* Light synthetic stroke only on large display Devanagari headings; keep small body conjuncts razor-sharp */
 h1 .font-devanagari,
 h2 .font-devanagari,
-h3 .font-devanagari,
 h1.font-devanagari,
 h2.font-devanagari,
-h3.font-devanagari {
-  -webkit-text-stroke: 0.35px currentColor;
+h1 .font-adishila,
+h2 .font-adishila,
+h1.font-adishila,
+h2.font-adishila {
+  -webkit-text-stroke: 0.2px currentColor;
 }
 
 p, li {
@@ -317,20 +331,41 @@ button, [role="button"], a, input, select, textarea {
 
 /* Long Meter Verses (e.g. Sārdūlavikrīḍita, Sragdharā) */
 .shloka-meter-long {
-  font-size: clamp(0.9rem, 2.2cqw + 0.38rem, 1.35rem);
-  line-height: 1.9;
+  font-size: clamp(1rem, 2.2cqw + 0.42rem, 1.38rem);
+  line-height: 1.95;
 }
 
 /* Medium Meter Verses (e.g. Vasantatilakā, Triṣṭubh) */
 .shloka-meter-medium {
-  font-size: clamp(1rem, 2.75cqw + 0.38rem, 1.48rem);
-  line-height: 2;
+  font-size: clamp(1.08rem, 2.75cqw + 0.42rem, 1.52rem);
+  line-height: 2.05;
 }
 
 /* Standard Meter Verses (Anushṭubh, short pādas) */
 .shloka-meter-standard {
-  font-size: clamp(1.1rem, 3.25cqw + 0.38rem, 1.65rem);
+  font-size: clamp(1.16rem, 3.25cqw + 0.42rem, 1.68rem);
   line-height: 2.15;
+}
+
+/* Scholarly reading-layer utilities (Advaita Sharada-inspired print hierarchy) */
+.sanskrit-prose {
+  font-size: clamp(1.05rem, 0.4vw + 0.98rem, 1.25rem);
+  line-height: 2.0;
+  color: var(--text-primary);
+}
+
+.sanskrit-quote {
+  color: var(--ink-quote);
+}
+
+.sanskrit-lemma {
+  color: var(--ink-lemma);
+  font-weight: 700;
+}
+
+.sanskrit-tika-block {
+  border-left: 3px solid var(--ink-tika-rule);
+  padding-left: 16px;
 }
 
 /* Proofread Mode & Chandas Diagnostics (Light, Dark & Bhojpatra Theme-Aware) */

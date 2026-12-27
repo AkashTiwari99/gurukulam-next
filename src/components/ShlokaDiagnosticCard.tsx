@@ -360,7 +360,7 @@ export function ShlokaDiagnosticCard({
                               key={`h-${colIdx}`}
                               scope="col"
                               className={`px-1.5 py-1.5 font-normal tabular-nums ${
-                                isYati ? 'border-r-2 border-accent/60' : ''
+                                isYati ? 'border-r-2 border-inkTika' : ''
                               }`}
                             >
                               {toDevanagariNumeral(pos)}
@@ -381,18 +381,18 @@ export function ShlokaDiagnosticCard({
                             return (
                               <td
                                 key={`c-${pada.padaIndex}-${sIdx}`}
-                                className={`px-1.5 py-2 ${isYati ? 'border-r-2 border-accent/60' : ''}`}
+                                className={`px-1.5 py-2 ${isYati ? 'border-r-2 border-inkTika' : ''}`}
                               >
                                 <span
-                                  className={`block font-adishila text-base leading-tight ${
+                                  className={`block font-adishila text-lg leading-normal ${
                                     isGuru
                                       ? 'font-semibold text-accent'
-                                      : 'font-normal text-textSecondary'
+                                      : 'font-normal text-textPrimary'
                                   }`}
                                 >
                                   {syl.text}
                                 </span>
-                                <span className="block text-[10px] text-textMuted">
+                                <span className={`block text-xs ${isGuru ? 'font-medium text-accent' : 'text-textMuted'}`}>
                                   {isGuru ? 'ग' : 'ल'}
                                 </span>
                               </td>
